@@ -81,6 +81,24 @@ class SafeString {
 #endif
     }
 
+    // Returns 0 if the string is longer than kMaxLength.
+    s32 calcLength() const {
+        callAssureTermination();
+        const char* const str = mStringTop;
+        for (s32 i = 0; i <= kMaxLength; ++i) {
+            if (str[i] == '\0')
+                return i;
+        }
+        return 0;
+    }
+
+    // Returns whether the first n characters are the same.
+    bool isEqual(const SafeString& other, s32 n) const;
+    // Returns the index of the first occurrence of the string, or -1.
+    s32 findIndex(const SafeString& str) const;
+    // Returns the index of the last occurrence of the string, or -1.
+    s32 rfindIndex(const SafeString& str) const;
+
     gptr<const char> mStringTop;
 #if BOTW_GUEST_LAYOUT
     gptr<const void> mVtable;
@@ -96,6 +114,8 @@ class BufferedSafeString : public SafeString {
 
     void assureTerminationImpl_() const;
     BufferedSafeString& assignCopy(const SafeString& other);
+    // Copies the first length characters, or as many as fit.
+    void copy(const SafeString& src, s32 length);
 
     be<s32> mBufferSize;
 };
@@ -106,6 +126,32 @@ template <s32 N> class FixedSafeString : public BufferedSafeString {
   public:
     FixedSafeString() = default;
     explicit FixedSafeString(NoInitTag) : BufferedSafeString(NoInitTag{}) {}
+
+    // The vtable is duplicated in every translation unit that uses the class.
+    FixedSafeString(const SafeString& str, u32 vtable) : BufferedSafeString(NoInitTag{}) {
+        mStringTop = mBuffer;
+        mBufferSize = N;
+#if BOTW_GUEST_LAYOUT
+        mVtable = gptr<const void>::from_raw(vtable);
+#else
+        (void)vtable;
+#endif
+        assureTerminationImpl_();
+        assignCopy(str);
+    }
+
+    explicit FixedSafeString(u32 vtable) : BufferedSafeString(NoInitTag{}) {
+        mStringTop = mBuffer;
+        mBufferSize = N;
+#if BOTW_GUEST_LAYOUT
+        mVtable = gptr<const void>::from_raw(vtable);
+#else
+        (void)vtable;
+#endif
+        assureTerminationImpl_();
+        mBuffer[0] = '\0';
+    }
+
     char mBuffer[N];
 };
 
