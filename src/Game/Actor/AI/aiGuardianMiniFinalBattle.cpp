@@ -90,6 +90,54 @@ bool GuardianMiniFinalBattle::isChangeable() const { return false; }
 
 BOTW_EXPORT(0x02689f3c, &GuardianMiniFinalBattle::construct);
 BOTW_EXPORT(0x0268a47c, &GuardianMiniFinalBattle::enter_);
+void GuardianMiniFinalBattle::calc_() {
+    auto is_ended_child = [this](const char* name) {
+        auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+        return (aiIsChildFinished(child) || aiIsChildFailed(child)) &&
+               aiIsCurrentChildRaw(this, name);
+    };
+
+    const char* battle_start_name = rodataStr<0x10109b40u>("戦闘開始");
+    const char* battle_attack_name = rodataStr<0x10109b50u>("戦闘攻撃");
+
+    if (is_ended_child(rodataStr<0x10109b18u>("戦闘予兆開始"))) {
+        botw::abi::call<void>(0x0268a600u, this);
+        botw::abi::call<void>(0x02596facu, this);
+        return;
+    }
+    if (is_ended_child(rodataStr<0x10109b2cu>("戦闘予兆移動"))) {
+        botw::abi::call<void>(0x0268a3b8u, this);
+        return;
+    }
+    if (is_ended_child(battle_start_name)) {
+        virtualCall<void>(this, 0x0cu, 37u);
+        return;
+    }
+    if (is_ended_child(battle_attack_name)) {
+        virtualCall<void>(this, 0x0cu, 37u);
+        return;
+    }
+
+    auto* cur = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+    if (aiIsChildChangeable(cur) &&
+        aiIsCurrentChildRaw(this, rodataStr<0x10109b60u>("戦闘予兆点滅"))) {
+        if (botw::abi::call<u32>(0x0268a640u, this) != 0u) {
+            aiChangeChildRaw(this, battle_start_name);
+            return;
+        }
+    } else {
+        auto* cur2 = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+        if (aiIsChildChangeable(cur2) && aiIsCurrentChildRaw(this, battle_attack_name)) {
+            if (static_cast<s32>(mAttackHitCount) >= static_cast<s32>(*rawPtr(mAttackHitNum_s))) {
+                virtualCall<void>(this, 0x0cu, 37u);
+                return;
+            }
+        }
+    }
+    botw::abi::call<void>(0x02596facu, this);
+}
+
+BOTW_EXPORT(0x0268a788, &GuardianMiniFinalBattle::calc_);
 BOTW_EXPORT(0x0268ab98, &GuardianMiniFinalBattle::leave_);
 BOTW_EXPORT(0x0268abd4, &GuardianMiniFinalBattle::loadParams_);
 BOTW_EXPORT(0x0268ad74, &GuardianMiniFinalBattle::handleMessage_);

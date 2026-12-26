@@ -9,6 +9,7 @@ class GuardianMiniFinalBattle : public ksys::act::ai::Ai {
   public:
     static GuardianMiniFinalBattle* construct(GuardianMiniFinalBattle* self, const InitArg* arg);
     void enter_(ksys::act::ai::InlineParamPack* params);
+    void calc_();
     void leave_();
     void loadParams_();
     bool handleMessage_(const ksys::Message& msg);
@@ -26,6 +27,8 @@ class GuardianMiniFinalBattle : public ksys::act::ai::Ai {
     gptr<const be<bool>> mIsPreAttackMove_s{};
     gptr<const be<f32>> mRotNeckRate_s{};
     gptr<be<s32>> mGuardianMiniChanceTimeState_a{};
+    BOTW_PAD(0x68, 0x0c);
+    be<s32> mAttackHitCount{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(GuardianMiniFinalBattle, mASSlotRight_s, 0x4c);
@@ -35,8 +38,9 @@ class GuardianMiniFinalBattle : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(GuardianMiniFinalBattle, mIsPreAttackMove_s, 0x5c);
         BOTW_CHECK_OFFSET(GuardianMiniFinalBattle, mRotNeckRate_s, 0x60);
         BOTW_CHECK_OFFSET(GuardianMiniFinalBattle, mGuardianMiniChanceTimeState_a, 0x64);
+        BOTW_CHECK_OFFSET(GuardianMiniFinalBattle, mAttackHitCount, 0x74);
     }
 };
-BOTW_CHECK_SIZE(GuardianMiniFinalBattle, 0x68);
+BOTW_CHECK_SIZE(GuardianMiniFinalBattle, 0x78);
 
 } // namespace uking::ai

@@ -1,5 +1,6 @@
 // Adapted from zeldaret/botw (see CREDITS.md) and verified against Wii U v208.
 #include "Game/Actor/AI/aiLynelEscapeFromTarget.h"
+#include "Game/Actor/AI/aiBossCommon.h"
 #include "Game/Actor/AI/aiGuest.h"
 #include "botw/globals.h"
 
@@ -54,7 +55,54 @@ BOTW_EXPORT(0x02742c1c, &LynelEscapeFromTarget::loadParams_);
 
 BOTW_EXPORT(0x02742384, &ksys::act::ai::ActionBase::destroyBaseDefault<0x037b7d90u>);
 BOTW_EXPORT(0x027423d8, &LynelEscapeFromTarget::init_);
+void LynelEscapeFromTarget::calc_() {
+    const bool has_escape = botw::abi::call<u32>(0x02742910u, this) != 0u;
+    if (has_escape)
+        botw::abi::call<void>(0x0379241cu, &mTimer34, -1.0f);
+    else
+        mTimer34 = boss::chooseRandomRangeF32(static_cast<u32>(static_cast<s32>(mTimerMin38)),
+                                              static_cast<u32>(static_cast<s32>(mTimerMax3C)));
+
+    const char* cant_escape_name = rodataStr<0x10122190u>("逃走不能");
+    auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+    if (aiIsChildFinished(child) || aiIsChildFailed(child)) {
+        if (aiIsCurrentChildRaw(this, rodataStr<0x10122180u>("逃走移動"))) {
+            if (!has_escape && !aiIsChildFinished(child))
+                aiSetFailed(this);
+            else
+                aiSetFinished(this);
+            return;
+        }
+        if (aiIsCurrentChildRaw(this, cant_escape_name)) {
+            if (has_escape) {
+                aiSetFinished(this);
+                return;
+            }
+            botw::GuestLocal<sead::Vector3f> pos{};
+            if (botw::abi::call<u32>(0x02742524u, this, pos.ptr()) == 0u)
+                aiSetFailed(this);
+            else
+                botw::abi::call<void>(0x027426a0u, this, pos.ptr());
+            return;
+        }
+        return;
+    }
+
+    if (!aiIsChildChangeable(child))
+        return;
+    if (!(static_cast<f32>(mTimer34) > 0.0f)) {
+        aiSetFinished(this);
+        return;
+    }
+    if (aiIsCurrentChildRaw(this, cant_escape_name)) {
+        botw::GuestLocal<sead::Vector3f> pos{};
+        if (botw::abi::call<u32>(0x02742524u, this, pos.ptr()) != 0u)
+            botw::abi::call<void>(0x027426a0u, this, pos.ptr());
+    }
+}
+
 BOTW_EXPORT(0x027427fc, &LynelEscapeFromTarget::enter_);
+BOTW_EXPORT(0x02742974, &LynelEscapeFromTarget::calc_);
 BOTW_EXPORT(0x02742c18, &LynelEscapeFromTarget::leave_);
 BOTW_EXPORT(0x027431c8, &LynelEscapeFromTarget::checkDerivedRuntimeTypeInfo);
 

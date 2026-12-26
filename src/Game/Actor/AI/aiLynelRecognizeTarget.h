@@ -9,6 +9,7 @@ class LynelRecognizeTarget : public ksys::act::ai::Ai {
   public:
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     bool init_(sead::Heap* heap);
+    void enter_(ksys::act::ai::InlineParamPack* params);
     void leave_();
     void loadParams_();
 
@@ -36,6 +37,10 @@ class LynelRecognizeTarget : public ksys::act::ai::Ai {
     gptr<const be<bool>> mIsNearCreate_m{};
     gptr<be<s32>> mLynelAIFlags_a{};
     gptr<be<s32>> mLynelAreaAlarmPoint_a{};
+    be<s32> mAlarmPoint{};
+    u8 mHasAlarmTarget{};
+    BOTW_PAD(0x81, 0x13);
+    be<f32> mForceBattleTimer{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(LynelRecognizeTarget, mAttensionStartPoint_s, 0x20);
@@ -61,8 +66,11 @@ class LynelRecognizeTarget : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(LynelRecognizeTarget, mIsNearCreate_m, 0x70);
         BOTW_CHECK_OFFSET(LynelRecognizeTarget, mLynelAIFlags_a, 0x74);
         BOTW_CHECK_OFFSET(LynelRecognizeTarget, mLynelAreaAlarmPoint_a, 0x78);
+        BOTW_CHECK_OFFSET(LynelRecognizeTarget, mAlarmPoint, 0x7c);
+        BOTW_CHECK_OFFSET(LynelRecognizeTarget, mHasAlarmTarget, 0x80);
+        BOTW_CHECK_OFFSET(LynelRecognizeTarget, mForceBattleTimer, 0x94);
     }
 };
-BOTW_CHECK_SIZE(LynelRecognizeTarget, 0x7c);
+BOTW_CHECK_SIZE(LynelRecognizeTarget, 0x98);
 
 } // namespace uking::ai

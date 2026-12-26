@@ -7,6 +7,7 @@ namespace uking::ai {
 
 class GuardianMiniBeamAttackMove : public ksys::act::ai::Ai {
   public:
+    void calc_();
     void leave_();
     void loadParams_();
 
@@ -20,7 +21,8 @@ class GuardianMiniBeamAttackMove : public ksys::act::ai::Ai {
     sead::SafeString mBaseNode_s{};
     gptr<sead::Vector3f> mTargetPos_d{};
     gptr<const be<f32>> mTargetDistOffset_s{};
-    u8 mStatePad[0x18]{};
+    be<f32> mMoveTimer{};
+    BOTW_PAD(0x40, 0x14);
     be<u32> mBeamHandle{};
 
     static void checkOffsets_() {
@@ -30,6 +32,7 @@ class GuardianMiniBeamAttackMove : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(GuardianMiniBeamAttackMove, mBaseNode_s, 0x2c);
         BOTW_CHECK_OFFSET(GuardianMiniBeamAttackMove, mTargetPos_d, 0x34);
         BOTW_CHECK_OFFSET(GuardianMiniBeamAttackMove, mTargetDistOffset_s, 0x38);
+        BOTW_CHECK_OFFSET(GuardianMiniBeamAttackMove, mMoveTimer, 0x3c);
         BOTW_CHECK_OFFSET(GuardianMiniBeamAttackMove, mBeamHandle, 0x54);
     }
 };

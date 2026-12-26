@@ -232,7 +232,55 @@ bool GuardianMiniRoot::init_(sead::Heap* heap) {
 }
 
 BOTW_EXPORT(0x0269a320, &GuardianMiniRoot::init_);
+void GuardianMiniRoot::calc_() {
+    constexpr f32 kTimerEpsilon = 1.1920929e-07f;
+    using MiniActorType = sead::RuntimeTypeInfo::TypeNode<0x10486330u, 0x10486334u, 0x1010bd10u>;
+
+    if (mFlag149 == 0u && mFlag148 != 0u && botw::abi::call<u32>(0x0269b34cu, this) != 0u) {
+        botw::abi::call<void>(0x0269ba74u, this, 1u);
+        botw::abi::call<void>(0x0269b020u, this, 1u);
+    }
+    botw::abi::call<void>(0x0269c114u, this);
+    if (mFlag148 != 0u) {
+        botw::GuestLocal<sead::SafeString> weapon_name(rodataStr<0x1010bef0u>("WeaponSmallSword"));
+        void* as_ctrl = rawPtr(fieldAt<gptr<void>>(rawPtr(mActor), 0x394u));
+        botw::abi::call<void>(0x0370ee34u, as_ctrl, 44u, weapon_name.ptr(), 0u);
+    }
+    if (mFlag149 != 0u && mFlag14A == 0u) {
+        auto* val_ptr = virtualCall<be<s32>*>(rawPtr(mActor), 0xe8u, 86u);
+        if (val_ptr != nullptr && static_cast<s32>(*val_ptr) <= 0) {
+            if (void* actor = dynamicCast<MiniActorType>(rawPtr(mActor), 0xe8u)) {
+                if (virtualCall<u32>(actor, 0xe8u, 150u, 3u) == 0u &&
+                    virtualCall<u32>(actor, 0xe8u, 150u, 4u) == 0u) {
+                    mFlag14A = 1u;
+                    botw::abi::call<void>(0x0269ba74u, this, 0u);
+                }
+            }
+        }
+    }
+    if (botw::abi::call<u32>(0x0269c3e4u, this) != 0u)
+        *rawPtr(mDamagedCount_a) = static_cast<s32>(*rawPtr(mDamagedCount_a)) + 1;
+
+    botw::abi::call<void>(0x0269c544u, this);
+    botw::abi::call<void>(0x0269c834u, this);
+    botw::abi::call<void>(0x0269a5f8u, this);
+    botw::abi::call<void>(0x0269cab4u, this);
+    botw::abi::call<void>(0x0269d114u, this);
+    botw::abi::call<void>(0x0269d4dcu, this);
+
+    auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+    if ((aiIsChildFinished(child) || aiIsChildFailed(child)) &&
+        aiIsCurrentChildRaw(this, rodataStr<0x1010bf04u>("リアクション"))) {
+        const f32 diff = static_cast<f32>(mVal150) - static_cast<f32>(mVal154);
+        if (!(-kTimerEpsilon > diff) && !(diff > kTimerEpsilon))
+            virtualCall<void>(this, 0x0cu, 37u);
+        return;
+    }
+    botw::abi::call<void>(0x025e7950u, this);
+}
+
 BOTW_EXPORT(0x0269b234, &GuardianMiniRoot::enter_);
+BOTW_EXPORT(0x0269d560, &GuardianMiniRoot::calc_);
 BOTW_EXPORT(0x0269d854, &GuardianMiniRoot::leave_);
 BOTW_EXPORT(0x0269d8a4, &GuardianMiniRoot::loadParams_);
 BOTW_EXPORT(0x0269db0c, &GuardianMiniRoot::handleMessage_);
