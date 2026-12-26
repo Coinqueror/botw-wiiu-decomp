@@ -149,6 +149,63 @@ bool GolemPartRoot::init_(sead::Heap* heap) {
     return true;
 }
 
+void GolemPartRoot::enter_(ksys::act::ai::InlineParamPack* params) {
+    botw::abi::call<void>(0x02874c88u, this, params);
+    void* list = rawPtr(fieldAt<gptr<void>>(rawPtr(mActor), 0x448u));
+    bool any_burn = false;
+    bool any_thaw = false;
+
+    if (list != nullptr) {
+        const s32 count = static_cast<s32>(fieldAt<be<s32>>(list, 0x48u)) +
+                          static_cast<s32>(fieldAt<be<s32>>(list, 0x60u));
+        for (s32 i = 0; i < count; ++i) {
+            void* part = botw::abi::call<void*>(0x032a12a0u, list, i);
+            if (part == nullptr)
+                continue;
+            const u8 state = fieldAt<u8>(part, 0x88u);
+            if (static_cast<bool>(*rawPtr(mGolemPartInitialBurn_a))) {
+                if (state != 2u)
+                    botw::abi::call<void>(0x031979fcu, part, 0u, 2u, 0u, 1u, 0u);
+                any_burn = true;
+                if ((static_cast<u32>(
+                         fieldAt<be<u32>>(rawPtr(fieldAt<gptr<void>>(part, 0x14u)), 0x19cu)) &
+                     0x8000u) == 0u) {
+                    continue;
+                }
+            } else {
+                if (state == 2u)
+                    botw::abi::call<void>(0x031968e4u, part);
+                if ((static_cast<u32>(
+                         fieldAt<be<u32>>(rawPtr(fieldAt<gptr<void>>(part, 0x14u)), 0x19cu)) &
+                     0x8000u) == 0u) {
+                    continue;
+                }
+            }
+            u8& flags = fieldAt<u8>(part, 0x87u);
+            if (static_cast<bool>(*rawPtr(mGolemPartInitialIceMagic_a))) {
+                flags &= static_cast<u8>(~2u);
+                any_thaw = true;
+            } else {
+                flags |= 2u;
+            }
+        }
+    }
+
+    if (any_burn || any_thaw) {
+        if (mActiveAS_s.cstr()[0] != '\0') {
+            mActiveAS_s.callAssureTermination();
+            botw::abi::call<void>(0x037b8798u, this, mActiveAS_s.cstr(), 0u, 0u, 0u);
+        }
+        botw::abi::call<void>(0x0383ec68u, rawPtr(mActor), 26u, 1u, 0u);
+    } else {
+        if (mNormalAS_s.cstr()[0] != '\0') {
+            mNormalAS_s.callAssureTermination();
+            botw::abi::call<void>(0x037b8798u, this, mNormalAS_s.cstr(), 0u, 0u, 0u);
+        }
+        botw::abi::call<void>(0x0383ec68u, rawPtr(mActor), 26u, 0u, 0u);
+    }
+}
+
 void GolemPartRoot::loadParams_() {
     botw::abi::call<void>(0x028750e4u, this); // base::loadParams_
     getStaticParam(&mChemFieldScale_s, "ChemFieldScale");
@@ -171,6 +228,7 @@ bool GolemPartRoot::checkDerivedRuntimeTypeInfo(
 
 BOTW_EXPORT(0x0265d0dc, &GolemPartRoot::construct);
 BOTW_EXPORT(0x0265d33c, &GolemPartRoot::init_);
+BOTW_EXPORT(0x0265d608, &GolemPartRoot::enter_);
 BOTW_EXPORT(0x0265d7e8, &GolemPartRoot::loadParams_);
 
 BOTW_EXPORT(0x0265d7e4, &GolemPartRoot::leave_);

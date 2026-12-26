@@ -1,6 +1,7 @@
 // Adapted from zeldaret/botw (see CREDITS.md) for dual-mode Wii U / native layout.
 #pragma once
 
+#include "Game/Actor/AI/aiAnimalCommon.h"
 #include "KingSystem/ActorSystem/actAiActionBase.h"
 
 namespace uking::ai {
@@ -11,6 +12,7 @@ class AnimalBattleAggressive : public ksys::act::ai::Ai {
 
     bool init_(sead::Heap* heap);
     void enter_(ksys::act::ai::InlineParamPack* params);
+    void calc_();
     void leave_();
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
 
@@ -21,6 +23,8 @@ class AnimalBattleAggressive : public ksys::act::ai::Ai {
     gptr<const be<f32>> mForceAttackRange_s{};
     gptr<const be<f32>> mCounterAttackRange_s{};
     gptr<be<bool>> mAnimalEnableCounterFlag_a{};
+    animal::Timer3f mForceAttackTimer{};
+    animal::Timer3f mCounterAttackTimer{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(AnimalBattleAggressive, mForceAttackTimer_s, 0x4c);
@@ -28,8 +32,10 @@ class AnimalBattleAggressive : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(AnimalBattleAggressive, mForceAttackRange_s, 0x54);
         BOTW_CHECK_OFFSET(AnimalBattleAggressive, mCounterAttackRange_s, 0x58);
         BOTW_CHECK_OFFSET(AnimalBattleAggressive, mAnimalEnableCounterFlag_a, 0x5c);
+        BOTW_CHECK_OFFSET(AnimalBattleAggressive, mForceAttackTimer, 0x60);
+        BOTW_CHECK_OFFSET(AnimalBattleAggressive, mCounterAttackTimer, 0x6c);
     }
 };
-BOTW_CHECK_SIZE(AnimalBattleAggressive, 0x60);
+BOTW_CHECK_SIZE(AnimalBattleAggressive, 0x78);
 
 } // namespace uking::ai
