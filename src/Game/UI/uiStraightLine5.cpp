@@ -715,7 +715,7 @@ u32 initUiSystemServices(u8* sysMgr, u8* config) {
              &startArgs->argWord0);
 
     if (readGuestU32(0x1046c954u) != 0u) {
-        callVoid(0x030c5f50u);
+        callVoid(0x030c5f50u, readGuestU32(0x1046c954u));
     }
     return 0u;
 }

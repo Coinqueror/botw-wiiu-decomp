@@ -612,11 +612,12 @@ void playExpr029e1ea0(u8* self, u8* target, u8* outStr, u32 mode, u32 subFlags) 
         callVoid(0x030af868u, expr);
         callVoid(0x030af204u, scratchB, 0u);
         if (callU32(0x0370d704u, target, fixedStr) != 0u) {
-            callVoid(0x0370dcf8u, target, fixedStr, mode, subFlags, 1u, readGuestF32(0x10183e20u));
+            callVoid(0x0370dcf8u, target, fixedStr, mode, subFlags, 1u, readGuestF32(0x10183e20u),
+                     -1.0f);
             return;
         }
     }
-    callVoid(0x0370dcf8u, target, outStr, mode, subFlags, 1u, readGuestF32(0x10183e20u));
+    callVoid(0x0370dcf8u, target, outStr, mode, subFlags, 1u, readGuestF32(0x10183e20u), -1.0f);
 }
 
 void updateGuardianBattle026815c0(u8* self) {
@@ -885,8 +886,8 @@ u32 resetActorAndFlags02af740c(u8* self) {
     return 0u;
 }
 
-void enterFireBurn021d0b50(u8* self) {
-    callVoid(0x021d05e0u, self);
+void enterFireBurn021d0b50(u8* self, u32 a1) {
+    callVoid(0x021d05e0u, self, a1);
     callVoid(0x021d0b00u, self, 0u);
     u8* actor = readPtr(self);
     u8* model = readPtr(actor + 0xf4u);

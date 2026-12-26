@@ -602,7 +602,8 @@ bool checkDerivedRuntimeTypeInfo_026747f4(const u8* self, const u8* typeInfo) {
 }
 
 void syncEffectHandle_0281ef20(u8* self) {
-    if (callU32(0x037966a8u, readPtr(self)) != 0u && callU32(0x0344a464u) == 3u) {
+    const u32 state = callU32(0x037966a8u, readPtr(self));
+    if (state != 0u && callU32(0x0344a464u, state) == 3u) {
         u8* handle = readPtr(self + 0x254u);
         if (handle == nullptr || readU32(handle + 0x0cu) != readU32(self + 0x258u)) {
             u8* subA = readPtr(readPtr(self) + 0x398u);
@@ -625,7 +626,7 @@ void enableChannelFlags_0235dca8(u8* self) { setChannelFlags(self, true); }
 void disableChannelFlags_0235dddc(u8* self) { setChannelFlags(self, false); }
 
 f32 calcStateScale_0249fdf0(const u8* self, u32 mode) {
-    if (callU32(0x033b1408u) == 0u) {
+    if (callU32(0x033b1408u, self) == 0u) {
         u8* mgr = readGuestPtr(0x1046d6d8u);
         if (mgr != nullptr) {
             u8* table = readPtr(mgr + 0x14u);

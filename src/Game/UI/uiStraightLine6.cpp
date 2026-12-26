@@ -561,7 +561,7 @@ u32 tryBindPlayerTargetA(u8* self, u8* provider) {
 }
 
 void applyActorDialogOverrides(u8* self) {
-    u8* actor = callPtr(0x03798754u);
+    u8* actor = callPtr(0x03798754u, self);
     if (actor == nullptr) {
         return;
     }

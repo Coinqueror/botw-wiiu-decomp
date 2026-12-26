@@ -328,7 +328,7 @@ void updateLinkedVelocityNorm_0299107c(u8* self) {
         const u8* vel = callPtr(0x030e4334u, link);
         const f32 x = readF32(vel + 0x00u);
         const f32 z = readF32(vel + 0x08u);
-        const f32 lenSq = x * x + z * z;
+        const f32 lenSq = std::fma(x, x, z * z);
         const f32 threshold = readGuestF32(0x101756d8u);
         const f32 invLen = invSqrtNormLenSq(lenSq, threshold, readGuestF32(0x101756e4u),
                                             readGuestF32(0x101756e8u));
@@ -801,7 +801,7 @@ void sendGlobalPartnerFlagMessage_0293ae60(u8* self) {
 }
 
 u32 checkLinkedPartnerMatch_0294bfec(u32 param) {
-    const u8* slot = callPtr(0x0294bf4cu);
+    const u8* slot = callPtr(0x0294bf4cu, param);
     if (callU32(0x0378da88u, slot) == 0u) {
         return 0u;
     }

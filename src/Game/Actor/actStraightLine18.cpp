@@ -864,8 +864,11 @@ void registerParamSetB_021fd350(u8* self) {
 
 u32 tryFindBoneAndTransformPos_02343338(u8* self, u8* outVec) {
     u8* boneContainer = readPtr(readPtr(readPtr(self) + 0x39cu) + 0xacu);
-    if (boneContainer == nullptr ||
-        static_cast<s32>(callU32(0x035e777cu, boneContainer, self + 0x58u)) < 0) {
+    if (boneContainer == nullptr) {
+        return 0u;
+    }
+    const s32 boneIndex = static_cast<s32>(callU32(0x035e777cu, boneContainer, self + 0x58u));
+    if (boneIndex < 0) {
         return 0u;
     }
 
@@ -873,7 +876,7 @@ u32 tryFindBoneAndTransformPos_02343338(u8* self, u8* outVec) {
     u8* posVec = posBuf.ptr()->data();
     copyActorPos(posVec, readPtr(self));
 
-    u8* mtx = callPtr(0x035e71d8u, boneContainer);
+    u8* mtx = callPtr(0x035e71d8u, boneContainer, boneIndex);
     callVoid(0x033a0380u, outVec, mtx, posVec);
     return 1u;
 }

@@ -261,7 +261,7 @@ void handleMessage02481d38(u8* self, u8* msg) {
         }
     } else if (typeId == 0x3000004u) {
         if (readU32(self + 0xe90u) != 2u) {
-            callVoid(0x02b54a58u, self);
+            callVoid(0x02b54a58u, self, readU32(self + 0xe90u));
             writeU32(self + 0xe90u, 2u);
         }
     }
@@ -282,7 +282,7 @@ void requestMaterialMask029addcc(u8* self) {
         writeU32(base + 0x04u, 0u);
         writeU32(base + 0x08u, 8u);
         callVoid(0x0333ba8cu, base + 0x0cu, base + 0x00u, guestPtr(0x101789dcu), base + 0x04u,
-                 base + 0x08u);
+                 base + 0x08u, 0x0u);
         callVoid(0x03284834u, actor, base + 0x0cu);
         callVoid(0x0333bcecu, base + 0x0cu, 2u);
     }

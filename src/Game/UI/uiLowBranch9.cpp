@@ -386,9 +386,9 @@ template <typename R, typename... Args>
 
 namespace uking::ui {
 
-void updateCompassHeading_03078f08() {
+f32 updateCompassHeading_03078f08() {
     if (callS32(0x03070fc4u) == 0) {
-        return;
+        return 0.0f;
     }
     u8* const mgr = readGuestPtr(0x1046bdd8u);
     const f32 vx = readF32(mgr + 0x64u);
@@ -396,7 +396,7 @@ void updateCompassHeading_03078f08() {
     const f32 vz = readF32(mgr + 0x6cu);
     const f32 zero = readGuestF32(0x1025cf84u);
     if (vx == zero && vy == zero && vz == zero) {
-        return;
+        return 0.0f;
     }
 
     const u32 bam = computeBamAtan2(vx, vz, zero);
@@ -405,7 +405,7 @@ void updateCompassHeading_03078f08() {
     const f32 offset = readGuestF32(0x1025d04cu);
     const f32 angle = static_cast<f32>(
         std::bit_cast<f64>((static_cast<u64>(0x43300000u) << 32) | static_cast<u64>(bam)) - bias);
-    callVoid(0x03080be8u, std::fmaf(angle, scale, offset));
+    return botw::abi::call<f32>(0x03080be8u, std::fmaf(angle, scale, offset));
 }
 
 void clearUiInputMaskBits_02e5f354(u8* self) {
@@ -852,10 +852,10 @@ void closePauseMenuView_02f615b8(u8* self) {
     u8* const uiRoot = readGuestPtr(0x104698f8u);
     callVoid(0x02ea9d94u, uiRoot);
     callVoid(0x02ea4564u, uiRoot);
-    callVoid(0x02e90bfcu, uiRoot + 0x648u);
+    const f32 result = botw::abi::call<f32>(0x02e90bfcu, uiRoot + 0x648u);
 
     botw::GuestLocal<std::array<u8, 8u>> vecTemp;
-    callVoid(0x02ea9178u, uiRoot, vecTemp.ptr()->data());
+    callVoid(0x02ea9178u, uiRoot, vecTemp.ptr()->data(), result);
     callVoid(0x02e90c50u, uiRoot + 0x648u, vecTemp.ptr()->data());
     callVoid(0x02eaa154u, uiRoot, 0u);
 
@@ -917,7 +917,7 @@ u32 stepCutsceneOverlay_02e85424(u8* self, u8* anim) {
     } else {
         state = readU32(self + 0xa0u);
         if (state == 0u) {
-            if (callS32(0x02e851d4u, self, guestPtr(0x1052b364u)) != 0) {
+            if (callS32(0x02e851d4u, self, guestPtr(0x1052b364u), 1.0f) != 0) {
                 writeU32(self + 0xa0u, 1u);
             }
             return 0u;
@@ -932,7 +932,7 @@ u32 stepCutsceneOverlay_02e85424(u8* self, u8* anim) {
         if (state != 3u) {
             return 1u;
         }
-        if (callS32(0x02e851d4u, self, self + 0x98u) != 0) {
+        if (callS32(0x02e851d4u, self, self + 0x98u, 1.0f) != 0) {
             writeU32(self + 0xa0u, 4u);
         }
         return 0u;

@@ -593,7 +593,7 @@ void collectAnimKeys_02177010(u8* self) {
         u8* outList = readPtr(self + 0x60u);
         u8* headB = readPtr(outList + 0x00u);
         if (headB == nullptr || readU32(headB + 0x0cu) != readU32(outList + 0x04u)) {
-            callVoid(0x0359bb54u, readPtr(self), guestPtr(0x100362a8u));
+            callVoid(0x0359bb54u, readPtr(self), guestPtr(0x100362a8u), outList);
         }
         return;
     }
@@ -620,7 +620,7 @@ void collectAnimKeys_02177010(u8* self) {
     u8* headB = readPtr(outList + 0x00u);
     if (headB == nullptr || readU32(headB + 0x0cu) != readU32(outList + 0x04u)) {
         writeSafeString(strBuf, 0x100362a8u);
-        callVoid(0x03595f64u, resNode, strBuf);
+        callVoid(0x03595f64u, resNode, strBuf, outList);
     }
 }
 
@@ -1549,7 +1549,7 @@ void dispatchActorCarryAction_022e78e0(u8* self, u8* pos, u32 flag) {
     case 0u:
     case 4u:
         if (pos != nullptr) {
-            callVoid(0x0202c208u, actor, modeByte, 2u, self + 0x4cu, pos);
+            callVoid(0x0202c208u, actor, modeByte, 2u, self + 0x4cu, pos, 0x10549dd0u);
         } else {
             callVoid(0x0202c208u, actor, modeByte, 3u, guestPtr(0x10549dd0u), 0u, flag);
         }
@@ -1561,10 +1561,10 @@ void dispatchActorCarryAction_022e78e0(u8* self, u8* pos, u32 flag) {
         callVoid(0x0202c208u, actor, modeByte, 4u, guestPtr(0x10549dd0u), 0u, flag);
         return;
     case 3u:
-        callVoid(0x0202c208u, actor, modeByte, 2u, self + 0x4cu, pos);
+        callVoid(0x0202c208u, actor, modeByte, 2u, self + 0x4cu, pos, 0x10549dd0u);
         return;
     case 0xffffffffu:
-        callVoid(0x0202c208u, actor, modeByte, 1u, self + 0x4cu, 0u);
+        callVoid(0x0202c208u, actor, modeByte, 1u, self + 0x4cu, 0u, 0x10549dd0u);
         return;
     default:
         return;

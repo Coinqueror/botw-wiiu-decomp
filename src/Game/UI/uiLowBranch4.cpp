@@ -359,25 +359,25 @@ void pushAudioRingPacket_030d7f4c(u8* ring, u8* srcA, u8* srcB, u8* srcC, u8* sr
     const u32 byteOff = writeIdx * 4u;
     const u32 limit = readU32(ring + 0xa0u) * 0x90u;
 
-    callVoid(kCafeOsDcZeroRangeAddr, readPtr(ring + 0x80u) + byteOff, 0x240u);
-    callVoid(kCafeOsDcZeroRangeAddr, readPtr(ring + 0x84u) + byteOff, 0x240u);
-    callVoid(kCafeOsDcZeroRangeAddr, readPtr(ring + 0x88u) + byteOff, 0x240u);
-    callVoid(kCafeOsDcZeroRangeAddr, readPtr(ring + 0x8cu) + byteOff, 0x240u);
+    callVoid(kCafeOsDcZeroRangeAddr, readU32(ring + 0x80u) + byteOff, 0x240u);
+    callVoid(kCafeOsDcZeroRangeAddr, readU32(ring + 0x84u) + byteOff, 0x240u);
+    callVoid(kCafeOsDcZeroRangeAddr, readU32(ring + 0x88u) + byteOff, 0x240u);
+    callVoid(kCafeOsDcZeroRangeAddr, readU32(ring + 0x8cu) + byteOff, 0x240u);
     if (readU8(ring + 0xd1u) != 0u) {
-        callVoid(kCafeOsDcZeroRangeAddr, readPtr(ring + 0x90u) + byteOff, 0x240u);
-        callVoid(kCafeOsDcZeroRangeAddr, readPtr(ring + 0x94u) + byteOff, 0x240u);
+        callVoid(kCafeOsDcZeroRangeAddr, readU32(ring + 0x90u) + byteOff, 0x240u);
+        callVoid(kCafeOsDcZeroRangeAddr, readU32(ring + 0x94u) + byteOff, 0x240u);
     }
 
-    callVoid(kCafeOsBlockMoveAddr, readPtr(ring + 0x80u) + byteOff, srcA, 0x240u, 0u);
-    callVoid(kCafeOsBlockMoveAddr, readPtr(ring + 0x84u) + byteOff, srcB, 0x240u, 0u);
-    callVoid(kCafeOsBlockMoveAddr, readPtr(ring + 0x88u) + byteOff, srcC, 0x240u, 0u);
-    callVoid(kCafeOsBlockMoveAddr, readPtr(ring + 0x8cu) + byteOff, srcD, 0x240u, 0u);
+    callVoid(kCafeOsBlockMoveAddr, readU32(ring + 0x80u) + byteOff, srcA, 0x240u, 0u);
+    callVoid(kCafeOsBlockMoveAddr, readU32(ring + 0x84u) + byteOff, srcB, 0x240u, 0u);
+    callVoid(kCafeOsBlockMoveAddr, readU32(ring + 0x88u) + byteOff, srcC, 0x240u, 0u);
+    callVoid(kCafeOsBlockMoveAddr, readU32(ring + 0x8cu) + byteOff, srcD, 0x240u, 0u);
     if (readU8(ring + 0xd1u) != 0u) {
         if (srcE != nullptr) {
-            callVoid(kCafeOsBlockMoveAddr, readPtr(ring + 0x90u) + byteOff, srcE, 0x240u, 0u);
+            callVoid(kCafeOsBlockMoveAddr, readU32(ring + 0x90u) + byteOff, srcE, 0x240u, 0u);
         }
         if (srcF != nullptr) {
-            callVoid(kCafeOsBlockMoveAddr, readPtr(ring + 0x94u) + byteOff, srcF, 0x240u, 0u);
+            callVoid(kCafeOsBlockMoveAddr, readU32(ring + 0x94u) + byteOff, srcF, 0x240u, 0u);
         }
     }
 
@@ -401,8 +401,8 @@ void pushAudioRingPacket_030d7f4c(u8* ring, u8* srcA, u8* srcB, u8* srcC, u8* sr
     }
 
     const u32 readByteOff = readU32(ring + 0xacu) * 4u;
-    callVoid(kCafeOsBlockMoveAddr, outA, readPtr(ring + 0x80u) + readByteOff, 0x240u, 0u);
-    callVoid(kCafeOsBlockMoveAddr, outB, readPtr(ring + 0x84u) + readByteOff, 0x240u, 0u);
+    callVoid(kCafeOsBlockMoveAddr, outA, readU32(ring + 0x80u) + readByteOff, 0x240u, 0u);
+    callVoid(kCafeOsBlockMoveAddr, outB, readU32(ring + 0x84u) + readByteOff, 0x240u, 0u);
     const u32 nextRead = readU32(ring + 0xacu) + 0x90u;
     if (nextRead < limit) {
         writeU32(ring + 0xacu, nextRead);
@@ -675,7 +675,7 @@ void enableUiPadDirections_02e62358(u8* mgr, u32 notify) {
 }
 
 u32 hasAnyUiBadge_02b5e924(u8* ctx) {
-    if (callS32(0x02b5d8d0u) == 0) {
+    if (callS32(0x02b5d8d0u, ctx) == 0) {
         return 0u;
     }
     u8* mgr = callPtr(0x02b5c17cu, ctx);

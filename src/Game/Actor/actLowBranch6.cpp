@@ -342,7 +342,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     if (useDirectThreshold) {
         const f32 dx = selfX - targetX;
         const f32 dz = selfZ - targetZ;
-        const f32 distSq = dx * dx + dz * dz;
+        const f32 distSq = std::fma(dx, dx, dz * dz);
         const bool inRange =
             marginMode == 0 ? (distSq <= readF32(self + 0x54u)) : (readF32(self + 0x50u) <= distSq);
         if (inRange) {
@@ -357,7 +357,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
         const f32 dzTarget = refZ - targetZ;
         const f32 dxSelf = refX - selfX;
         const f32 dzSelf = refZ - selfZ;
-        f32 limitSq = dxSelf * dxSelf + dzSelf * dzSelf;
+        f32 limitSq = std::fma(dxSelf, dxSelf, dzSelf * dzSelf);
         const f32 margin = readGuestF32(0x104e18ccu);
         if (marginMode == 0) {
             limitSq = limitSq + margin + margin;

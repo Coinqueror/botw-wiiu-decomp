@@ -245,7 +245,7 @@ void setupWeaponAction020a4c68(u8* self) {
 }
 
 void dispatchAttack02442420(u8* self, u32 val_1, u32 val_2, u32 val_3, u32 val_4,
-                            const u8* flagsPtr, u32 val_6) {
+                            const u8* flagsPtr, u32 val_6, f32 f1, f32 f2) {
     botw::GuestLocal<std::array<u8, 4>> localFlags;
     u8* flagsBuf = localFlags.ptr()->data();
     *flagsBuf = *flagsPtr;
@@ -253,15 +253,15 @@ void dispatchAttack02442420(u8* self, u32 val_1, u32 val_2, u32 val_3, u32 val_4
         *flagsBuf = static_cast<u8>(*flagsBuf | 0x20u);
     }
     if (*readPtr(self + 0x1cu) != 0u) {
-        callVoid(0x0294d2d4u, val_1, val_2, val_3, val_4, flagsBuf, val_6);
+        callVoid(0x0294d2d4u, val_1, val_2, val_3, val_4, flagsBuf, val_6, f1, f2);
         return;
     }
     const u32 param = readU32(readPtr(self + 0x28u));
     if (*readPtr(self + 0x20u) == 0u) {
-        callVoid(0x0294d048u, val_1, val_2, val_3, val_4, flagsBuf, val_6, 1u, param);
+        callVoid(0x0294d048u, val_1, val_2, val_3, val_4, flagsBuf, val_6, 1u, param, f1, f2);
         return;
     }
-    callVoid(0x0294d18cu, val_1, val_2, val_3, val_4, flagsBuf, val_6, 1u, param);
+    callVoid(0x0294d18cu, val_1, val_2, val_3, val_4, flagsBuf, val_6, 1u, param, f1, f2);
 }
 
 void selectStepAnim0297233c(u8* self, u32 param) {
@@ -656,7 +656,7 @@ void setModeFlags0248730c(u8* self, u32 enable, u32 setBit, u32 skipMask) {
     } else {
         writeU32(self + 0xf00u, cur | 3u);
     }
-    callVoid(0x02486de0u, self);
+    callVoid(0x02486de0u, self, enable);
     if (skipMask == 0u) {
         const u16 mask = readU16(self + 0xea4u);
         if (setBit != 0u) {

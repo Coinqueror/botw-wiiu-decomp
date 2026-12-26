@@ -394,10 +394,11 @@ u32 initAudioStreamState_02b31cd4(u8* self) {
     if (readU8(self + 0x3cu) != 0u) {
         return 1u;
     }
-    if (callS32(0x02b31a88u, self) == 0) {
+    const u32 stream = callU32(0x02b31a88u, self);
+    if (stream == 0u) {
         return 0u;
     }
-    callVoid(0x02b31b74u, self, self + 0x40u);
+    callVoid(0x02b31b74u, self, self + 0x40u, stream);
     const u32 arg = callU32(0x02b31cb0u, readU32(self + 0x60u));
     callVoid(0x0383ec68u, readPtr(self + 0x00u), arg, 1u, 0u);
     writeU8(self + 0x3cu, 1u);
@@ -519,9 +520,9 @@ void clearMovieRenderState_03055864(u8* player) {
     }
 }
 
-void formatToWriter_030b1cd4(u8* writer, const u8* fmt, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6,
-                             u32 a7, f64 f1, f64 f2, f64 f3, f64 f4, f64 f5, f64 f6, f64 f7,
-                             f64 f8) {
+u32 formatToWriter_030b1cd4(u8* writer, const u8* fmt, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6,
+                            u32 a7, f64 f1, f64 f2, f64 f3, f64 f4, f64 f5, f64 f6, f64 f7,
+                            f64 f8) {
     botw::GuestLocal<GuestRegSaveArea> regSave{};
     regSave.ptr()->gprs[0] = toGuestAddr(writer);
     regSave.ptr()->gprs[1] = toGuestAddr(fmt);
@@ -551,10 +552,11 @@ void formatToWriter_030b1cd4(u8* writer, const u8* fmt, u32 a2, u32 a3, u32 a4, 
     const u32 written =
         callU32(0x030b1c88u, readPtr(writer + 0x00u), readU32(writer + 0x08u), fmt, vaList.ptr());
     writeU32(writer + 0x04u, written);
+    return written;
 }
 
-void addDebugLineSegment_02b66bac(u8* drawer, const u8* ptA, const u8* ptB, u32 color, u32 val_4,
-                                  u32 val_5, u32 val_6) {
+u32 addDebugLineSegment_02b66bac(u8* drawer, const u8* ptA, const u8* ptB, u32 color, u32 val_4,
+                                 u32 val_5, u32 val_6, f32 f1) {
     botw::GuestLocal<std::array<u8, 24>> ptsBuf;
     u8* pts = ptsBuf.ptr()->data();
     writeU32(pts + 0x00u, readU32(ptA + 0x00u));
@@ -563,9 +565,9 @@ void addDebugLineSegment_02b66bac(u8* drawer, const u8* ptA, const u8* ptB, u32 
     writeU32(pts + 0x0cu, readU32(ptB + 0x00u));
     writeU32(pts + 0x10u, readU32(ptB + 0x04u));
     writeU32(pts + 0x14u, readU32(ptB + 0x08u));
-    callVoid(0x02b63a20u, pts + 0x00u, pts + 0x0cu);
+    callVoid(0x02b63a20u, pts + 0x00u, pts + 0x0cu, f1);
     callVoid(0x02b3a7f8u, drawer);
-    callVoid(0x02b3a4c0u, drawer, pts + 0x00u, pts + 0x0cu, color, val_4, val_5, val_6);
+    return callU32(0x02b3a4c0u, drawer, pts + 0x00u, pts + 0x0cu, color, val_4, val_5, val_6);
 }
 
 void updateBitFlagEntry_02de35dc(u8* self, const u8* indexPtr, s32 enabled) {
@@ -754,7 +756,7 @@ u8* initDebugShapeObj_02b46f74(u8* obj) {
     return obj;
 }
 
-void copySubTransform_02c0e5d8(const u8* src) {
+u32 copySubTransform_02c0e5d8(const u8* src) {
     const u64 ret = callU64(0x02c0e5b0u, src);
     const u32 ok = static_cast<u32>(ret >> 32);
     u8* dst = guestPtr(static_cast<u32>(ret & 0xFFFFFFFFu));
@@ -763,6 +765,7 @@ void copySubTransform_02c0e5d8(const u8* src) {
             writeU32(dst + i * 4u, readU32(src + i * 4u));
         }
     }
+    return ok;
 }
 
 u8* allocUiNodeObj_02c3ffb4(u8* owner) {
@@ -783,8 +786,8 @@ u8* allocUiNodeObj_02c3ffb4(u8* owner) {
     return node;
 }
 
-u8* dispatchNodeBuild_02c4f4e8(u8* desc) {
-    callVoid(0x02c4f200u, desc + 0x0cu);
+u8* dispatchNodeBuild_02c4f4e8(u8* desc, u32 a1) {
+    callVoid(0x02c4f200u, desc + 0x0cu, a1);
     botw::GuestLocal<std::array<u8, 44>> stackBuf;
     u8* b = stackBuf.ptr()->data();
     writeU8(b + 0x00u, 0u);

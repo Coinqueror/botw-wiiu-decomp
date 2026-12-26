@@ -576,7 +576,7 @@ namespace uking::ui {
 
 u32 selectRandomDialogVariant_02b5eabc(u8* mgr) {
     u32 selected = 7u;
-    if (callS32(0x02b5d8d0u) == 0) {
+    if (callS32(0x02b5d8d0u, mgr) == 0) {
         return selected;
     }
     u8* const entry = callPtr(0x02b5c17cu, mgr);
@@ -1441,7 +1441,7 @@ void updateActorNameDisplay_02b30174(u8* self) {
 }
 
 bool isActorWithinRange_02b85d00(const u8* actorLink, const u8* targetPos) {
-    if (callS32(0x02b85cf0u) == 0) {
+    if (callS32(0x02b85cf0u, actorLink) == 0) {
         return false;
     }
 
@@ -1481,7 +1481,7 @@ void applyActorInfoToCaption_02b140d4(u8* self, s32 mode) {
     writeU32(actorHandle.ptr()->data() + 0x04u, 0u);
     writeU8(actorHandle.ptr()->data() + 0x08u, 0u);
 
-    u8* const actorLink = callPtr(0x02b13538u);
+    u8* const actorLink = callPtr(0x02b13538u, self);
     u8* lock = nullptr;
     resolveActorHandle(actorHandle.ptr()->data(), actorLink, 0x101ab57cu, &lock);
     if (lock != nullptr) {

@@ -737,8 +737,8 @@ void clampAndNormGaugeValue_02bde820(u8* self, u8* valuePtr) {
 }
 
 void updateGaugePartState_02e7021c(u8* self, s32 flag) {
-    callVoid(0x02e89974u, readPtr(readPtr(self + 0x04u) + 0x18u));
-    callVoid(0x02e6faacu, readPtr(self + 0x00u));
+    const f32 result = callF32(0x02e89974u, readPtr(readPtr(self + 0x04u) + 0x18u));
+    callVoid(0x02e6faacu, readPtr(self + 0x00u), result);
 
     if (flag == 0 || ((readU16(readPtr(self + 0x04u) + 0x24u) >> 11u) & 1u) != 0u) {
         callVoid(0x02e6faecu, readPtr(self + 0x00u), readF32(readPtr(self + 0x00u) + 0x5a0u));
