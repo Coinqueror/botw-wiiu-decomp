@@ -444,7 +444,7 @@ u32 resolveAndLoadSlot_03318868(u8* self, u8* outResult) {
                              readU8(self + 0x18u));
         if (target != nullptr) {
             getGuardedRtti(0x10485cd8u, 0x10485cdcu, 0x102ae000u);
-            if (vcallAt<s32>(target, 0xe8u, 0x0cu) == 0) {
+            if (vcallAt<s32>(target, 0xe8u, 0x0cu, 0x10485cdcu) == 0) {
                 target = nullptr;
             }
             found = callS32(0x031f9dc0u, handle, target);
@@ -718,7 +718,7 @@ void updateAudioVoiceState_03409478(u8* self) {
 
     if (((readU32(self + 0x164u) >> 1u) & 1u) == 0u) {
         if (readPtr(self + 0x870u) == self + 0x874u) {
-            callVoid(0x03409450u, self);
+            callVoid(0x03409450u, self, self + 0x874u);
         }
     } else if (readPtr(self + 0x870u) == nullptr) {
         callVoid(0x0340942cu, self, self + 0x874u);
@@ -1072,7 +1072,7 @@ u32 tryCopyResolvedVector_031768a0(const u8* self, u8* outVec) {
         callPtr(0x0378d8dcu, readU32(self + 0x04u), readU32(self + 0x08u), readU8(self + 0x0cu));
     if (target != nullptr) {
         getGuardedRtti(0x10485cd8u, 0x10485cdcu, 0x1028aeacu);
-        if (vcallAt<s32>(target, 0xe8u, 0x0cu) == 0) {
+        if (vcallAt<s32>(target, 0xe8u, 0x0cu, 0x10485cdcu) == 0) {
             target = nullptr;
         }
         ok = callS32(0x031f9dc0u, handle, target);
@@ -1122,7 +1122,7 @@ u32 releaseThreadEntry_03800d98(u8* self, u8* threadHandle, s32 keepHandle) {
     callVoid(0x030bb668u, self + 0x74u);
 
     if (threadHandle == nullptr) {
-        threadHandle = callPtr(0x0434c488u, readPtr(readGuestPtr(0x1046c920u) + 0x60u));
+        threadHandle = callPtr(0x040050c0u, readPtr(readGuestPtr(0x1046c920u) + 0x60u));
     }
 
     if (readU32(self + 0x14u) != 0u) {
@@ -1240,8 +1240,8 @@ void updateAudioProfileStats_036accdc(u8* self) {
             sub = readPtr(readGuestPtr(0x1047bf14u) + 0x2c0u);
         }
     } else {
-        vcallAt<void>(readPtr(sub + 0x4a4cu) + 0x08u, 0x04u, 0x64u, 0u);
-        divisor = callU32(0x036ea0fcu);
+        const u32 result = vcallAt<u32>(readPtr(sub + 0x4a4cu) + 0x08u, 0x04u, 0x64u, 0u);
+        divisor = callU32(0x036ea0fcu, result);
         sub = readPtr(readGuestPtr(0x1047bf14u) + 0x2c0u);
     }
 
@@ -1300,7 +1300,7 @@ s32 countResolvedSlotsDirect_03291a80(const u8* self) {
 u32 applyBoneOffsetTransform_03129258(u32 unused, u8* actor, u8* srcObj, u8* mtx, u32 param) {
     (void)unused;
     getGuardedRtti(0x1048731cu, 0x10489ac8u, 0x102841fcu);
-    if (actor == nullptr || vcallAt<s32>(actor, 0x78u, 0x0cu) == 0) {
+    if (actor == nullptr || vcallAt<s32>(actor, 0x78u, 0x0cu, 0x10489ac8u) == 0) {
         return 0u;
     }
 
@@ -1485,7 +1485,7 @@ void activateModelResource_03270318(u8* self, u32 val_0, u32 val_1, s32 flag) {
 
     u8* const sub = readPtr(readPtr(self + 0x18u) + 0x330u);
     if (sub != nullptr) {
-        callVoid(0x033ee5c0u, readF32(sub + 0x68u), readGuestU32(0x1046f37cu));
+        callVoid(0x033ee5c0u, readGuestU32(0x1046f37cu), sub, readF32(sub + 0x68u));
     }
 }
 

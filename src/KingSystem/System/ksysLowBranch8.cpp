@@ -1045,7 +1045,7 @@ u8* constructAudioNode035354e0(u8* self, const u8* params) {
 
     botw::GuestLocal<botw::be<u32>> zeroArg;
     *zeroArg = 0u;
-    callVoid(0x03bb5df0u, self + 0x13cu, zeroArg.ptr(), initRate);
+    callVoid(0x03bb5df0u, self + 0x13cu, zeroArg.ptr(), initRate, 1.0f);
 
     writeU32(self + 0x164u, 0u);
     writeU32(self + 0x160u, 0u);

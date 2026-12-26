@@ -457,7 +457,7 @@ u8* constructAudioNodeA0351aea8(u8* self, const u8* desc) {
     writeU32(self + 0x00u, 0x102d5b3cu);
 
     botw::GuestLocal<botw::be<u32>> zeroArg(0u);
-    callVoid(0x03bb5df0u, self + 0x140u, zeroArg.ptr(), fadeTarget);
+    callVoid(0x03bb5df0u, self + 0x140u, zeroArg.ptr(), fadeTarget, 1.0f);
     writeU32(self + 0x164u, 0u);
     callVoid(0x0351ae48u, self, desc);
     return self;
@@ -482,7 +482,7 @@ u8* constructAudioNodeB038eb134(u8* self, const u8* desc) {
     writeU32(self + 0x00u, 0x10334e90u);
 
     botw::GuestLocal<botw::be<u32>> zeroArg(0u);
-    callVoid(0x03bb5df0u, self + 0x140u, zeroArg.ptr(), fadeTarget);
+    callVoid(0x03bb5df0u, self + 0x140u, zeroArg.ptr(), fadeTarget, 1.0f);
     writeU32(self + 0x164u, 0u);
     callVoid(0x038eb0d4u, self, desc);
     return self;

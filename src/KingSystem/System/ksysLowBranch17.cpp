@@ -1103,7 +1103,7 @@ void releaseLinkedActor02c0a0b0(u8* self) {
 }
 
 u32 checkSubActorLinked02d456c8(const u8* self, const u8* targetSpec) {
-    if (callU32(0x02aeef88u, self) != 0u) {
+    if (callU32(0x02aeef88u, self, targetSpec) != 0u) {
         return 1u;
     }
     if (callU32(0x02b62774u) == 0u) {

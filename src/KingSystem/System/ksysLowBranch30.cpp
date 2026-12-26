@@ -607,7 +607,8 @@ void dispatchDualSlotEvent_03963704(u8* self, u8* val_1, u8* val_2, u8* val_3) {
         table0 += static_cast<u32>(idx0) * 4u;
     }
     u8* const obj0 = readPtr(table0);
-    const u32 val0 = callU32(0x0394670cu, self, val_3);
+    const u32 val0 =
+        callU32(0x0394670cu, self, val_3, static_cast<u32>(static_cast<s8>(readU8(pair))));
     vcallAt<void>(obj0, 0x00u, 0xe4u, val_1, val_2, val0);
 
     const s32 idx1 = static_cast<s32>(readS8(pair + 0x01u));
@@ -617,7 +618,8 @@ void dispatchDualSlotEvent_03963704(u8* self, u8* val_1, u8* val_2, u8* val_3) {
             table1 += static_cast<u32>(idx1) * 4u;
         }
         u8* const obj1 = readPtr(table1);
-        const u32 val1 = callU32(0x0394670cu, self, val_3);
+        const u32 val1 = callU32(0x0394670cu, self, val_3,
+                                 static_cast<u32>(static_cast<s8>(readU8(pair + 0x01u))));
         vcallAt<void>(obj1, 0x00u, 0xe4u, val_1, val_2, val1);
     }
 }
@@ -638,7 +640,7 @@ u8* constructTypedLinkEntry_0386946c(u8* self, u8* owner, u8* param, u8* target)
     }
     if (target != nullptr && vcallAt<s32>(target, 0x54u, 0x0cu, guestPtr(0x10495dc0u)) != 0 &&
         target != nullptr) {
-        writeU32(self + 0x0cu, callU32(0x03869050u, readPtr(owner + 0x0cu)));
+        writeU32(self + 0x0cu, callU32(0x03869050u, readPtr(owner + 0x0cu), target));
     }
     return self;
 }
@@ -710,8 +712,9 @@ void syncActorTransformAndPhysics_03283dfc(u8* self) {
         writeU16(self + 0x168u, 0u);
     }
     if (readU8(self + 0x568u) == 4u) {
-        if (callS32(0x03282ef8u, self) != 0) {
-            callVoid(0x03488a84u, mtxBuf.ptr()->data());
+        const u32 body = callU32(0x03282ef8u, self);
+        if (body != 0u) {
+            callVoid(0x03488a84u, mtxBuf.ptr()->data(), body);
             callVoid(0x03c6fe5cu, mtxBuf.ptr()->data(), self + 0x1f8u);
             callVoid(0x037b4ddcu, self);
         }
@@ -733,7 +736,7 @@ void updateEffectIfInRange_03700a88(u8* self, u8* target, u8* flagsPtr, u8* orig
     }
     const f32 dz = readF32(target + 0x40u) - readF32(originVec + 0x08u);
     const f32 dx = readF32(target + 0x38u) - readF32(originVec + 0x00u);
-    const f32 distSq = dx * dx + dz * dz;
+    const f32 distSq = std::fma(dx, dx, dz * dz);
     f32 dist = readGuestF32(0x1030a440u);
     if (dist < distSq) {
         dist = rsqrtFast(distSq, 0x1030a4f0u, 0x1030a4ecu) * distSq;
@@ -744,7 +747,7 @@ void updateEffectIfInRange_03700a88(u8* self, u8* target, u8* flagsPtr, u8* orig
         writeU32(pos + 0x08u, readU32(target + 0x40u));
         writeU32(pos + 0x04u, readU32(target + 0x3cu));
         writeU32(pos + 0x00u, readU32(target + 0x38u));
-        callVoid(0x036ffaecu, self, pos, extraArg, readGuestF32(0x1030a4dcu));
+        callVoid(0x036ffaecu, self, pos, extraArg, readGuestF32(0x1030a4dcu), 0.5f);
     }
 }
 

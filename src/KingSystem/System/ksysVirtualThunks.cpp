@@ -10,17 +10,18 @@ constexpr u32 kGetResMgrAddr = 0x037d6cd4u;
 constexpr u32 kGetHandleKeyAddr = 0x03625d64u;
 constexpr u32 kCommitHandleAddr = 0x0362623cu;
 
-template <u32 VtblPtrOffset, u32 SlotOffset>
-[[maybe_unused]] void forwardVirtualTailCall(void* self) {
+template <u32 VtblPtrOffset, u32 SlotOffset, typename Ret = void>
+[[maybe_unused]] Ret forwardVirtualTailCall(void* self) {
 #if BOTW_GUEST_LAYOUT
     const u32 vtbl =
         *reinterpret_cast<const be<u32>*>(static_cast<const u8*>(self) + VtblPtrOffset);
     const u32 fn = *botw::guest_to_host<const be<u32>>(vtbl + SlotOffset);
-    botw::abi::tail_call<void>(fn, self);
+    return botw::abi::tail_call<Ret>(fn, self);
 #else
     (void)self;
     (void)VtblPtrOffset;
     (void)SlotOffset;
+    return Ret();
 #endif
 }
 
@@ -1089,7 +1090,7 @@ BOTW_EXPORT(0x02f7b3e0, &forwardVirtualTailCall<0x2cu, 0x6cu>);
 BOTW_EXPORT(0x02f8a2c8, &forwardVirtualTailCall<0xcu, 0x214u>);
 BOTW_EXPORT(0x02f92c80, &forwardVirtualTailCall<0xcu, 0x214u>);
 BOTW_EXPORT(0x030131f4, &forwardVirtualTailCall<0xcu, 0x214u>);
-BOTW_EXPORT(0x03097e18, &forwardVirtualTailCall<0x50u, 0xe4u>);
+BOTW_EXPORT(0x03097e18, (&forwardVirtualTailCall<0x50u, 0xe4u, u32>));
 BOTW_EXPORT(0x0309f0ec, &forwardVirtualTailCall<0x0u, 0x3cu>);
 BOTW_EXPORT(0x0309f75c, &forwardVirtualTailCall<0x0u, 0x3cu>);
 BOTW_EXPORT(0x030ab474, &forwardVirtualTailCall<0xcu, 0x74u>);
@@ -1135,8 +1136,8 @@ BOTW_EXPORT(0x033e53a4, &forwardVirtualTailCall<0x18u, 0x7cu>);
 BOTW_EXPORT(0x03424120, &forwardVirtualTailCall<0xcu, 0x54u>);
 BOTW_EXPORT(0x0342a29c, &forwardVirtualTailCall<0xcu, 0x54u>);
 BOTW_EXPORT(0x03481fe4, &forwardVirtualTailCall<0xcu, 0x54u>);
-BOTW_EXPORT(0x03492898, &forwardVirtualTailCall<0xcu, 0x84u>);
-BOTW_EXPORT(0x03492f68, &forwardVirtualTailCall<0xcu, 0x7cu>);
+BOTW_EXPORT(0x03492898, (&forwardVirtualTailCall<0xcu, 0x84u, u32>));
+BOTW_EXPORT(0x03492f68, (&forwardVirtualTailCall<0xcu, 0x7cu, u32>));
 BOTW_EXPORT(0x034fc3e0, &forwardVirtualTailCall<0xcu, 0x1cu>);
 BOTW_EXPORT(0x0355b6b0, &forwardVirtualTailCall<0xe8u, 0xfcu>);
 BOTW_EXPORT(0x0359651c, &forwardVirtualTailCall<0xe8u, 0xfcu>);
@@ -1187,10 +1188,10 @@ BOTW_EXPORT(0x037d7f14, &forwardVirtualTailCall<0xcu, 0x54u>);
 BOTW_EXPORT(0x037d847c, &forwardVirtualTailCall<0x70u, 0x3cu>);
 BOTW_EXPORT(0x037da600, &forwardVirtualTailCall<0xcu, 0x54u>);
 BOTW_EXPORT(0x037e5998, &forwardVirtualTailCall<0x0u, 0x44u>);
-BOTW_EXPORT(0x037e5a34, &forwardVirtualTailCall<0x0u, 0x64u>);
+BOTW_EXPORT(0x037e5a34, (&forwardVirtualTailCall<0x0u, 0x64u, u32>));
 BOTW_EXPORT(0x038df3c8, &forwardVirtualTailCall<0xcu, 0x54u>);
 BOTW_EXPORT(0x038e9f68, &forwardVirtualTailCall<0x8u, 0x14u>);
-BOTW_EXPORT(0x03965228, &forwardVirtualTailCall<0x0u, 0x13cu>);
+BOTW_EXPORT(0x03965228, (&forwardVirtualTailCall<0x0u, 0x13cu, u32>));
 BOTW_EXPORT(0x039828a8, &forwardVirtualTailCall<0x18u, 0x84u>);
 BOTW_EXPORT(0x039828c0, &forwardVirtualTailCall<0x18u, 0xb4u>);
 BOTW_EXPORT(0x03982ca0, &forwardVirtualTailCall<0x18u, 0x7cu>);
@@ -1210,7 +1211,7 @@ BOTW_EXPORT(0x03a21c10, &forwardVirtualTailCall<0x18u, 0x84u>);
 BOTW_EXPORT(0x03a21c28, &forwardVirtualTailCall<0x18u, 0xb4u>);
 BOTW_EXPORT(0x03a21f6c, &forwardVirtualTailCall<0x18u, 0x7cu>);
 BOTW_EXPORT(0x03a29034, &forwardVirtualTailCall<0x0u, 0x1cu>);
-BOTW_EXPORT(0x03a351e4, &forwardVirtualTailCall<0x8u, 0xfcu>);
+BOTW_EXPORT(0x03a351e4, (&forwardVirtualTailCall<0x8u, 0xfcu, u32>));
 BOTW_EXPORT(0x03a3f31c, &forwardVirtualTailCall<0xcu, 0x10cu>);
 BOTW_EXPORT(0x03a40608, &forwardVirtualTailCall<0xcu, 0x7cu>);
 BOTW_EXPORT(0x03a40618, &forwardVirtualTailCall<0xcu, 0x7cu>);
@@ -1244,7 +1245,7 @@ BOTW_EXPORT(0x03bfc294, &forwardVirtualTailCall<0x34u, 0x1cu>);
 BOTW_EXPORT(0x03c051e0, &forwardVirtualTailCall<0x34u, 0x1cu>);
 BOTW_EXPORT(0x03c05b7c, &forwardVirtualTailCall<0x34u, 0x1cu>);
 BOTW_EXPORT(0x03c12380, &forwardVirtualTailCall<0x8u, 0x24u>);
-BOTW_EXPORT(0x03c15660, &forwardVirtualTailCall<0x8u, 0x2cu>);
+BOTW_EXPORT(0x03c15660, (&forwardVirtualTailCall<0x8u, 0x2cu, u32>));
 BOTW_EXPORT(0x03c44538, &forwardVirtualTailCall<0x174u, 0x2cu>);
 BOTW_EXPORT(0x03c4455c, &forwardVirtualTailCall<0x174u, 0x2cu>);
 BOTW_EXPORT(0x03c44638, &forwardVirtualTailCall<0x174u, 0x2cu>);

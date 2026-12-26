@@ -286,7 +286,8 @@ template <typename R, typename... Args>
 
 [[maybe_unused]] inline void releaseSaveFactoryMember(u8* memberPtr) {
     if (readPtr(memberPtr + 0x04u) != nullptr) {
-        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heap =
+            callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(memberPtr + 0x04u));
         vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(memberPtr + 0x04u));
         writeU32(memberPtr + 0x00u, 0u);
         writeU32(memberPtr + 0x04u, 0u);
@@ -307,7 +308,7 @@ template <typename R, typename... Args>
     }
     u8* const gxState = readGuestPtr(0x1047ebc0u);
     if (readU32(gxState + 0x1d8u) != 0u) {
-        callVoid(0x04347d58u, readPtr(gxState + 0x1c8u), readU32(gxState + 0x1d8u),
+        callVoid(0x040045f0u, readPtr(gxState + 0x1c8u), readU32(gxState + 0x1d8u),
                  readU32(gxState + 0x1c4u), readU32(gxState + 0x1ccu) + readU32(gxState + 0x1d0u),
                  0u, 1u, 0u);
     }
@@ -434,7 +435,8 @@ void destroyRenderPipelineMgr_036e8090(u8* self, u32 flags) {
     if (memberNonNull(self, 0x2ac4u)) {
         writeU32(self + 0x2ac8u, 0x10309954u);
         if (readPtr(self + 0x30d8u) != nullptr) {
-            u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+            u8* const heap =
+                callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(self + 0x30d8u));
             vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(self + 0x30d8u));
             writeU32(self + 0x30d4u, 0u);
             writeU32(self + 0x30d8u, 0u);
@@ -453,7 +455,8 @@ void destroyRenderPipelineMgr_036e8090(u8* self, u32 flags) {
     if (memberNonNull(self, 0xcf0u)) {
         writeU32(self + 0xcf4u, 0x10309684u);
         if (readPtr(self + 0x1304u) != nullptr) {
-            u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+            u8* const heap =
+                callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(self + 0x1304u));
             vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(self + 0x1304u));
             writeU32(self + 0x1300u, 0u);
             writeU32(self + 0x1304u, 0u);
@@ -468,7 +471,8 @@ void destroyRenderPipelineMgr_036e8090(u8* self, u32 flags) {
     if (memberNonNull(self, 0x08u)) {
         writeU32(self + 0x0cu, 0x103094a4u);
         if (readPtr(self + 0x638u) != nullptr) {
-            u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+            u8* const heap =
+                callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(self + 0x638u));
             vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(self + 0x638u));
             writeU32(self + 0x634u, 0u);
             writeU32(self + 0x638u, 0u);
@@ -1108,7 +1112,7 @@ void submitActorEffectRequest_031e05f0(u8* self, u8* reqSpec) {
 }
 
 void applyOwnerActorFlagState_033ba518(u8* self, u32 flagArg) {
-    callVoid(0x0379c0c0u, self);
+    callVoid(0x0379c0c0u, self, flagArg);
     vcallAt<void>(self, 0xe8u, 0x6bcu);
     if (callS32(0x0378da88u, self + 0x628u) != 0) {
         botw::GuestLocal<std::array<u8, 12>> handleBuf{};
@@ -1183,7 +1187,7 @@ u32 attachActorToSlotTarget_03305188(u8* self, u8* handlePtr, s32 checkOnly) {
             u8* const rigid = readPtr(attachInfo + 0x0cu);
             writePtr(self + 0x04u, rigid);
             if (rigid != nullptr) {
-                callVoid(0x03478e04u, rigid);
+                callVoid(0x03478e04u, rigid, attachInfo);
             }
         }
         writeU32(self + 0x14u, callU32(0x030e16f8u, handlePtr));

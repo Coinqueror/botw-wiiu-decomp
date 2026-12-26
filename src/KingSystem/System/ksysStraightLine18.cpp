@@ -280,7 +280,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     }
     const f32 dx = ax - sx;
     const f32 dz = az - sz;
-    outDistSq = dx * dx + dz * dz;
+    outDistSq = std::fma(dx, dx, dz * dz);
 }
 
 } // namespace
@@ -331,9 +331,9 @@ void interpTransformToTarget_0335a56c(u8* self, u8* targetMtx) {
         const f32 sy = readF32(self + 0x144u);
         const f32 sz = readF32(self + 0x154u);
 
-        writeF32(self + 0x8cu, (tx - sx) * t + sx);
-        writeF32(self + 0xacu, (tz - sz) * t + sz);
-        writeF32(self + 0x9cu, (ty - sy) * t + sy);
+        writeF32(self + 0x8cu, std::fma(tx - sx, t, sx));
+        writeF32(self + 0xacu, std::fma(tz - sz, t, sz));
+        writeF32(self + 0x9cu, std::fma(ty - sy, t, sy));
         return;
     }
 
@@ -794,7 +794,7 @@ u32 dispatchConditionalPose_0369da88(u32 a0, u32 a1, u32 a2, u8* poseOwner) {
         if ((readGuestU32(mgrAddr + 0x944u) & 6u) == 6u) {
             u8* ptr = callPtr(0x036b6824u, poseOwner);
             return callU32(0x0369d1f0u, a0, a1, a2, ptr + 0x18u, readGuestF32(0x1030461cu),
-                           readGuestF32(mgrAddr + 0x310u));
+                           readGuestF32(mgrAddr + 0x310u), ptr);
         }
     }
     return 0u;
@@ -945,7 +945,7 @@ u32 resolveTaggedIndex_03560e54(u32 unusedArg, u8* outIdx, u32 keyArg, u8* outIs
     if (res != 0u) {
         const u32 shifted = static_cast<u32>(*tagOut.ptr()) >> 8u;
         writeU8(outIsSeven, shifted == 7u ? 1u : 0u);
-        callVoid(0x0369ea04u, outIdx, keyArg);
+        callVoid(0x0369ea04u, outIdx, keyArg, shifted);
         if (readS32(outIdx) != -1) {
             return res;
         }

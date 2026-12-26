@@ -7,6 +7,7 @@ namespace ksys {
 namespace {
 
 [[maybe_unused]] void noopVirtual(void* self) { (void)self; }
+[[maybe_unused]] void* returnSelf(void* self) { return self; }
 
 template <s32 Value> [[maybe_unused]] s32 returnConstant(const void* self) {
     (void)self;
@@ -9586,7 +9587,7 @@ BOTW_EXPORT(0x033a4354, &returnGlobalAddr<0x1054f734u>);
 BOTW_EXPORT(0x033a436c, &returnGlobalAddr<0x1054f74cu>);
 BOTW_EXPORT(0x033a5560, &returnGlobalAddr<0x102b9bf8u>);
 BOTW_EXPORT(0x033a6190, &returnMemberPtr<12>);
-BOTW_EXPORT(0x033a6198, &noopVirtual);
+BOTW_EXPORT(0x033a6198, &returnSelf);
 BOTW_EXPORT(0x033a6960, &noopVirtual);
 BOTW_EXPORT(0x033abfac, &readGlobalF32<0x102b9eb0u>);
 BOTW_EXPORT(0x033ac4d8, &returnMemberPtr<156>);

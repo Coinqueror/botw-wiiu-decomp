@@ -202,13 +202,13 @@ template <u32 ResolveChannelFn, u32 LookupObjFn, u32 ValueOffset>
     if (useDirect != 0) {
         const f32 v0 = (objA != nullptr) ? readF32(objA + ValueOffset) : baseVal;
         const f32 v1 = (objB != nullptr) ? readF32(objB + ValueOffset) : baseVal;
-        return (v1 - v0) * frac + v0;
+        return std::fma(v1 - v0, frac, v0);
     }
 
     const f32 activeVal = readGuestF32(0x102ea314u);
     const f32 v0 = (objA != nullptr && baseVal < readF32(objA + ValueOffset)) ? activeVal : baseVal;
     const f32 v1 = (objB != nullptr && baseVal < readF32(objB + ValueOffset)) ? activeVal : baseVal;
-    return (v1 - v0) * frac + v0;
+    return std::fma(v1 - v0, frac, v0);
 }
 
 [[maybe_unused]] inline f32 sanitizeFiniteF32(f32 value) {
@@ -892,7 +892,7 @@ void createProductReporter034de050(u8* owner, u8* heap) {
 
 void initXlinkAssetBinding0382af8c(u8* self, u8* heap) {
     if (readU32(self + 0x40u) != 0u) {
-        callVoid(0x03881f9cu, readGuestPtr(0x1047c210u) + 0x13a78u, heap);
+        callVoid(0x03881f9cu, readGuestU32(0x1047c210u) + 0x13a78u, heap, readU32(self + 0x40u));
     }
 
     u8* const asset = readPtr(self + 0x44u);

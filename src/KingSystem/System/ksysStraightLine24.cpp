@@ -803,8 +803,8 @@ u32 findAndDispatchTrack_03c2bc8c(u8* self, const u8* checkPtr, u32 a2, u32 a3) 
     }
     botw::GuestLocal<std::array<u8, 12>> iterBuf{};
     botw::GuestLocal<std::array<u8, 16>> infoBuf{};
-    callVoid(0x03c3445cu, iterBuf.ptr()->data());
-    if (callU32(0x03c3a3ecu, iterBuf.ptr()->data(), infoBuf.ptr()->data(), a2) != 0u &&
+    callVoid(0x03c3445cu, iterBuf.ptr()->data(), checkPtr);
+    if (callU32(0x03c3a3ecu, iterBuf.ptr()->data(), infoBuf.ptr()->data(), a2, 0x0u) != 0u &&
         callU32(0x03c2ab30u, self, readU32(infoBuf.ptr()->data()),
                 readU32(infoBuf.ptr()->data() + 0x04u), a3, 8u, 0u) != 0u) {
         return 1u;

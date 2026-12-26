@@ -192,8 +192,9 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     writeU32(wordBuf.ptr()->data(), value);
 
     const u32 curPos = readU32(self + 0x928u);
-    u8* basePtr = (readU8(self + 0x938u) == 0u) ? readPtr(self + 0x920u) : readPtr(self + 0x93cu);
-    callVoid(kCafeOsBlockMoveAddr, basePtr + curPos, wordBuf.ptr()->data(), 4u, 0u);
+    const u32 base =
+        (readU8(self + 0x938u) == 0u) ? readU32(self + 0x920u) : readU32(self + 0x93cu);
+    callVoid(kCafeOsBlockMoveAddr, base + curPos, wordBuf.ptr()->data(), 4u, 0u);
     writeU32(self + 0x928u, readU32(self + 0x928u) + 4u);
     return 1u;
 }
@@ -211,7 +212,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     }
     if (readPtr(self + 0x80u) != nullptr) {
         (void)readU32(self + 0x7cu);
-        u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(self + 0x80u));
         callVoid(readGuestU32(readU32(mgr + 0x0cu) + 0x3cu), mgr, readPtr(self + 0x80u));
         writeU32(self + 0x7cu, 0u);
         writeU32(self + 0x80u, 0u);
@@ -236,7 +237,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     writeU32(self + 0x20u, vtbl20);
     if (readPtr(self + handlePtrOff) != nullptr) {
         (void)readU32(self + handleFlagOff);
-        u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(self + handlePtrOff));
         callVoid(readGuestU32(readU32(mgr + 0x0cu) + 0x3cu), mgr, readPtr(self + handlePtrOff));
         writeU32(self + handleFlagOff, 0u);
         writeU32(self + handlePtrOff, 0u);
@@ -277,7 +278,7 @@ u32 writeStreamWordG_0325eabc(u8* self, u8* source) { return writeStreamWordHelp
 u32 writeStreamWordH_0325ed24(u8* self, u8* source) { return writeStreamWordHelper(self, source); }
 
 void resetActorComponents_037dc208(u8* self, u8* val_1, u8* heap) {
-    callVoid(0x038f0e80u, readPtr(self + 0x38u));
+    callVoid(0x038f0e80u, readPtr(self + 0x38u), val_1, heap);
     u8* comp = readPtr(self + 0x18u);
     callVoid(readGuestU32(readU32(comp) + 0x14u), comp, val_1);
     callVoid(0x0359a78cu, readPtr(self + 0x20u), val_1);

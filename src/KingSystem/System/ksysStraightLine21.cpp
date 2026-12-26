@@ -398,7 +398,7 @@ u32 readShaderParamValue_033ea870(u8* dst, const u8* src, u32 type, u32 markUsed
     botw::GuestLocal<botw::be<u32>> blockPtr(0u);
 
     if (markUsed != 0u) {
-        callVoid(0x039961e0u, blockPtr.ptr(), slotIdx.ptr());
+        callVoid(0x039961e0u, blockPtr.ptr(), slotIdx.ptr(), markUsed);
         u8* block = guestPtr(static_cast<u32>(*blockPtr.ptr()));
         u8* entry = readPtr(block + 0x44u) + static_cast<u32>(*slotIdx.ptr()) * 0x0cu;
         writeU8(block, static_cast<u8>(readU8(block) | 1u));

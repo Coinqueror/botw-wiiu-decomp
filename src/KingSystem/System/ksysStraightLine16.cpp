@@ -992,12 +992,12 @@ u32 updateEmitterBounds_03b7be10(u8* self) {
     const f32 p2 = readF32(self + 0x0cu);
 
     callVoid(0x03b5e234u, ctx + 0x4014u, readPtr(emitter + 0x188u),
-             readPtr(emitter + 0x15cu) + elemIdx * 0xb0u + 0x10u, emitter + 0x42cu,
+             readU32(emitter + 0x15cu) + elemIdx * 0xb0u + 0x10u, emitter + 0x42cu,
              emitter + 0x484u, readF32(emitter + 0x4b4u), p1, p2);
 
     emitter = readPtr(self + 0x08u);
     callVoid(0x03b5e754u, ctx + 0x4024u, readPtr(emitter + 0x188u),
-             readPtr(emitter + 0x15cu) + elemIdx * 0xb0u + 0x10u, emitter + 0x42cu,
+             readU32(emitter + 0x15cu) + elemIdx * 0xb0u + 0x10u, emitter + 0x42cu,
              emitter + 0x490u, readF32(emitter + 0x4c0u), p1, p2);
 
     callVoid(0x03b7bdb8u, readGuestPtr(0x1047f00cu), readPtr(self + 0x08u), ctx);
@@ -1100,7 +1100,7 @@ u32 appendLinkedEntry_03be3500(u8* self, u32 key, u32 val, u8* allocator) {
     u8* mem = callPtr(0x0308e5a0u, 0x70u, allocator, 4u);
     u8* node = (mem != nullptr) ? callPtr(0x03be4ca4u, mem) : nullptr;
     callVoid(0x03be4e6cu, node, key, val);
-    callVoid(0x0308e7e8u, self + 0x04u, node + readS32(self + 0x10u));
+    callVoid(0x0308e7e8u, self + 0x04u, toGuestAddr(node) + readU32(self + 0x10u));
     writeS32(self + 0x0cu, readS32(self + 0x0cu) + 1);
     return 1u;
 }
@@ -1115,18 +1115,18 @@ void writeFormattedRecord_03beb704(u8* dst, u8* srcPtr, u32 arg) {
     (*headerPair)[0] = tag;
     (*headerPair)[1] = tag;
     callVoid(0x03beb580u, dst, headerPair.ptr()->data(), arg);
-    callVoid(0x03be113cu, srcPtr);
-    callVoid(0x03beb674u, dst);
-    callVoid(0x03be1164u, srcPtr);
-    callVoid(0x03beb68cu, dst);
-    callVoid(0x03be118cu, srcPtr);
-    callVoid(0x03beb6a4u, dst);
-    callVoid(0x03be11b4u, srcPtr);
-    callVoid(0x03beb6bcu, dst);
+    const f32 result = callF32(0x03be113cu, srcPtr);
+    callVoid(0x03beb674u, dst, result);
+    const f32 result_2 = callF32(0x03be1164u, srcPtr);
+    callVoid(0x03beb68cu, dst, result_2);
+    const f32 result_3 = callF32(0x03be118cu, srcPtr);
+    callVoid(0x03beb6a4u, dst, result_3);
+    const f32 result_4 = callF32(0x03be11b4u, srcPtr);
+    callVoid(0x03beb6bcu, dst, result_4);
     const u32 body = callU32(0x03be11dcu, srcPtr);
     callVoid(0x03beb6e4u, dst, body);
-    callVoid(0x03be1218u, srcPtr);
-    callVoid(0x03beb6ecu, dst);
+    const f32 result_5 = callF32(0x03be1218u, srcPtr);
+    callVoid(0x03beb6ecu, dst, result_5);
 }
 
 u32 submitPrimaryRenderBlock_03b646f4(u8* self, u8* actor) {
@@ -1205,7 +1205,7 @@ void updateCameraProjection_03a9afd8(u8* self) {
         botw::GuestLocal<std::array<u8, 0xac>> proj;
         const f32 zeroF = readGuestF32(0x10365c00u);
         callVoid(0x030c3fc4u, view.ptr()->data(), zeroF, zeroF,
-                 readF32(self + 0x130u) * readF32(self + 0x150u));
+                 readF32(self + 0x130u) * readF32(self + 0x150u), readF32(self + 0x150u));
         callVoid(0x030c1cc4u, proj.ptr()->data(), view.ptr()->data(), readF32(self + 0x110u),
                  readF32(self + 0x120u));
         u8* mat = callPtr(0x030c1008u, proj.ptr()->data());

@@ -378,6 +378,9 @@ void calcFrameAndFraction_03387410(const u8* self, u8* outInt, u8* outFrac, u32 
     }
 }
 
+// b - a * c like the CPU's fnmsubs, which negates last: a result of zero is negative.
+[[maybe_unused]] inline f32 nmsub(f32 a, f32 c, f32 b) { return -std::fmaf(a, c, -b); }
+
 void rotateVecByQuat_033c17f8(u8* vec, const u8* quat) {
     const f32 vx = readF32(vec + 0x00u);
     const f32 vy = readF32(vec + 0x04u);
@@ -390,15 +393,15 @@ void rotateVecByQuat_033c17f8(u8* vec, const u8* quat) {
     const f32 tx = std::fmaf(qw, vx, std::fmaf(qy, vz, -(qz * vy)));
     const f32 ty = std::fmaf(qw, vy, std::fmaf(qz, vx, -(qx * vz)));
     const f32 tz = std::fmaf(qw, vz, std::fmaf(qx, vy, -(qy * vx)));
-    const f32 tw = std::fmaf(-qz, vz, std::fmaf(-qy, vy, -(qx * vx)));
+    const f32 tw = nmsub(qz, vz, nmsub(qy, vy, -(qx * vx)));
 
-    const f32 rx = std::fmaf(-tw, qx, std::fmaf(tz, qy, std::fmaf(tx, qw, -(ty * qz))));
+    const f32 rx = nmsub(tw, qx, std::fmaf(tz, qy, std::fmaf(tx, qw, -(ty * qz))));
     writeF32(vec + 0x00u, rx);
 
-    const f32 ry = std::fmaf(-tw, qy, std::fmaf(-tz, qx, std::fmaf(tx, qz, ty * qw)));
+    const f32 ry = nmsub(tw, qy, nmsub(tz, qx, std::fmaf(tx, qz, ty * qw)));
     writeF32(vec + 0x04u, ry);
 
-    const f32 rz = std::fmaf(-tw, qz, std::fmaf(tz, qw, std::fmaf(ty, qx, -(tx * qy))));
+    const f32 rz = nmsub(tw, qz, std::fmaf(tz, qw, std::fmaf(ty, qx, -(tx * qy))));
     writeF32(vec + 0x08u, rz);
 }
 
@@ -620,7 +623,8 @@ void unpackRgbaU8ToFloatB_035bc80c(u8* outVec, const u8* rgba) {
 u8 submitMeshDrawTask_03609bf0(u8* self, u32 val_1, u32 val_2, u32 val_3) {
     botw::GuestLocal<std::array<u8, 4>> outFlag{};
     writeU8(outFlag.ptr()->data(), 0u);
-    callVoid(0x03a30730u, readPtr(self + 0x00u), val_1, val_2, outFlag.ptr()->data(), val_3, 1u);
+    callVoid(0x03a30730u, readPtr(self + 0x00u), val_1, val_2, outFlag.ptr()->data(), val_3, 1u,
+             0x0u);
 
     u8* mesh = readPtr(self + 0x08u);
     writeU8(self + 0x35u, 1u);

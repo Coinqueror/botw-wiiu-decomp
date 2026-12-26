@@ -71,7 +71,7 @@ template <typename T> T* constructParamIOResource(T* self) {
         if (!self)
             return nullptr;
     }
-    new (self) T();
+    new (self) T;
     return self;
 }
 

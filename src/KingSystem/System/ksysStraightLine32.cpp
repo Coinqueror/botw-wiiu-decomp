@@ -335,7 +335,7 @@ void stepSequenceEntry_035eee10(u8* self) {
         botw::GuestLocal<std::array<u8, 0x04>> foundBuf;
         writeU8(foundBuf.ptr()->data(), 0u);
         callVoid(0x03a30730u, readPtr(self + 0x18u), guestPtr(0x102f3834u), self + 0x1c0u,
-                 foundBuf.ptr()->data(), readU32(self + 0x3e4u), 1u);
+                 foundBuf.ptr()->data(), readU32(self + 0x3e4u), 1u, 0x0u);
         callVoid(0x03a3fd18u, self);
         if (readU8(foundBuf.ptr()->data()) != 0u) {
             writeU32(self + 0x3e4u, readU32(self + 0x3e4u) + 1u);

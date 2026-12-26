@@ -967,7 +967,8 @@ void initWorldSystemDefaults_0340bac0() {
     writeGuestU8(0x10553164u, 0x12u);
 }
 
-void updateCameraRig_03350028(u8* self, const u8* param2, const u8* param3, u32 param4) {
+void updateCameraRig_03350028(u8* self, const u8* param2, const u8* param3, u32 param4, u32 a4,
+                              f32 f1) {
     botw::GuestLocal<std::array<u8, 112>> stackBuf;
     u8* const base = stackBuf.ptr()->data();
     u8* const vecA = base + 0x00u;
@@ -990,7 +991,7 @@ void updateCameraRig_03350028(u8* self, const u8* param2, const u8* param3, u32 
     writePtr(base + 0x5cu, self + 0xd8u);
     writePtr(base + 0x60u, self + 0x100u);
 
-    callVoid(0x0334b26cu, self, vecA, param2, param3);
+    callVoid(0x0334b26cu, self, vecA, param2, param3, a4, f1);
     callVoid(0x0334dd38u, self, mtx, ctx, vecA, param4, readU8(flagPtr));
 
     u8* const res = callPtr(0x0334e304u, self, mtx, vecA);

@@ -433,7 +433,7 @@ void applyScaledVec_0311e874(u8* target, u8* srcObj) {
     u8* tmpVec = vecPair.ptr()->data() + 0x00u;
     u8* baseVec = vecPair.ptr()->data() + 0x0cu;
 
-    callVoid(0x0311e774u, baseVec);
+    callVoid(0x0311e774u, baseVec, srcObj);
     u8* holder = readPtr(srcObj + 0x330u);
     if (holder != nullptr) {
         u8* elem = (readU32(holder + 0x1cu) != 0u) ? readPtr(readPtr(holder + 0x24u)) : nullptr;
@@ -687,7 +687,7 @@ void clampPhysicsParams_02befad8(u8* self) {
     writeF32(self + 0xc4u, callF32(0x02e58b1cu, readF32(readPtr(self + 0x11cu))));
 }
 
-void processCmdVec_02ea83d8(u8* self, u32 cmdArg, u8* vecPtr) {
+void processCmdVec_02ea83d8(u8* self, u32 cmdArg, u8* vecPtr, u32 a3) {
     botw::GuestLocal<std::array<u8, 0x24>> stackArea;
     u8* savedCode = stackArea.ptr()->data() + 0x00u;
     u8* tmpVecA = stackArea.ptr()->data() + 0x04u;
@@ -703,7 +703,7 @@ void processCmdVec_02ea83d8(u8* self, u32 cmdArg, u8* vecPtr) {
         writeU32(tmpVecA + 0x00u, readU32(vecPtr + 0x00u));
         writeU32(tmpVecA + 0x08u, readU32(vecPtr + 0x08u));
         writeU32(tmpVecA + 0x04u, readU32(vecPtr + 0x04u));
-        callVoid(0x02ea2298u, self, readS32(savedCode), tmpVecA);
+        callVoid(0x02ea2298u, self, readS32(savedCode), tmpVecA, a3);
         return;
     }
     if (kind == 0x16) {
@@ -712,7 +712,7 @@ void processCmdVec_02ea83d8(u8* self, u32 cmdArg, u8* vecPtr) {
         writeU32(tmpVecB + 0x08u, readU32(vecPtr + 0x08u));
         writeU32(tmpVecB + 0x04u, readU32(vecPtr + 0x04u));
         writeU32(tmpVecB + 0x00u, readU32(vecPtr + 0x00u));
-        callVoid(0x02ea2398u, self, readS32(savedCode), tmpVecB);
+        callVoid(0x02ea2398u, self, readS32(savedCode), tmpVecB, a3);
         u8* created = readPtr(self + 0x4b4u);
         if (created != nullptr) {
             callVoid(0x02e9cd48u, created);
@@ -792,7 +792,7 @@ u32 tryResolveAndApply_0306e0b8(u8* self, u8* ctx) {
     writeU32(bufB + 0x04u, 0u);
     writeU32(bufA + 0x04u, 0u);
 
-    if (callU32(0x0306d244u, bufA, bufB, bufC) != 0u &&
+    if (callU32(0x0306d244u, bufA, bufB, bufC, ctx) != 0u &&
         callU32(0x0306cedcu, self, bufA, bufB, bufC) != 0u) {
         result = 1u;
     }
@@ -856,7 +856,7 @@ u32 queryRagdollBoneTransform_02b0cd28(u8* selfPtr, u8* outTransform, u32 modelK
     return 0u;
 }
 
-void computeRayTargetPos_02b8352c(u8* outVec, u8* srcObj, u8* hitInfo) {
+u32 computeRayTargetPos_02b8352c(u8* outVec, u8* srcObj, u8* hitInfo) {
     if (readGuestU32(0x10485d38u) == 0u) {
         writeGuestU32(0x10485d38u, 1u);
         writeGuestU32(0x10486b1cu, 0x7fc00000u);
@@ -886,12 +886,13 @@ void computeRayTargetPos_02b8352c(u8* outVec, u8* srcObj, u8* hitInfo) {
     if (world == nullptr) {
         world = readGuestPtr(0x1046fe50u);
     }
-    callVoid(0x0347f1b4u, world, srcObj, hitInfo, buf);
+    const u32 hit = callU32(0x0347f1b4u, world, srcObj, hitInfo, buf);
     if (outVec != nullptr) {
         writeU32(outVec + 0x00u, readU32(buf + 0x18u));
         writeU32(outVec + 0x08u, readU32(buf + 0x20u));
         writeU32(outVec + 0x04u, readU32(buf + 0x1cu));
     }
+    return hit;
 }
 
 u32 stepAsyncSaveLoad_02c29408(u8* self) {

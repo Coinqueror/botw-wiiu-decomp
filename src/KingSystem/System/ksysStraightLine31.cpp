@@ -483,7 +483,7 @@ s32 computeWrappedGridIndexZ_039216b0(f32 coordZ, const u8* gridState) {
     return computeWrappedGridIndex(coordZ, gridState, 0x12a54u, 0x12a4cu);
 }
 
-void bindBufferAndAllocateSpan_03971e84(u8* self, u8* allocArg) {
+u32 bindBufferAndAllocateSpan_03971e84(u8* self, u8* allocArg) {
     botw::GuestLocal<std::array<u8, 0x38>> descBuf{};
     u8* desc = descBuf.ptr()->data();
     writeU32(desc + 0x00u, readU32(self + 0x0cu));
@@ -500,7 +500,9 @@ void bindBufferAndAllocateSpan_03971e84(u8* self, u8* allocArg) {
     const u32 byteSize = readU32(self + 0x1e0u);
     u8* mem = callPtr(0x039840dcu, allocArg, byteSize, 4u);
     callVoid(0x03bf705cu, self + 0x164u, desc, mem, byteSize);
-    writeU32(self + 0x1e4u, callU32(0x03bf721cu, self + 0x164u));
+    const u32 span = callU32(0x03bf721cu, self + 0x164u);
+    writeU32(self + 0x1e4u, span);
+    return span;
 }
 
 void destroySoundInstance_0317c104(u8* self, u32 flags) {
@@ -789,16 +791,16 @@ void unpackEncodedHorizOffset_037ce2a8(f32 scale, u8* outVec, const u8* packedPt
     const u32 packedX = readU32(packedPtr);
     const u32 bucketX = (packedX >> 20u) & 0xff0u;
     const f32 mantissaX = static_cast<f32>(u24ToF64Sub(packedX, bias));
-    const f32 valX = (readGuestF32(0x1026136cu + bucketX) * mantissaX * factor +
-                      readGuestF32(0x10261368u + bucketX)) *
+    const f32 valX = std::fma(readGuestF32(0x1026136cu + bucketX) * mantissaX, factor,
+                              readGuestF32(0x10261368u + bucketX)) *
                      scale;
     writeF32(outVec + 0x00u, valX);
 
     const u32 packedZ = readU32(packedPtr);
     const u32 bucketZ = (packedZ >> 20u) & 0xff0u;
     const f32 mantissaZ = static_cast<f32>(u24ToF64Sub(packedZ, bias));
-    const f32 valZ = (readGuestF32(0x10261374u + bucketZ) * mantissaZ * factor +
-                      readGuestF32(0x10261370u + bucketZ)) *
+    const f32 valZ = std::fma(readGuestF32(0x10261374u + bucketZ) * mantissaZ, factor,
+                              readGuestF32(0x10261370u + bucketZ)) *
                      scale;
     writeF32(outVec + 0x08u, valZ);
 }
@@ -864,21 +866,21 @@ f32 evalHermiteSegment_0381d510(f32 x, u32 unusedArg, const u8* keyA, const u8* 
     const f32 c0t2 = c0t * t;
     const f32 c1t2 = c1t * t;
     const f32 t2 = t * t;
-    const f32 h01 = c1t2 * t + c0t2;
+    const f32 h01 = std::fma(c1t2, t, c0t2);
     const f32 t3 = t2 * t;
-    const f32 h00Sub = twoT2 * t - c0t2;
+    const f32 h00Sub = std::fma(twoT2, t, -c0t2);
     const f32 h10Base = (t3 - twoT2) + t;
     const f32 c2 = readGuestF32(0x10322d48u);
     const f32 y1Term = y1 * h01;
     const f32 h00 = h00Sub + c2;
     const f32 y0 = readF32(keyA + 0x04u);
-    const f32 y0y1 = y0 * h00 + y1Term;
+    const f32 y0y1 = std::fma(y0, h00, y1Term);
     const f32 h10 = h10Base * dx;
     const f32 m0 = readF32(keyA + 0x0cu);
-    const f32 m0y0y1 = m0 * h10 + y0y1;
+    const f32 m0y0y1 = std::fma(m0, h10, y0y1);
     const f32 h11 = (t3 - t2) * dx;
     const f32 m1 = readF32(keyB + 0x08u);
-    return m1 * h11 + m0y0y1;
+    return std::fma(m1, h11, m0y0y1);
 }
 
 u32 readConfigEntryA0_0396c450(u8* self, u8* outVal, u32 key) {

@@ -415,7 +415,7 @@ void clipFrustumQuad_038d6398(u8* ctx, u8* outBuf, const u8* verts, const u8* id
 }
 
 void initActorMotionState_03193690(u8* self, const u8* cfg, u32 mode) {
-    u8* const unit = callPtr(0x031a0308u, readGuestU32(0x1046d21cu));
+    u8* const unit = callPtr(0x031a0308u, readGuestU32(0x1046d21cu), cfg);
     writePtr(self + 0x00u, unit);
     writeU16(self + 0x08u, 0u);
     writePtr(self + 0x6cu, readPtr(cfg + 0x0cu));
@@ -617,7 +617,7 @@ void initSceneBufferPool_031cae5c(u8* self, u32 val_1, u8* heap) {
 }
 
 u32 loadResourceUnit_037f5fb4(u8* self, u8* heap) {
-    if (callS32(0x037f58b8u) != 0) {
+    if (callS32(0x037f58b8u, self) != 0) {
         return 1u;
     }
 
@@ -826,7 +826,7 @@ void refreshLinkedActors_03293810(u8* self) {
             u8* const handleBuf = locals.ptr()->data();
             resolveActorLinkToHandle(handleBuf, slot);
             if (readGuestU32(0x1047c350u) != 0u) {
-                const s32 mode = callS32(0x037d5468u);
+                const s32 mode = callS32(0x037d5468u, readGuestU32(0x1047c350u));
                 u8* const flagPtr = handleBuf + (mode != 0 ? 0x0cu : 0x10u);
                 writeU32(flagPtr, 0x4000001u);
                 u8* const refPtr = callPtr(0x030e0414u, handleBuf);

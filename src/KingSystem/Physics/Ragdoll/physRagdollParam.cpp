@@ -48,7 +48,7 @@ RagdollParam* constructRagdollParam(RagdollParam* self) {
         if (!self)
             return nullptr;
     }
-    new (self) RagdollParam();
+    new (self) RagdollParam;
     return self;
 }
 

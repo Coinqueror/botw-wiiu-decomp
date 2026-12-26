@@ -359,7 +359,7 @@ void initSystemGlobals03554760() {
     callVoid(0x0420cbd8u, guestPtr(0x10556238u), 2u, 8u, 0x03554e10u);
 }
 
-void formatAndApplyTag031c786c(u8* owner, u8* outIter, u8* strA, u8* strB) {
+u32 formatAndApplyTag031c786c(u8* owner, u8* outIter, u8* strA, u8* strB) {
     botw::GuestLocal<std::array<u8, 268>> buf{};
     initFixedSafeString(buf->data(), 0x100u, 0x10290aa0u);
 
@@ -377,11 +377,11 @@ void formatAndApplyTag031c786c(u8* owner, u8* outIter, u8* strA, u8* strB) {
     }
 
     callVoid(readGuestU32(readU32(buf->data() + 0x04u) + 0x1cu), buf.ptr());
-    callVoid(0x0396c2bcu, readPtr(owner + 0x10u), outIter, readPtr(buf->data()));
+    return callU32(0x0396c2bcu, readPtr(owner + 0x10u), outIter, readPtr(buf->data()));
 }
 
-void drawDebugRange037010c8(u8* owner, u8* drawCtx, u8* vecArg, u8* paramArg) {
-    const f32 rawVal = callF32(0x0370440cu, readPtr(owner + 0x24u));
+void drawDebugRange037010c8(u8* owner, u8* drawCtx, u8* vecArg, u8* paramArg, f32 f1) {
+    const f32 rawVal = callF32(0x0370440cu, readPtr(owner + 0x24u), f1);
     f32 diff = readGuestF32(0x1030a4f4u) - rawVal;
     const f32 minVal = readGuestF32(0x1030a440u);
     const f32 maxVal = readGuestF32(0x1030a44cu);
@@ -587,7 +587,7 @@ void resetActorTintA03303784(u8* actor) {
 
     callVoid(0x033ed9b8u, readGuestPtr(0x1046f37cu), readU32(actor + 0x330u), color.ptr());
     writeU32(actor + 0xd6cu, readGuestU32(0x102acc5cu));
-    callVoid(0x033ee66cu, readGuestPtr(0x1046f37cu), readU32(actor + 0x330u));
+    callVoid(0x033ee66cu, readGuestPtr(0x1046f37cu), readU32(actor + 0x330u), 0.0f);
 }
 
 void bindShaderParams0340e074(u8* unusedOwner, u8* paramMgr, u8* resArg) {
@@ -689,7 +689,7 @@ void resetActorTintB033048c4(u8* actor) {
     writeU8(actor + 0x55cu, 3u);
     callVoid(0x033ed9b8u, readGuestPtr(0x1046f37cu), readU32(actor + 0x330u), color.ptr());
     writeU32(actor + 0x558u, readGuestU32(0x102ad1ccu));
-    callVoid(0x033ee66cu, readGuestPtr(0x1046f37cu), readU32(actor + 0x330u));
+    callVoid(0x033ee66cu, readGuestPtr(0x1046f37cu), readU32(actor + 0x330u), 0.0f);
 }
 
 void formatObjectLabel0338da40(u8* obj, u8* outStr, u8* arg) {
@@ -869,7 +869,7 @@ void submitPhysicsShape03814efc(u8* owner, u8* arg) {
     writeU8(s + 0x7cu, 0u);
     writeU32(s + 0x80u, 0x10321f94u);
 
-    callVoid(0x0348fbbcu, owner, shape.ptr(), arg);
+    callVoid(0x0348fbbcu, owner, shape.ptr(), arg, 0x0u);
 }
 
 BOTW_EXPORT(0x038a2648, &bindShaderParams038a2648);

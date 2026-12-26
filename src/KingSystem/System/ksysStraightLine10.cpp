@@ -186,8 +186,8 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     return 1u;
 }
 
-[[maybe_unused]] inline void initParamEntry(u8* entry, u8* arg, u32 initVecAddr, u32 initValAddr,
-                                            u32 buildFnAddr, u32 applyFnAddr) {
+[[maybe_unused]] inline u32 initParamEntry(u8* entry, u8* arg, u32 initVecAddr, u32 initValAddr,
+                                           u32 buildFnAddr, u32 applyFnAddr) {
     botw::GuestLocal<std::array<u8, 64>> work{};
     u8* w = work->data();
 
@@ -226,7 +226,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     writeU8(w + 0x38u, 0u);
 
     u8* built = callPtr(buildFnAddr, work.ptr(), arg);
-    callVoid(applyFnAddr, built, entry + 0x30u);
+    return callU32(applyFnAddr, built, entry + 0x30u);
 }
 
 [[maybe_unused]] inline void emitFormattedDebugMetric(u8* ctx, u8* param1, u8* modelObj,
@@ -277,8 +277,8 @@ u32 queryWorldPosA0328ad78(u8* key, u8* outVec) { return queryWorldPos(key, outV
 
 u32 queryWorldPosB0328b0b4(u8* key, u8* outVec) { return queryWorldPos(key, outVec, 0x0328afc4u); }
 
-void initParamEntryA034ab2e8(u8* entry, u8* arg) {
-    initParamEntry(entry, arg, 0x102cb6d8u, 0x102cb704u, 0x034ab08cu, 0x034aae98u);
+u32 initParamEntryA034ab2e8(u8* entry, u8* arg) {
+    return initParamEntry(entry, arg, 0x102cb6d8u, 0x102cb704u, 0x034ab08cu, 0x034aae98u);
 }
 
 void initParamEntryB034abe7c(u8* entry, u8* arg) {
@@ -357,7 +357,7 @@ u32 readStreamF320325c11c(u8* stream, u8* writer) {
     u8* cur = callPtr(readGuestU32(readU32(writer) + 0x34u), writer);
     if (callS32(0x0324d200u, cur) != 0) {
         botw::GuestLocal<std::array<be<u32>, 2>> tmpWord{};
-        callVoid(0x04004fd0u, tmpWord.ptr(), readPtr(stream + 0x920u) + readU32(stream + 0x928u),
+        callVoid(0x04004fd0u, tmpWord.ptr(), readU32(stream + 0x920u) + readU32(stream + 0x928u),
                  4u, 0u);
         (*tmpWord)[1] = 1u;
         u32 rawBits = static_cast<u32>((*tmpWord)[0]);
@@ -591,7 +591,7 @@ u32 readStreamBool03253608(u8* stream, u8* writer) {
     u8* cur = callPtr(readGuestU32(readU32(writer) + 0x34u), writer);
     if (callS32(0x0324d200u, cur) != 0) {
         botw::GuestLocal<std::array<be<u32>, 2>> tmpWord{};
-        callVoid(0x04004fd0u, tmpWord.ptr(), readPtr(stream + 0x920u) + readU32(stream + 0x928u),
+        callVoid(0x04004fd0u, tmpWord.ptr(), readU32(stream + 0x920u) + readU32(stream + 0x928u),
                  4u, 0u);
         (*tmpWord)[1] = 1u;
         u32 raw = static_cast<u32>((*tmpWord)[0]);
@@ -723,7 +723,7 @@ void emitDebugMetricB03434270(u8* ctx, u8* param1, u8* modelObj, u8* targetObj, 
                              0x102c5f38u, readS32(targetObj + 0x944u));
 }
 
-void createTaskPair034efdd0(u8* outPair, u8* cfg) {
+u32 createTaskPair034efdd0(u8* outPair, u8* cfg) {
     u8* memA = callPtr(0x0308e5a0u, 0x40u, readPtr(cfg + 0x08u), 4u);
     u8* objA = (memA != nullptr) ? callPtr(0x03626e60u, memA, 0u, 2u, 0u) : nullptr;
     writePtr(outPair + 0x00u, objA);
@@ -747,7 +747,7 @@ void createTaskPair034efdd0(u8* outPair, u8* cfg) {
     callVoid(0x030b0cb8u, p + 0x1cu, cfg + 0x14u);
     writeU32(p + 0x14u, readU32(cfg + 0x0cu));
     writeU32(p + 0x18u, readU32(cfg + 0x10u));
-    callVoid(0x037de078u, readPtr(outPair + 0x04u), paramBuf.ptr());
+    return callU32(0x037de078u, readPtr(outPair + 0x04u), paramBuf.ptr());
 }
 
 void submitEmptyArchiveTask034f67f8(u8* owner) {
