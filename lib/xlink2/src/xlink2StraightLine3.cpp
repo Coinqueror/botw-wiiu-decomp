@@ -487,7 +487,7 @@ void submitEmitterRenderState_03c4ca78(u32 unusedCtx, u8* target, const u8* src)
 void setupDecoderSubbandState_03cd7c50(u8* dec, u8* band, s32 limit, s32 bandIdx) {
     const s32 wordOff = bandIdx * 4;
     writeU32(dec + 0x17378u + wordOff, 1u);
-    callVoid(0x03cd7a20u, dec, band + 0xbcu, readU32(dec + 0x124c4u));
+    callVoid(0x03cd7a20u, dec, band + 0xbcu, readU32(dec + 0x124c4u), bandIdx);
 
     const s32 maxVal = readS32(dec + 0x124e8u + wordOff);
     writeS32(dec + 0x124d0u + wordOff, (limit << 5) < maxVal ? (limit << 5) : maxVal);
@@ -789,7 +789,7 @@ u8* cloneRenderPassState_03a2b9b4(u8* self, const u8* src, u32 ctx) {
         writeU32(self + 0x0cu, ctx);
         writeU32(self + 0x08u, readU32(src + 0x08u));
 
-        u8* const tex0 = callPtr(0x03a2fe80u, ctx, readU32(readPtr(src + 0x14u) + 0x38u));
+        u8* const tex0 = callPtr(0x03a2fe80u, ctx, readU32(readPtr(src + 0x14u) + 0x38u), 1u);
         writeU32(self + 0x14u, toGuestAddr(tex0));
         u8* const tex1 = callPtr(0x03a2fe80u, ctx, readU32(readPtr(src + 0x18u) + 0x38u), 1u);
         writeU32(self + 0x18u, toGuestAddr(tex1));
@@ -887,7 +887,7 @@ void dispatchArchiveLoad_02ec0df4(u8* self, u32 reqA, u32 reqB) {
         return;
     }
     if (callU32(0x02e1abecu, 0u) == 0u) {
-        callVoid(0x02ec0a88u);
+        callVoid(0x02ec0a88u, self, reqA, reqB);
         return;
     }
     callVoid(0x02ec0ae4u, self, reqA, reqB);
@@ -1159,7 +1159,7 @@ u32 queryTargetPosition_02b187ac(const u8* self, u8* outPos, u32 queryParam) {
 }
 
 u32 dispatchQuestCutscene_02b26610(u32 questArg) {
-    const s32 mode = static_cast<s32>(callU32(0x02b26218u));
+    const s32 mode = static_cast<s32>(callU32(0x02b26218u, questArg));
     const u32 ctx = callU32(0x02b26254u, questArg);
     if (mode == 3) {
         return 0u;

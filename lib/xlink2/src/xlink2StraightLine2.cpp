@@ -316,15 +316,15 @@ void transformBlock6_03ccb998(u8* src, u8* dst, s32 shift, s32 mode) {
     }
 }
 
-void initSoundHeapTables_03c20a78(const u8* cfg, u8* baseBuf) {
+void initSoundHeapTables_03c20a78(const u8* cfg, u32 baseBuf) {
     if (readGuestU8(0x1047f1dfu) != 0u) {
         return;
     }
 
     const u32 sz0 = readU32(cfg + 0x08u);
     const u32 sz1 = readU32(cfg + 0x18u);
-    u8* const ptr1 = baseBuf + sz0;
-    u8* const ptr2 = ptr1 + sz1;
+    const u32 ptr1 = baseBuf + sz0;
+    const u32 ptr2 = ptr1 + sz1;
 
     u8* const mgr0 = callPtr(0x03c14d70u);
     callVoid(0x03c1f93cu, mgr0, baseBuf, sz0);
@@ -338,8 +338,8 @@ void initSoundHeapTables_03c20a78(const u8* cfg, u8* baseBuf) {
 #endif
 
     const u32 sz2 = readU32(cfg + 0x0cu);
-    u8* const ptr3 = ptr2 + sz2;
-    u8* const ptr4 = ptr3 + sz2;
+    const u32 ptr3 = ptr2 + sz2;
+    const u32 ptr4 = ptr3 + sz2;
 
     u8* const pool0 = callPtr(0x03c1e350u);
     callVoid(0x03c1d570u, pool0, ptr2, sz2, 0x03c1febcu);
@@ -457,7 +457,7 @@ void enqueueDrawCommand_03c3a7d8(u8* self, const u8* cmdArg, const u8* rect) {
         writeU32(cmd + 0x38u, readU32(pairPtr + 0x00u));
         writeU32(cmd + 0x3cu, readU32(pairPtr + 0x04u));
         writeU32(cmd + 0x40u, readU32(rect + 0x00u));
-        callVoid(0x03c15034u, cmdMgr);
+        callVoid(0x03c15034u, cmdMgr, cmd);
     }
 }
 
@@ -581,7 +581,7 @@ void destroyXlinkUiController_02a3a87c(u8* self, u32 flags) {
 
 void updateActionTimerAndEffect_022c158c(u8* self) {
     if (readF32(readPtr(self + 0x18u)) < readGuestF32(0x10074750u)) {
-        callVoid(0x022c0e28u, self);
+        callVoid(0x022c0e28u, self, readF32(readPtr(self + 0x18u)));
     }
 
     const f32 val = callF32(0x022c1408u, self);
@@ -703,7 +703,7 @@ void uploadUniformBlockVec4_03b24f18(const u8* self, u8* ubo, u32 index) {
     writeU32(vec + 0x04u, readU32(self + 0x10u));
     writeU32(vec + 0x08u, readU32(self + 0x14u));
     writeU32(vec + 0x0cu, readU32(self + 0x1cu));
-    callVoid(0x03a83f6cu, ubo, readPtr(ubo + 0x04u) + readU32(ubo + 0x0cu) * index, 0u, vec, 0u,
+    callVoid(0x03a83f6cu, ubo, readU32(ubo + 0x04u) + readU32(ubo + 0x0cu) * index, 0u, vec, 0u,
              1u);
 
     const f32 doubled = readF32(self + 0x18u) + readF32(self + 0x18u);
@@ -712,7 +712,7 @@ void uploadUniformBlockVec4_03b24f18(const u8* self, u8* ubo, u32 index) {
     writeU32(vec + 0x04u, fill);
     writeU32(vec + 0x08u, fill);
     writeU32(vec + 0x0cu, fill);
-    callVoid(0x03a83f6cu, ubo, readPtr(ubo + 0x04u) + readU32(ubo + 0x0cu) * index, 1u, vec, 0u,
+    callVoid(0x03a83f6cu, ubo, readU32(ubo + 0x04u) + readU32(ubo + 0x0cu) * index, 1u, vec, 0u,
              1u);
 }
 

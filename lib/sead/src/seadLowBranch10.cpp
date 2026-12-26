@@ -265,7 +265,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
         return;
     }
 
-    u8* const sysHolder = callPtr(0x0434d168u, guestPtr(0x1045cc14u));
+    u8* const sysHolder = callPtr(0x04005288u, guestPtr(0x1045cc14u));
     if (self != nullptr) {
         u8* basePtr = readPtr(self + 0x0cu);
         if (basePtr == readPtr(self + 0x00u)) {

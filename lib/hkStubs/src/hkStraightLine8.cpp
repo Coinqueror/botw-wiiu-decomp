@@ -883,11 +883,9 @@ u32 allocVoiceBufferNode_03c28c80(u8* self) {
     return 1u;
 }
 
-u32 seekDemuxerStream_03c93868(u8* self, u32 unused1, u32 unused2, const u8* pairPtr,
+u32 seekDemuxerStream_03c93868(u8* self, u32 outBuf, u32 outSize, const u8* pairPtr,
                                const u8* valPtr) {
-    (void)unused1;
-    (void)unused2;
-    const u64 packed = callU64(0x03c9410cu, self + 0x08u);
+    const u64 packed = callU64(0x03c9410cu, self + 0x08u, outBuf, outSize, pairPtr, valPtr);
     if (pairPtr == nullptr || valPtr == nullptr) {
         return 0xff676984u;
     }
@@ -927,10 +925,10 @@ void initMediaDecoderState_03caf9b0(u8* self) {
 
 u32 finalizeRangeTransfer_03bfbc9c(u8* self, u32 startVal, u32 endVal) {
     if (startVal == endVal) {
-        return callU32(0x03bfb610u);
+        return callU32(0x03bfb610u, self, startVal);
     }
     writeU32(self + 0x50u, readU32(self + 0x50u) | 0x20u);
-    callVoid(0x03bfb2ecu);
+    callVoid(0x03bfb2ecu, self, startVal);
     const u32 result = callU32(0x03bfb6d4u, self, startVal, endVal);
     callVoid(0x03bfb470u, self, startVal);
     return result;
@@ -1009,8 +1007,8 @@ void scaleVec3ByAxisCurve_03bb5640(u8* dstVec, const u8* srcVec) {
     writeF32(dstVec + 0x08u, scaledZ);
 }
 
-void dispatchNamedResourceLookup_03bcc1b4(u32 unused0, u8* dst, const u8* srcStr, u32 valA,
-                                          u32 valB) {
+u32 dispatchNamedResourceLookup_03bcc1b4(u32 unused0, u8* dst, const u8* srcStr, u32 valA,
+                                         u32 valB) {
     (void)unused0;
     botw::GuestLocal<std::array<u8, 48>> strObjBuf{};
     u8* strObj = strObjBuf.ptr()->data();
@@ -1030,7 +1028,7 @@ void dispatchNamedResourceLookup_03bcc1b4(u32 unused0, u8* dst, const u8* srcStr
     callVoid(0x030b0cb8u, strObj, srcStr);
     writeU32(strObj + 0x10u, valA);
     writeU32(strObj + 0x14u, valB);
-    callVoid(0x03096c94u, dst, strObj);
+    return callU32(0x03096c94u, dst, strObj);
 }
 
 u32 sampleEmitterJitterVec3_03b72890(u8* outVecA, u8* outVecB, u8* ctx, u32 unused3, u32 unused4,
@@ -1143,7 +1141,7 @@ u32 queryActiveMtxSetType_03b8474c(const u8* self) {
 
 void ensureSectionInitialized_03ba26fc(u8* self, u32 key) {
     const u32 sectionId = readU32(readPtr(readPtr(self + 0x00u) + 0x18u) + 0x0cu);
-    const u8* sectionInfo = callPtr(0x03ba2034u, sectionId);
+    const u8* sectionInfo = callPtr(0x03ba2034u, sectionId, key);
     if ((readU16(sectionInfo + 0x10u) & 1u) == 0u || callPtr(0x03ba7a44u, self, key)[0x0e] == 0u) {
         callVoid(0x03ba78d4u, self, 0u, key, readU32(sectionInfo + 0x14u),
                  readU32(sectionInfo + 0x04u));

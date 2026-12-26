@@ -536,7 +536,7 @@ u32 copyStreamMetadata03c97d20(u8* reader, u8* packet, u8* outChanged, u8* alloc
         u32 metaSize = 0u;
         u8* metaSrc = nullptr;
         if (readU32(reader + 0x44u) != packetTag) {
-            metaSize = callU32(0x03c9b1d0u, metaTable);
+            metaSize = callU32(0x03c9b1d0u, metaTable, packetTag);
             metaSrc = callPtr(0x03c9b2acu, metaTable, readU32(packet + 0x1cu));
             if (metaSrc == nullptr) {
                 metaSize = 0u;

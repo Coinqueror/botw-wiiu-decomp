@@ -805,7 +805,7 @@ void updateUiScrollProgressA02f39278(u8* screen) {
         botw::GuestLocal<std::array<u8, 8>> tagStr;
         setGuestSafeString(tagStr.ptr()->data(), 0x1022abb8u);
         callVoid(0x03089e5cu, readPtr(screen + 0x18u), tagStr.ptr()->data(), nextPos,
-                 readU32(screen + 0x1b70u));
+                 readU32(screen + 0x1b70u), delta);
 
         if (readS32(screen + 0x1b6cu) == readS32(screen + 0x1b70u)) {
             u32 msgAddr = 0x10531458u;
@@ -950,7 +950,7 @@ void updateUiScrollProgressB02f8f1f8(u8* screen) {
         botw::GuestLocal<std::array<u8, 8>> tagStr;
         setGuestSafeString(tagStr.ptr()->data(), 0x10237670u);
         callVoid(0x03089e5cu, readPtr(screen + 0x18u), tagStr.ptr()->data(), nextPos,
-                 readU32(screen + 0x1b74u));
+                 readU32(screen + 0x1b74u), delta);
 
         if (readS32(screen + 0x1b6cu) == readS32(screen + 0x1b74u)) {
             u32 msgAddr = 0x10540218u;

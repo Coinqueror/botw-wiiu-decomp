@@ -1057,7 +1057,7 @@ u8* initBehaviorCallback_03532b10(u8* self, const u8* params) {
 
     botw::GuestLocal<std::array<u8, 4>> zeroWord{};
     writeU32(zeroWord.ptr()->data(), 0u);
-    callVoid(0x03bb5df0u, initVal, self + 0x13cu, zeroWord.ptr()->data());
+    callVoid(0x03bb5df0u, initVal, self + 0x13cu, zeroWord.ptr()->data(), 1.0f);
 
     writeU32(self + 0x160u, 0u);
     writeU32(self + 0x164u, 0u);

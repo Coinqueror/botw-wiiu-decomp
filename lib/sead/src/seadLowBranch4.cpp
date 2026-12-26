@@ -342,8 +342,11 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
 }
 
 [[maybe_unused]] inline u32 ppcFloatToAudioTicks(f32 val) {
-    const s32 ticks = static_cast<s32>(val);
-    return static_cast<u32>(ticks < 1 ? 1 : ticks);
+    if (!(val >= 1.0f))
+        return 1u;
+    if (val >= 2147483648.0f)
+        return 0x7fffffffu;
+    return static_cast<u32>(static_cast<s32>(val));
 }
 
 [[maybe_unused]] inline void ensureShaderBufCap(u8* bufDesc, u32 fieldOff, u32 capOff,
@@ -750,14 +753,14 @@ void computeAudioGainPair03cdf854(s32 enable, u32 pan, s32 signFlag, u8* outPair
     writeU32(outPair + 0x04u, ((sumLo >> 16u) | (sumHi << 16u)) << 1u);
 }
 
-s32 readMediaChunkHeader03cb3074(u8* self, u8* stream) {
+s32 readMediaChunkHeader03cb3074(u8* self, u8* stream, u32 a2) {
     botw::GuestLocal<std::array<u8, 2>> flagsBuf;
     writeU16(flagsBuf.ptr()->data(), 0u);
     if (stream == nullptr) {
         return -1;
     }
 
-    s32 err = callS32(0x03cb5c84u, self, stream);
+    s32 err = callS32(0x03cb5c84u, self, stream, a2);
     if (err == 0) {
         if (readU8(self + 0x10u) == 0u) {
             if (readU8(self + 0x30u) == 1u) {

@@ -487,7 +487,7 @@ u32 dispatchParticleComputePass_03b592f8(const u8* sysPtrs, u8* emitterObj, u8* 
 
     const u32 flipIdx = 1u - readBe<u32>(emitterObj, 0x378u);
     writeBe<u32>(emitterObj, 0x378u, flipIdx);
-    callVoid(0x03b65564u, emitterObj + 0x2c0u, readBe<u32>(shaderObj, 0x4dcu));
+    callVoid(0x03b65564u, emitterObj + 0x2c0u, readBe<u32>(shaderObj, 0x4dcu), flipIdx);
     callVoid(0x03b65564u, emitterObj + 0x31cu, readBe<u32>(shaderObj, 0x4e0u), flipIdx);
     callVoid(0x03b655ccu, emitterObj + 0x2c0u, 0u, flipIdx);
     callVoid(0x03b655ccu, emitterObj + 0x31cu, 1u, flipIdx);
@@ -563,7 +563,7 @@ u32 finalizeDynamicVertexBuffer_03a74b3c(u8* bufObj, u8* heap) {
     writeBe<u32>(finalBuf, 4u, 0u);
     writeBe<u32>(finalBuf, 8u, 0u);
 
-    u32 result = callU32(0x03a748fcu);
+    u32 result = callU32(0x03a748fcu, bufObj);
     callVoid(0x03a745e0u, bufObj, result);
 
     if (readBe<u32>(bufObj, 0x14u) != 0u) {
@@ -839,7 +839,8 @@ void uploadShadowCascadePlanes_03aaa904(u32 unusedCtx, u8* drawCtx, const u8* sh
     botw::GuestLocal<std::array<u8, 16>> planesBuf{};
     u8* const planes = planesBuf.ptr()->data();
     writeBe<f32>(planes, 8u,
-                 (nearP * plane0 * (farP + nearP) - numBias) / (nearP * plane0 * (farP - nearP)));
+                 (std::fma(nearP * plane0, farP + nearP, -numBias)) /
+                     (nearP * plane0 * (farP - nearP)));
 
     const f32 kDefaultPlane = readGuestF32(0x103676f0u);
     f32 plane1 = kDefaultPlane;
@@ -848,7 +849,7 @@ void uploadShadowCascadePlanes_03aaa904(u32 unusedCtx, u8* drawCtx, const u8* sh
         if (p - readBe<f32>(camCfg, 0xfcu) < 0.0f) {
             p = readBe<f32>(camCfg, 0xfcu);
         }
-        plane1 = (nearP * p * (farP + nearP) - numBias) / (nearP * p * (farP - nearP));
+        plane1 = (std::fma(nearP * p, farP + nearP, -numBias)) / (nearP * p * (farP - nearP));
     }
     writeBe<f32>(planes, 12u, plane1);
     writeBe<f32>(planes, 4u, kDefaultPlane);

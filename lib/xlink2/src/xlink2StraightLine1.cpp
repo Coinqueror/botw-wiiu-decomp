@@ -474,7 +474,7 @@ void startSoundDecodeTask(u8* self, const u8* headerParams, const u8* streamPara
     for (u32 i = 0u; i < 7u; ++i) {
         writeU32(cmd + 0x2cu + i * 4u, readU32(streamParams + i * 4u));
     }
-    callVoid(0x03c15034u, allocCtx);
+    callVoid(0x03c15034u, allocCtx, cmd);
 
     writeU8(self + 0x2a8u, readU8(streamParams + 0x08u));
     writeU8(self + 0x2aau, 1u);
@@ -482,7 +482,8 @@ void startSoundDecodeTask(u8* self, const u8* headerParams, const u8* streamPara
 
     botw::GuestLocal<std::array<u8, 20>> iterBuf;
     botw::GuestLocal<std::array<u8, 12>> entryBuf;
-    callVoid(0x03c336c4u, iterBuf.ptr()->data());
+    callVoid(0x03c336c4u, iterBuf.ptr()->data(), readU32(streamParams + 0x04u),
+             static_cast<u32>(static_cast<s8>(readU8(streamParams + 0x08u))));
     if (callU32(0x03c33854u, iterBuf.ptr()->data(), entryBuf.ptr()->data(), 0u) != 0u) {
         s32 val = static_cast<s32>(readU32(entryBuf.ptr()->data() + 0x08u));
         if (val > 2) {
@@ -660,8 +661,8 @@ u32 buildQuadTransform2x3(u8* outMtx, const u8* params) {
     writeF32(outMtx + 0x08u, sx * sinVal);
     writeF32(outMtx + 0x0cu, sy * cosVal);
     writeF32(outMtx + 0x10u, sx * ((halfSin - halfCosMinus) - readF32(params + 0x10u)));
-    writeF32(outMtx + 0x14u,
-             sy * (halfSin + halfCosMinus + readF32(params + 0x14u)) + readGuestF32(0x103d3290u));
+    writeF32(outMtx + 0x14u, std::fmaf(sy, halfSin + halfCosMinus + readF32(params + 0x14u),
+                                       readGuestF32(0x103d3290u)));
     return 0x18u;
 }
 
@@ -758,7 +759,7 @@ void submitEffectDrawQuad(u8* self, u8* drawCtx) {
     writeF32(rect + 0x08u, zeroVal);
     writeF32(rect + 0x0cu, zeroVal);
 
-    const u64 pair = callU64(0x03c49becu);
+    const u64 pair = callU64(0x03c49becu, self);
     botw::GuestLocal<std::array<u8, 8>> pairBuf;
     writeU32(pairBuf.ptr()->data() + 0x00u, static_cast<u32>(pair >> 32));
     writeU32(pairBuf.ptr()->data() + 0x04u, static_cast<u32>(pair & 0xffffffffull));
@@ -1107,8 +1108,8 @@ void computeStreamChunkSpan(const u8* self, u8* outChunk) {
 }
 
 u32 startStreamSoundPlayback(u8* self, u32 desc, u32 prio) {
-    callVoid(0x03c1e808u);
-    const s32 channelIdx = static_cast<s32>(callU32(0x03c29eecu));
+    const u32 result = callU32(0x03c1e808u);
+    const s32 channelIdx = static_cast<s32>(callU32(0x03c29eecu, result));
     writeU32(self + 0x190u, static_cast<u32>(channelIdx));
     if (channelIdx == -1) {
         return 0u;
@@ -1123,7 +1124,7 @@ u32 startStreamSoundPlayback(u8* self, u32 desc, u32 prio) {
             writeU32(cmd + 0x14u, prio);
             writeU32(cmd + 0x18u, desc);
             writeU32(cmd + 0x1cu, toGuestAddr(self));
-            const u32 token = callU32(0x03c15034u, allocCtx);
+            const u32 token = callU32(0x03c15034u, allocCtx, cmd);
             writeU32(self + 0x1a0u, token);
             writeU8(self + 0x194u, 1u);
             callVoid(0x03c29fbcu, self, desc);
@@ -1141,7 +1142,7 @@ u32 startStreamSoundPlayback(u8* self, u32 desc, u32 prio) {
                 writeU32(cmd + 0x18u, desc);
                 writeU32(cmd + 0x1cu, toGuestAddr(self));
                 writeU32(cmd + 0x20u, extraCtx);
-                const u32 token = callU32(0x03c15034u, allocCtx);
+                const u32 token = callU32(0x03c15034u, allocCtx, cmd);
                 writeU32(self + 0x1a0u, token);
                 writeU8(self + 0x194u, 0u);
                 callVoid(0x03c29fbcu, self, desc);

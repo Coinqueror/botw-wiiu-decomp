@@ -196,10 +196,10 @@ namespace {
     botw::abi::call<void>(0x030caa14u, 0x1054ab08u, 0x00000000u);
 #endif
 #if BOTW_GUEST_LAYOUT
-    botw::abi::call<void>(0x030caa1cu, 0x1054ab0cu);
+    botw::abi::call<void>(0x030caa1cu, 0x1054ab0cu, 0x0u);
 #endif
 #if BOTW_GUEST_LAYOUT
-    botw::abi::call<void>(0x030caa24u, 0x1054ab10u);
+    botw::abi::call<void>(0x030caa24u, 0x1054ab10u, 0x0u);
 #endif
 }
 

@@ -41,9 +41,9 @@ namespace {
 #endif
 }
 
-[[maybe_unused]] void initStaticBlock_03f76874() {
+[[maybe_unused]] void initStaticBlock_03f76874(u32 a0) {
 #if BOTW_GUEST_LAYOUT
-    const u32 c0 = botw::abi::call<u32>(0x03f92140u);
+    const u32 c0 = botw::abi::call<u32>(0x03f92140u, a0);
 #else
     [[maybe_unused]] const u32 c0 = 0u;
 #endif

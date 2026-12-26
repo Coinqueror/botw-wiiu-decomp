@@ -255,7 +255,7 @@ void dumpRenderStateInfo(u8* stateObj) {
 }
 
 void renderSkyAtmospherePass(u8* skyObj, u8* drawCtx) {
-    callVoid(0x03a77f4cu, skyObj + 0x48u);
+    callVoid(0x03a77f4cu, skyObj + 0x48u, drawCtx);
     callVoid(0x03a7e618u, skyObj + 0x95cu, 1u, readU32(skyObj + 0xb88u), readU32(skyObj + 0xb54u),
              readU32(skyObj + 0xb54u), 1u, 1u, 0u, 0u, 1u);
 

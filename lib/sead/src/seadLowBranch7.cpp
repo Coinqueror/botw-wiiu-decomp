@@ -850,7 +850,7 @@ void initGraphicsCtxObj04307234(u8* self, s32 initFlag) {
 
     u8* body = self + 0x10u;
     if (isOffsetGuestNull(self, 0x10u)) {
-        u8* const sysPtr = callPtr(0x0434d168u, guestPtr(0x1045cc14u));
+        u8* const sysPtr = callPtr(0x04005288u, guestPtr(0x1045cc14u));
         u8* const heap = readPtr(readPtr(sysPtr) + 0x2cu);
         body = callPtr(readU32(readPtr(heap) + 0x14u), heap, 0xd0u);
     }
@@ -926,7 +926,7 @@ u8* lookupActiveResourceItem03b36988(u8* self, u32 tableIdx, s32 entryIdx) {
 u8* constructControllerMgr040a3858(u8* self, const u8* paramPtr) {
     const s32 initFlag = readS32(paramPtr);
     if (self == nullptr) {
-        u8* const sysPtr = callPtr(0x0434d168u, guestPtr(0x1045cc14u));
+        u8* const sysPtr = callPtr(0x04005288u, guestPtr(0x1045cc14u));
         u8* const heap = readPtr(readPtr(sysPtr) + 0x2cu);
         self = callPtr(readU32(readPtr(heap) + 0x14u), heap, 0xf0u);
         if (self == nullptr) {
@@ -966,7 +966,7 @@ u8* constructControllerMgr040a3858(u8* self, const u8* paramPtr) {
 u8* constructThreadArray04242230(u8* self, const u8* paramPtr) {
     const u32 initVal = readU32(paramPtr);
     if (self == nullptr) {
-        u8* const sysPtr = callPtr(0x0434d168u, guestPtr(0x1045cc14u));
+        u8* const sysPtr = callPtr(0x04005288u, guestPtr(0x1045cc14u));
         u8* const heap = readPtr(readPtr(sysPtr) + 0x2cu);
         self = callPtr(readU32(readPtr(heap) + 0x14u), heap, 0x70u);
         if (self == nullptr) {

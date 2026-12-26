@@ -426,7 +426,7 @@ u32 isCafeSaveEntryExist(u8* self, u8* outExists, u8* pathStr) {
     return 0u;
 }
 
-void openTrackBlockSaveFile(u8* self, u32 slotIdx) {
+u8* openTrackBlockSaveFile(u8* self, u32 slotIdx) {
     u8* const mgrA = readGuestPtr(0x1046d618u);
     callVoid(readGuestU32(readU32(mgrA + 0x58u) + 0x1cu), mgrA + 0x54u);
 
@@ -446,7 +446,7 @@ void openTrackBlockSaveFile(u8* self, u32 slotIdx) {
     initFileDeviceLoadArg(fileArg.ptr()->data());
     callVoid(0x030b0cb8u, fileArg.ptr()->data(), pathBuf.ptr()->data());
     writeU32(fileArg.ptr()->data() + 0x10u, readU32(self + 0x1cu));
-    openFileWithFormattedArg(readGuestPtr(0x1046c86cu), fileArg.ptr()->data());
+    return openFileWithFormattedArg(readGuestPtr(0x1046c86cu), fileArg.ptr()->data());
 }
 
 u32 isCafeSaveFileExist(u8* self, u8* outExists, u8* pathStr) {

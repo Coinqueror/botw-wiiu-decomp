@@ -277,7 +277,7 @@ void applyNodeUniform03a5ace4(u8* self, u8* dispList, s32 idx) {
     writeF32(vec + 0x04u, valA);
     writeF32(vec + 0x08u, valA);
     writeF32(vec + 0x0cu, valB);
-    callVoid(0x03a76690u, target, dispList, 1u, vec, 0u);
+    callVoid(0x03a76690u, target, dispList, 1u, vec, 0u, 1.0f);
 }
 
 void recordCoreTimestamp039fcb90(u8* self, u32 tag) {
@@ -524,12 +524,12 @@ void dispatchEventAction0300a114(u8* self, u32 paramA, u32 paramB) {
         callVoid(0x02db0940u, buf, self + 0x118u, paramA, paramB, 0u);
         callVoid(0x02db092cu, buf, 2u);
     } else {
-        callVoid(0x02db09a0u, buf);
+        callVoid(0x02db09a0u, buf, self + 0x118u, paramA);
         callVoid(0x02db092cu, buf, 2u);
     }
 }
 
-void createMainHeap03046f1c(u8* parentHeap) {
+u8* createMainHeap03046f1c(u8* parentHeap) {
     u32 heapSize = 0x1480000u;
     if (callU32(0x030adc50u) == 1u || callU32(0x030adc50u) == 2u) {
         heapSize = 0x1580000u;
@@ -540,6 +540,7 @@ void createMainHeap03046f1c(u8* parentHeap) {
     u8* const heap = callPtr(0x030a5fa0u, heapSize, nameStr.ptr()->data(), parentHeap, 4u, 1u, 1u);
     writeGuestPtr(0x1046bd90u, heap);
     writePtr(readGuestPtr(0x1047b054u) + 0x1cu, heap);
+    return heap;
 }
 
 void resetWorldState03050cb8(u8* self) {
@@ -768,7 +769,7 @@ void applyPassUniforms03b1b458(u8* self, u8* dispList, u32 idx) {
     writeF32(vec + 0x04u, fillVal);
     writeF32(vec + 0x08u, fillVal);
     writeF32(vec + 0x0cu, fillVal);
-    callVoid(0x03a76690u, sub, dispList, 1u, vec, 0u);
+    callVoid(0x03a76690u, sub, dispList, 1u, vec, 0u, 1.0f);
 }
 
 void scaleDimensions03acd224(const u8* self, u8* sizeOut) {
