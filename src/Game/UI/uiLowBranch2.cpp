@@ -396,7 +396,7 @@ void updateQuestCounter_02fcce60(u8* self) {
     str->cstr = 0x102446b0u;
     writeS32(self + 0x1b68u, cur);
     callVoid(0x03089e5cu, readPtr(self + 0x18u), str.ptr(), static_cast<u32>(cur),
-             readU32(self + 0x1b6cu));
+             readU32(self + 0x1b6cu), step);
 
     if (readU32(self + 0x1b68u) == readU32(self + 0x1b6cu)) {
         callVoid(0x02e6bd88u, self + 0x1bb0u);
@@ -418,9 +418,8 @@ void updateQuestCounter_02fcce60(u8* self) {
     callVoid(0x02e6bca8u, self + 0x1bb0u, flagVal.ptr());
 }
 
-void bindModeLabel_02fe8b2c(u8* self, u32 unused, u32 mode) {
-    (void)unused;
-    u8* res = callPtr(0x03a28768u, readPtr(self + 0x1cu));
+void bindModeLabel_02fe8b2c(u8* self, u32 paneIdx, u32 mode) {
+    u8* res = callPtr(0x03a28768u, readPtr(self + 0x1cu), paneIdx);
     if (res == nullptr) {
         return;
     }
@@ -526,8 +525,8 @@ void triggerModeIconEvent_02b5e1f0(u8* context, u32 mode) {
     botw::GuestLocal<GuestSafeString> str;
     str->cstr = callU32(0x02b5bb20u, mode);
     str->vtable = kSafeStringVtblAddr;
-    callVoid(0x031271f0u, obj + 0xbf0u, str.ptr());
-    const u32 token = callU32(0x0378da88u);
+    const u32 result = callU32(0x031271f0u, obj + 0xbf0u, str.ptr());
+    const u32 token = callU32(0x0378da88u, result);
     callVoid(0x02b5de5cu, obj, guestPtr(tagAddr), token);
 }
 

@@ -296,11 +296,11 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
 }
 
 [[maybe_unused]] inline u8* getAsSlotPtr(u8* asCtrl, u32 slotIndex) {
-    u8* slotPtr = readPtr(asCtrl + 0x98u);
+    u32 slotAddr = readU32(asCtrl + 0x98u);
     if (slotIndex < readU32(asCtrl + 0x94u)) {
-        slotPtr += slotIndex * 0x34u;
+        slotAddr += slotIndex * 0x34u;
     }
-    return slotPtr;
+    return guestPtr(slotAddr);
 }
 
 [[maybe_unused]] inline bool hasValidBonePair(const u8* bonePairBuf) {
@@ -1031,12 +1031,12 @@ void playASForDemoEnter_02357db4(u8* self) {
 
     const s32 maxSlots = callS32(0x0370d854u, asCtrl + 0x94u);
     const s32 slotIdx = readS32(self + 0x70u);
-    u8 asRes = 0u;
+    u32 asRes = 0u;
     u32 cdcRes = 0u;
     if (slotIdx < maxSlots) {
         u8* const slotPtr = getAsSlotPtr(asCtrl, static_cast<u32>(slotIdx));
-        asRes = static_cast<u8>(callU32(0x03718c70u, slotPtr) & 0xffu);
-        writeU8(self + 0x74u, asRes);
+        asRes = callU32(0x03718c70u, slotPtr);
+        writeU8(self + 0x74u, static_cast<u8>(asRes));
         cdcRes = callU32(0x02357cdcu, self);
     } else {
         writeU8(self + 0x74u, 0u);
@@ -1291,7 +1291,8 @@ u32 checkHeightAndSightTarget_02597930(u8* self) {
             writeF32(checkPos.ptr()->data() + 0x04u,
                      readF32(curActor + 0x214u) + readF32(readPtr(self + 0x3cu)));
             writeU32(checkPos.ptr()->data() + 0x08u, readU32(curActor + 0x224u));
-            if (callU32(0x03191d34u, checkPos.ptr()->data()) == 0u) {
+            if (callU32(0x03191d34u, checkPos.ptr()->data(), readF32(readPtr(self + 0x3cu))) ==
+                0u) {
                 return 0u;
             }
         }

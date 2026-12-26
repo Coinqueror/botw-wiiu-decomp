@@ -314,8 +314,8 @@ u32 getActorActionParam_0249e254(u8* actor) {
         slotPtr += 9u * 4u;
     }
     const u8* entry = readPtr(slotPtr);
-    callVoid(0x030e0578u, actor);
-    return callU32(0x0249dffcu, readF32(entry + 0x1d4u));
+    const u32 result = callU32(0x030e0578u, actor);
+    return callU32(0x0249dffcu, readF32(entry + 0x1d4u), result);
 }
 
 f32 calcActorScaledRateB_024a00e8(const u8* actor) {
@@ -643,7 +643,7 @@ bool bindResourceByName_03bd0b48(u8* self, const u8* keyPtr, const u8* nameSafeS
 }
 
 void resetAudioMetrics_03be7830(u8* self) {
-    callVoid(0x03be77ccu, readGuestF32(0x103cfc38u));
+    callVoid(0x03be77ccu, readGuestF32(0x103cfc38u), self);
     u8* dst = readPtr(self + 0x1cu);
     if (dst != nullptr) {
         botw::GuestLocal<std::array<u8, 0x10>> localRect;
@@ -699,16 +699,16 @@ u32 packPacketDesc_03c2c35c(const u8* holder, u8* out) {
     return 1u;
 }
 
-void enqueuePacket_03c2c6cc(u8* self, u8* item, s32 index) {
+void enqueuePacket_03c2c6cc(u32 queue, u8* item, u32 index) {
     callVoid(0x04217fecu, item + 0x08u);
     writeU32(item + 0x2cu, 1u);
-    callVoid(kOsLockMutexAddr, self + 0x2cu);
-    u8* slot = self + index * 0x0c;
+    callVoid(kOsLockMutexAddr, queue + 0x2cu);
+    const u32 slot = queue + index * 0x0cu;
     botw::GuestLocal<std::array<u8, 4>> localSlotPtr;
-    writePtr(localSlotPtr.ptr()->data(), slot + 0x04u);
+    writeU32(localSlotPtr.ptr()->data(), slot + 0x04u);
     callVoid(0x03c0e660u, slot, localSlotPtr.ptr()->data(), item);
-    callVoid(kOsUnlockMutexAddr, self + 0x2cu);
-    callVoid(0x0421820cu, self + 0x5cu, 0u, 0u);
+    callVoid(kOsUnlockMutexAddr, queue + 0x2cu);
+    callVoid(0x0421820cu, queue + 0x5cu, 0u, 0u);
 }
 
 void resetShaderSlot16_03c9c42c(u8* self) {
@@ -746,7 +746,9 @@ u32 allocTexRingBuffer_03c010e4(u8* self, u32 align, u32 maxBytes) {
         return 0u;
     }
     writeU32(self + 0x48u, bufAddr);
-    callVoid(0x03bf6314u, self + 0x18u, bufAddr, allocBytes / *(self + 0x06u));
+    const u32 slotCount = *(self + 0x06u);
+    const u32 slotBytes = slotCount != 0u ? (allocBytes / slotCount) : 0u;
+    callVoid(0x03bf6314u, self + 0x18u, bufAddr, slotBytes, slotCount);
     callVoid(0x03bf6b10u, self + 0x18u);
     callVoid(kDcInvalidateRangeAddr, readPtr(self + 0x18u), allocBytes);
     writeU16(self + 0x04u, readU16(self + 0x04u) | 1u);
@@ -809,7 +811,7 @@ u32 setupAxCallbackAndProfile_03c23e40(u8* self, u32 unused1, u32 unused2, u32 u
 }
 
 s32 calcAudioHeapSize_03c24284(const u8* desc) {
-    const s32 a = static_cast<s32>(callU32(0x03c1ce10u));
+    const s32 a = static_cast<s32>(callU32(0x03c1ce10u, desc));
     const s32 b = readS32(desc + 0x14u);
     const u32 cArg = callU32(0x03c1e2e4u);
     const s32 c = static_cast<s32>(callU32(0x03c21708u, cArg, readGuestU32(0x1047f1b0u)));
@@ -830,7 +832,7 @@ void postAudioCmd4d_03c24a60(u32 voiceId, u32 callbackAddr, u32 userData) {
         writeU32(cmd + 0x10u, voiceId);
         writeU32(cmd + 0x18u, userData);
         writeU32(cmd + 0x04u, 0x4du);
-        callVoid(0x03c15034u, queue);
+        callVoid(0x03c15034u, queue, cmd);
         const u32 token = callU32(0x03c1510cu, queue, 1u);
         callVoid(0x03c1530cu, queue, token);
     }
@@ -931,7 +933,7 @@ void postAudioCmd0f_03c39c00(u8* self, u32 busId, u32 channelMask, u32 fadeFrame
         writeU32(cmd + 0x28u, extraB);
         writeU32(cmd + 0x04u, 0x0fu);
         *(cmd + 0x20u) = loopFlag;
-        callVoid(0x03c15034u, queue);
+        callVoid(0x03c15034u, queue, cmd);
     }
 }
 

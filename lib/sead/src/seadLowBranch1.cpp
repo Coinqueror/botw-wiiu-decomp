@@ -318,7 +318,7 @@ u8* initParameterContainer03a96470(u8* self) {
 }
 
 u32 isAnimAtEnd03a28a9c(u8* self) {
-    u32 res = callU32(0x03a26d04u);
+    u32 res = callU32(0x03a26d04u, self);
     if (readU8(self + 0x3du) != 0u && readPtr(self + 0x40u) != nullptr &&
         callU32(0x03a268f0u, self) == 0u) {
         if (readU8(self + 0x3cu) != 0u) {
@@ -1234,12 +1234,12 @@ u32 queryMediaTrackInfo03c961bc(u8* self, u32 trackIdx, u8* outInfo) {
     return 0u;
 }
 
-s32 readChunkPayload03cb7d18(u8* self, u8* stream) {
+s32 readChunkPayload03cb7d18(u8* self, u8* stream, u32 a2) {
     if (stream == nullptr) {
         return -1;
     }
     const u32 savedPos = readU32(stream + 0x0cu);
-    s32 res = callS32(0x03c933c0u, self, stream);
+    s32 res = callS32(0x03c933c0u, self, stream, a2);
     if (res == 0) {
         if (callS32(0x03cb7b80u, self, readS32(self + 0x08u) - 8, stream) != 0) {
             callU64(0x03cb7a50u, stream, savedPos, 1u);

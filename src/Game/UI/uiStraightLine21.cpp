@@ -8,6 +8,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <utility>
 
 namespace {
@@ -424,7 +425,7 @@ void resetModeAndNotify_02dac63c(u8* flagPtr) {
 }
 
 void setOverlayModeFlag_02dd02ec(u8* obj, s32 enable) {
-    callVoid(0x02dc70a4u, guestPtr(readGuestU32(0x1046407cu)));
+    callVoid(0x02dc70a4u, guestPtr(readGuestU32(0x1046407cu)), enable);
     if (enable == 0) {
         writeU32(obj + 0x34u, 0u);
         writeU32(obj + 0x14u, readU32(obj + 0x14u) & 0xfffffffdu);
@@ -446,20 +447,20 @@ void initSubController_02e7015c(u8* obj, u32 heapArg, u8* target) {
         callVoid(0x02e6e1d0u, ctrl, target, 0u);
         writeU8(readPtr(obj + 0x00u) + 0x5b4u, 1u);
         writeU32(obj + 0x04u, readGuestU32(0x1046989cu));
-        callVoid(0x03a31b10u, target, 0u);
+        callVoid(0x03a31b10u, target, 0u, 0x1u);
         callVoid(0x03060c94u, obj + 0x0cu, static_cast<f64>(readGuestF32(0x102177c0u)));
     }
 }
 
-void computeClipRect_02e90ea8(const u8* pane, u8* outRect) {
+void computeClipRect_02e90ea8(const u8* pane, u8* outRect, f32 f1) {
     botw::GuestLocal<std::array<u8, 8>> sizeBuf;
     u8* sizePtr = sizeBuf.ptr()->data();
-    callVoid(0x02e90e64u, guestPtr(readGuestU32(0x104698f8u)), sizePtr);
+    callVoid(0x02e90e64u, guestPtr(readGuestU32(0x104698f8u)), sizePtr, f1);
     const f32 w = readF32(sizePtr + 0x00u);
     const f32 h = readF32(sizePtr + 0x04u);
     const f32 half = readGuestF32(0x1021953cu);
     const f32 zero = readGuestF32(0x1021952cu);
-    f32 vertPad = -(h * half - std::fabs(readF32(pane + 0x8cu)));
+    f32 vertPad = -std::fma(h, half, -std::fabs(readF32(pane + 0x8cu)));
     f32 horizPad = ((readF32(pane + 0x88u) - readF32(pane + 0x80u)) - w) * half;
     if (!(vertPad >= 0.0f)) {
         vertPad = zero;
@@ -542,17 +543,17 @@ u32 applyRenderParam_02b1032c(u8* dst, const u8* src) {
 void updateTextEntry_02b397a0(u8* obj, const u8* strWrap) {
     if (readU8(readPtr(strWrap)) == readGuestU8(0x10263a00u)) {
         writeU8(obj + 0x08u, 0u);
-        callVoid(0x03124a4cu, obj + 0x6cu);
+        callVoid(0x03124a4cu, obj + 0x6cu, strWrap);
         return;
     }
     writeU8(obj + 0x08u, 1u);
-    callVoid(0x03124a4cu, obj + 0x6cu);
+    callVoid(0x03124a4cu, obj + 0x6cu, strWrap);
     callVoid(0x03c6fe5cu, guestPtr(0x10549864u), obj + 0xa4u);
     callVoid(0x0379888cu, readPtr(obj + 0x00u), obj + 0x6cu, 0u);
 }
 
 void applyDialogAction_02b44578(u8* dlg, u32 arg) {
-    const s32 mode = callS32(0x02b43b14u);
+    const s32 mode = callS32(0x02b43b14u, dlg);
     if (readS32(dlg + 0x2cu) != mode) {
         botw::GuestLocal<std::array<u8, 4>> argBuf;
         botw::GuestLocal<std::array<u8, 4>> resBuf;
@@ -740,8 +741,17 @@ void resetMapGuideState_0303c2dc(u8* obj) {
 u32 advanceRingShuffle_0306edc4(u8* state) {
     const s32 cur = readS32(state + 0x04u);
     const s32 count = readS32(state + 0x08u);
-    const s32 inc = cur + 1;
-    const s32 next = inc - (inc / count) * count;
+    const s32 inc = static_cast<s32>(static_cast<u32>(cur) + 1u);
+    s32 quot = 0;
+    if (count == 0) {
+        quot = (inc < 0) ? -1 : 0;
+    } else if (inc == std::numeric_limits<s32>::min() && count == -1) {
+        quot = -1;
+    } else {
+        quot = inc / count;
+    }
+    const s32 next =
+        static_cast<s32>(static_cast<u32>(inc) - static_cast<u32>(quot) * static_cast<u32>(count));
     writeS32(state + 0x04u, next);
     if (static_cast<u32>(next) == readU32(state + 0x00u)) {
         const u32 cntU = readU32(state + 0x08u);
@@ -750,7 +760,7 @@ u32 advanceRingShuffle_0306edc4(u8* state) {
         writeU32(state + 0x00u, picked);
         writeU32(state + 0x04u, picked);
     }
-    return (cur == count - 1) ? 1u : 0u;
+    return (static_cast<u32>(cur) == static_cast<u32>(count) - 1u) ? 1u : 0u;
 }
 
 u8* createDefaultXmlNode_03093cd4(u8* obj) {
@@ -787,8 +797,8 @@ void evalPackedColorCurve_02b32fb4(u8* outVec4, const u8* inColor3, u32 packed) 
     const f32 a1 = readGuestF32(0x1026136cu + tableOff);
     const f32 b0 = readGuestF32(0x10261370u + tableOff);
     const f32 b1 = readGuestF32(0x10261374u + tableOff);
-    const f32 scale = a1 * t + a0;
-    const f32 alpha = b1 * t + b0;
+    const f32 scale = std::fma(a1, t, a0);
+    const f32 alpha = std::fma(b1, t, b0);
     const f32 c0 = readF32(inColor3 + 0x00u);
     const f32 c1 = readF32(inColor3 + 0x04u);
     const f32 c2 = readF32(inColor3 + 0x08u);
@@ -986,16 +996,15 @@ void openPausePrompt_02f9b694(u8* obj) {
     }
 }
 
-void updateToggleLabel_02fff080(u8* obj) {
+u32 updateToggleLabel_02fff080(u8* obj) {
     botw::GuestLocal<std::array<u8, 8>> strBuf;
     u8* str = strBuf.ptr()->data();
     if (readU32(obj + 0x1b8cu) == 0u) {
         writeGuestSafeString(str, callU32(0x02e1eb9cu));
-        callVoid(0x02e1dba4u, obj + 0x1b70u, str);
-        return;
+        return callU32(0x02e1dba4u, obj + 0x1b70u, str);
     }
     writeGuestSafeString(str, callU32(0x02e1eb90u));
-    callVoid(0x02e1dba4u, obj + 0x1b70u, str);
+    return callU32(0x02e1dba4u, obj + 0x1b70u, str);
 }
 
 void lookupAndBindText_0303a200(u32 unused, u8* pane, u8* paneKey, u32 msgArg) {

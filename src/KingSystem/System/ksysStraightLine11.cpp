@@ -344,10 +344,10 @@ u32 readStreamU320325bdfc(u8* self, u8* stream) {
         return 0u;
     }
 
-    callVoid(readGuestU32(readU32(stream) + 0x34u), stream);
-    if (callS32(0x0324d200u) != 0) {
+    const u32 size = callU32(readGuestU32(readU32(stream) + 0x34u), stream);
+    if (callS32(0x0324d200u, size) != 0) {
         botw::GuestLocal<std::array<be<u32>, 2>> valPair{};
-        callVoid(0x04004fd0u, valPair.ptr(), readPtr(self + 0x920u) + readU32(self + 0x928u), 4u,
+        callVoid(0x04004fd0u, valPair.ptr(), readU32(self + 0x920u) + readU32(self + 0x928u), 4u,
                  0u);
         (*valPair)[1] = 1u;
         u32 val = static_cast<u32>((*valPair)[0]);
@@ -438,9 +438,9 @@ void initShapeTable033c15bc() {
     writeGuestU32(0x1054f8c0u, readGuestU32(0x102bb87cu));
 }
 
-void updateCameraLens03435ad4(u8* self, u8* modelObj) {
+void updateCameraLens03435ad4(u8* self, u8* modelObj, u32 a2) {
     botw::GuestLocal<std::array<be<f32>, 2>> lensParams{};
-    callVoid(0x0343fe78u, lensParams.ptr(), readPtr(self + 0x84u));
+    callVoid(0x0343fe78u, lensParams.ptr(), readPtr(self + 0x84u), a2);
 
     const s32 matIdx =
         callS32(readGuestU32(readU32(modelObj + 0x74u) + 0xc4u), modelObj, guestPtr(0x10554160u));

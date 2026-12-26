@@ -496,7 +496,7 @@ u8 queryFlagStateByIndex_036000d0(u32 idx) {
         str.ptr()->vtbl = kSafeStringVtblAddr;
         callVoid(0x0320fa14u, mgr, outVal.ptr(), str.ptr(), static_cast<u32>(flag), 1u);
     } else {
-        u8* entry = readGuestPtr(0x1055834cu);
+        u32 entry = readGuestU32(0x1055834cu);
         if (idx < readGuestU32(0x10558348u)) {
             entry += idx * 8u;
         }
@@ -950,16 +950,16 @@ u32 resolveEntryByName_0310f1a0(u8* self, u8* outInfo, const u8* name) {
     return resolveEntryInfo_0310f0f8(self, outInfo, entry.ptr()->data());
 }
 
-void applyNamedEntryTag_0310f5d8(u8* self, const u8* name) {
+// Reads the text of an entry; an entry that does not exist has an empty text.
+u32 applyNamedEntryTag_0310f5d8(u8* self, const u8* name) {
     botw::GuestLocal<std::array<u8, 8>> entry{};
     callVoid(0x0396bd98u, entry.ptr()->data());
-    if (callS32(0x0310e564u, self, entry.ptr()->data(), name, 1u) == 0) {
-        return;
-    }
+    if (callS32(0x0310e564u, self, entry.ptr()->data(), name, 1u) == 0)
+        return 0x10280ed4u;
     botw::GuestLocal<GuestSafeString> str{};
     str.ptr()->cstr = 0x10280ed4u;
     str.ptr()->vtbl = kSafeStringVtblAddr;
-    callVoid(0x0310f56cu, entry.ptr()->data(), guestPtr(0x10280eccu), str.ptr(), 1u);
+    return callU32(0x0310f56cu, entry.ptr()->data(), guestPtr(0x10280eccu), str.ptr(), 1u);
 }
 
 u32 findNamedSubEntry_032842bc(u8* self, const u8* name, u32 arg) {

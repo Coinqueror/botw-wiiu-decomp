@@ -360,7 +360,7 @@ u32 addOrderEntry_031d15d8(u8* self, const u8* target, const u8* name) {
 
 void updateDemoSkipState_031de968(u8* self) {
     writeU32(self + 0x500u, readGuestU32(0x102931e4u));
-    callVoid(0x03c650b8u, readPtr(self + 0x4fcu));
+    callVoid(0x03c650b8u, readPtr(self + 0x4fcu), 0.0f);
     u32 flags = readU32(self + 0x27cu);
     u32 prev = readU32(self + 0x278u);
     bool allowSkip = false;
@@ -474,7 +474,7 @@ u16 lookupMaskShort_033d0764(const u8* self, u32 bitIndex) {
         const u64 mask = (static_cast<u64>(hi) << 32u) | static_cast<u64>(lo);
         const u64 bit = 1ULL << (bitIndex & 0x3fu);
         if ((mask & bit) != 0ULL) {
-            const u32 idx = callU32(0x030ac390u, hi, lo) - 1u;
+            const u32 idx = callU32(0x030ac390u, hi, lo, bitIndex) - 1u;
             const u8* slot = self + 0x5cu;
             if (idx < 0x14u) {
                 slot += idx * 2u;
@@ -540,9 +540,8 @@ void setPanelVisible_03589834(u8* self, u32 visible) {
     writeU32(self + 0x70u, 0u);
 }
 
-u32 checkCondition_035d65d8(u8* self, u32 unusedR4, u8* strArg, u32 unusedR6, u32 unusedR7,
+u32 checkCondition_035d65d8(u8* self, u32 actorArg, u8* strArg, u32 unusedR6, u32 unusedR7,
                             u32 unusedR8, u32 unusedR9, u32 flagR10) {
-    (void)unusedR4;
     (void)unusedR6;
     (void)unusedR7;
     (void)unusedR8;
@@ -553,7 +552,7 @@ u32 checkCondition_035d65d8(u8* self, u32 unusedR4, u8* strArg, u32 unusedR6, u3
         u8* raw = ctx.ptr()->data();
         writeU32(raw + 0x04u, 0u);
         writeU8(raw + 0x00u, 0u);
-        callVoid(0x031f9dc0u, raw);
+        callVoid(0x031f9dc0u, raw, actorArg);
         writeU8(raw + 0x08u, 0u);
         const u32 result = callU32(0x0339c0e0u, static_cast<f64>(readF32(self + 0x58u)), raw,
                                    strArg, readU8(self + 0x68u));
@@ -570,7 +569,7 @@ u32 lookupEntry_0369eab4(u8* outIdx, u8* keyArg, u8* tagArg, const u8* context) 
         const u32 res = callU32(0x0369e974u, tagOut.ptr(), tagArg, context);
         *tagOut.ptr() = static_cast<u32>(*tagOut.ptr()) >> 8u;
         if (res != 0u) {
-            callVoid(0x0369ea04u, outIdx, keyArg);
+            callVoid(0x0369ea04u, outIdx, keyArg, static_cast<u32>(*tagOut.ptr()));
             if (readS32(outIdx) != -1) {
                 return res;
             }

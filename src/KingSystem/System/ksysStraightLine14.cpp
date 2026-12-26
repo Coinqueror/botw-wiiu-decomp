@@ -675,33 +675,33 @@ void initAocPathTable_03168874() {
     writeGuestU32(0x1054b644u, 0x1046cd68u);
 }
 
-void buildQuadtreeTiles_036f178c(u8* self, u8* vtxBase, u8* idxBase) {
+void buildQuadtreeTiles_036f178c(u8* self, u32 vtxBase, u32 idxBase) {
     const u32 width = readU32(self + 0x24u);
     const u32 halfW = width >> 1;
     const u32 height = readU32(self + 0x28u);
     const u32 halfH = height >> 1;
 
-    u8* outIdx = idxBase + readS32(self + 0x14u) * 2;
-    u8* outVtx = vtxBase + readS32(self + 0x0cu) * 8;
+    const u32 outIdx = idxBase + readU32(self + 0x14u) * 2u;
+    const u32 outVtx = vtxBase + readU32(self + 0x0cu) * 8u;
     writeU32(self + 0x1cu, readU32(self + 0x1cu) | 0x80000000u);
 
-    const s32 q0 = readS32(self + 0x2cu);
-    const s32 q1 = readS32(self + 0x34u);
-    const s32 q2 = readS32(self + 0x3cu);
-    const s32 q3 = readS32(self + 0x44u);
+    const u32 q0 = readU32(self + 0x2cu);
+    const u32 q1 = readU32(self + 0x34u);
+    const u32 q2 = readU32(self + 0x3cu);
+    const u32 q3 = readU32(self + 0x44u);
 
-    callVoid(0x03928448u, self, outVtx + q0 * 8, 0u, halfW, 0u, halfH);
-    callVoid(0x03928448u, self, outVtx + q1 * 8, halfW, width, 0u, halfH);
-    callVoid(0x03928448u, self, outVtx + q2 * 8, 0u, halfW, halfH, height);
-    callVoid(0x03928448u, self, outVtx + q3 * 8, halfW, width, halfH, height);
+    callVoid(0x03928448u, self, outVtx + q0 * 8u, 0u, halfW, 0u, halfH);
+    callVoid(0x03928448u, self, outVtx + q1 * 8u, halfW, width, 0u, halfH);
+    callVoid(0x03928448u, self, outVtx + q2 * 8u, 0u, halfW, halfH, height);
+    callVoid(0x03928448u, self, outVtx + q3 * 8u, halfW, width, halfH, height);
 
-    callVoid(0x03928508u, self, outIdx + readS32(self + 0x4cu) * 2, 0u, halfW, 0u, halfH,
+    callVoid(0x03928508u, self, outIdx + readU32(self + 0x4cu) * 2u, 0u, halfW, 0u, halfH,
              readU32(self + 0x2cu));
-    callVoid(0x03928508u, self, outIdx + readS32(self + 0x54u) * 2, halfW, width, 0u, halfH,
+    callVoid(0x03928508u, self, outIdx + readU32(self + 0x54u) * 2u, halfW, width, 0u, halfH,
              readU32(self + 0x34u));
-    callVoid(0x03928508u, self, outIdx + readS32(self + 0x5cu) * 2, 0u, halfW, halfH, height,
+    callVoid(0x03928508u, self, outIdx + readU32(self + 0x5cu) * 2u, 0u, halfW, halfH, height,
              readU32(self + 0x3cu));
-    callVoid(0x03928508u, self, outIdx + readS32(self + 0x64u) * 2, halfW, width, halfH, height,
+    callVoid(0x03928508u, self, outIdx + readU32(self + 0x64u) * 2u, halfW, width, halfH, height,
              readU32(self + 0x44u));
 }
 

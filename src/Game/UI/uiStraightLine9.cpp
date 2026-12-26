@@ -627,7 +627,7 @@ void enterPlayerEquipHaveMasterSword(u8* action) {
     callVoid(0x030ea2ccu, action);
 }
 
-u32 checkActorReactionThreshold(u8* actor, u8* eventArg) {
+u32 checkActorReactionThreshold(u8* actor, u8* eventArg, f32 f1) {
     u8* mgr = readGuestPtr(0x1046fe50u);
     if (mgr == nullptr) {
         return 0u;
@@ -635,7 +635,7 @@ u32 checkActorReactionThreshold(u8* actor, u8* eventArg) {
 
     botw::GuestLocal<std::array<u8, 12>> handle;
     botw::GuestLocal<std::array<u8, 16>> queryBuf;
-    callVoid(0x0347d69cu, mgr, handle.ptr()->data(), queryBuf.ptr()->data(), eventArg);
+    callVoid(0x0347d69cu, mgr, handle.ptr()->data(), queryBuf.ptr()->data(), eventArg, f1);
 
     if (callU32(0x03473414u, handle.ptr()->data()) == 0u) {
         callVoid(0x0347339cu, handle.ptr()->data(), 2u);
@@ -976,10 +976,10 @@ u32 stepUiFadeOverlay(u8* self) {
         bgmName->cstr = 0x1021835cu;
         bgmName->vtable = 0x10263910u;
         callVoid(0x0359bd24u, bgmName.ptr(), 0u);
-        callVoid(readGuestU32(readU32(self + 0x74u) + 0x3cu), self);
-        callVoid(0x02e83bd4u, self);
-        callVoid(readGuestU32(readU32(self + 0x74u) + 0x34u), self);
-        callVoid(0x02e83554u, self);
+        const f32 delay = callF32(readGuestU32(readU32(self + 0x74u) + 0x3cu), self);
+        callVoid(0x02e83bd4u, self, delay);
+        const f32 duration = callF32(readGuestU32(readU32(self + 0x74u) + 0x34u), self);
+        callVoid(0x02e83554u, self, duration);
         callVoid(0x02e835e0u, self, readGuestF32(0x10469870u));
         callVoid(0x02e84080u, self, 0u);
 

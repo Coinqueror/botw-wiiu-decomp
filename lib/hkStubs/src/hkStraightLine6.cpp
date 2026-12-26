@@ -219,13 +219,14 @@ struct [[maybe_unused]] AgentDispatchDesc {
     callVoid(registerFn, dispatchTbl, second, swapped.typeA, swapped.typeB);
 }
 
-[[maybe_unused]] inline void dispatchCoreTaskCommon(u8* obj, u32 a1, u32 a2, u32 a3, u32 mode,
-                                                    u32 a4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9,
-                                                    u8 a10, u8 a11) {
+[[maybe_unused]] inline u32 dispatchCoreTaskCommon(u8* obj, u32 a1, u32 a2, u32 a3, u32 mode,
+                                                   u32 a4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9,
+                                                   u8 a10, u8 a11) {
     const u32 coreId = callU32(kCafeOsCoreIdAddr);
     const u32 slot = readGuestU32(0x1054aba0u + coreId * 4u);
     u8* slotPtr = obj + 0x18u + slot * 0x38u;
-    callVoid(0x03ac42d8u, obj, a1, slotPtr, a2, a3, mode, a4, a5, a6, 0u, a7, a8, 1u, a9, a10, a11);
+    return callU32(0x03ac42d8u, obj, a1, slotPtr, a2, a3, mode, a4, a5, a6, 0u, a7, a8, 1u, a9, a10,
+                   a11);
 }
 
 } // namespace
@@ -592,18 +593,12 @@ void serializeStreamFields_03becb10(u8* dst, u8* src) {
         writeU32(fieldPtr + 0x00u, fieldVal);
         writeU32(fieldPtr + 0x04u, fieldVal);
         callVoid(0x03beca44u, dst, fieldPtr);
-        callVoid(0x03be1348u, src);
-        callVoid(0x03beca50u, dst);
-        callVoid(0x03be1368u, src);
-        callVoid(0x03beca78u, dst);
-        callVoid(0x03be1388u, src);
-        callVoid(0x03becaa0u, dst);
-        callVoid(0x03be13a8u, src);
-        callVoid(0x03becab8u, dst);
-        callVoid(0x03be13c8u, src);
-        callVoid(0x03becad0u, dst);
-        callVoid(0x03be13e8u, src);
-        callVoid(0x03becaf8u, dst);
+        callVoid(0x03beca50u, dst, botw::abi::call<f32>(0x03be1348u, src));
+        callVoid(0x03beca78u, dst, botw::abi::call<f32>(0x03be1368u, src));
+        callVoid(0x03becaa0u, dst, botw::abi::call<f32>(0x03be1388u, src));
+        callVoid(0x03becab8u, dst, botw::abi::call<f32>(0x03be13a8u, src));
+        callVoid(0x03becad0u, dst, botw::abi::call<f32>(0x03be13c8u, src));
+        callVoid(0x03becaf8u, dst, botw::abi::call<f32>(0x03be13e8u, src));
     }
 }
 
@@ -668,14 +663,14 @@ u8* createWidgetObj_03bc5220(u8* self) {
     return self;
 }
 
-void dispatchCoreTask5_03ac487c(u8* obj, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
-                                u32 a8, u32 a9, u8 a10, u8 a11) {
-    dispatchCoreTaskCommon(obj, a1, a2, a3, 5u, a4, a5, a7, a6, a8, a9, a10, a11);
+u32 dispatchCoreTask5_03ac487c(u8* obj, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
+                               u32 a8, u32 a9, u8 a10, u8 a11) {
+    return dispatchCoreTaskCommon(obj, a1, a2, a3, 5u, a4, a5, a7, a6, a8, a9, a10, a11);
 }
 
-void dispatchCoreTask2_03ac4940(u8* obj, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
-                                u32 a8, u32 a9, u8 a10, u8 a11) {
-    dispatchCoreTaskCommon(obj, a1, a2, a3, 2u, a4, a5, a7, a6, a8, a9, a10, a11);
+u32 dispatchCoreTask2_03ac4940(u8* obj, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
+                               u32 a8, u32 a9, u8 a10, u8 a11) {
+    return dispatchCoreTaskCommon(obj, a1, a2, a3, 2u, a4, a5, a7, a6, a8, a9, a10, a11);
 }
 
 void updateRandomGain_03b57e2c(u8* obj) {
@@ -718,14 +713,14 @@ void submitFlaggedDraw_03b25d30(u8* obj, u8* mat, u8* extra) {
     }
 }
 
-void dispatchCoreTask1_03ac47c0(u8* obj, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
-                                u32 a8, u8 a9, u8 a10) {
-    dispatchCoreTaskCommon(obj, a1, a2, a3, 1u, a4, a5, a6, 1u, a7, a8, a9, a10);
+u32 dispatchCoreTask1_03ac47c0(u8* obj, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
+                               u32 a8, u8 a9, u8 a10) {
+    return dispatchCoreTaskCommon(obj, a1, a2, a3, 1u, a4, a5, a6, 1u, a7, a8, a9, a10);
 }
 
-void dispatchCoreTask3_03ac4a04(u8* obj, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
-                                u8 a8, u8 a9) {
-    dispatchCoreTaskCommon(obj, a1, a2, a3, 3u, a4, a4, a5, 1u, a6, a7, a8, a9);
+u32 dispatchCoreTask3_03ac4a04(u8* obj, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
+                               u8 a8, u8 a9) {
+    return dispatchCoreTaskCommon(obj, a1, a2, a3, 3u, a4, a4, a5, 1u, a6, a7, a8, a9);
 }
 
 void dispatchModeDraws_03acbd60(u8* obj, u8* a1, u8* a2) {
@@ -741,13 +736,13 @@ void dispatchModeDraws_03acbd60(u8* obj, u8* a1, u8* a2) {
     }
 }
 
-void drawUnitCube_03b1447c(u8* obj) {
+void drawUnitCube_03b1447c(u8* obj, u32 a1) {
     botw::GuestLocal<std::array<u8, 64>> mtxBuf{};
     botw::GuestLocal<std::array<u8, 24>> boxBuf{};
     botw::GuestLocal<std::array<u8, 1>> colorFlagBuf{};
 
     u8* mtx = mtxBuf.ptr()->data();
-    callVoid(0x030c2fdcu, mtx);
+    callVoid(0x030c2fdcu, mtx, a1);
 
     const f32 hx = readGuestF32(0x10549e00u);
     const f32 hy = readGuestF32(0x10549e04u);

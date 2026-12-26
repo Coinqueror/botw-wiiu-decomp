@@ -1,7 +1,31 @@
 #include "Game/Actor/AI/aiAnimalRushAttack.h"
+#include "Game/Actor/AI/aiAnimalCommon.h"
 #include "Game/Actor/AI/aiGuest.h"
 
 namespace uking::ai {
+
+void AnimalRushAttack::calc_() {
+    if (virtualCall<u32>(this, 0x0cu, 4u) != 0u || virtualCall<u32>(this, 0x0cu, 3u) != 0u)
+        return;
+
+    if (static_cast<f32>(mTimer2C) > animal::kTimerEpsilon) {
+        botw::abi::call<void>(0x024dd8a4u, this, 0u);
+        auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+        animal::propagateVec3Param<0x100cb31cu, 0x024de1ccu, 0x024de504u>(child, &mAttackPos);
+        botw::abi::call<void>(0x037924b4u, &mTimer2C);
+    }
+
+    auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+    if (aiIsChildFinished(child) || aiIsChildFailed(child)) {
+        auto* cur = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+        if (aiIsChildFinished(cur))
+            aiSetFinished(this);
+        else
+            aiSetFailed(this);
+        return;
+    }
+    aiIsChildChangeable(child);
+}
 
 void AnimalRushAttack::enter_(ksys::act::ai::InlineParamPack* params) {
     (void)params;
@@ -48,6 +72,7 @@ bool AnimalRushAttack::isFinished() const { return forwardOrFlagBool<0x01u, 0x2c
 
 BOTW_EXPORT(0x024dd848, &ksys::act::ai::ActionBase::destroyBaseDefault<0x037b7d90u>);
 BOTW_EXPORT(0x024ddc10, &AnimalRushAttack::enter_);
+BOTW_EXPORT(0x024ddd18, &AnimalRushAttack::calc_);
 BOTW_EXPORT(0x024ddf90, &AnimalRushAttack::loadParams_);
 BOTW_EXPORT(0x024de650, &aiHandlePendingChildChange);
 BOTW_EXPORT(0x024de68c, &aiPostLeave);

@@ -582,8 +582,9 @@ u32 findNextAvailableSlotPosition_021236b4(u8* self, u8* outPos) {
         return 0u;
     }
 
-    const u32 dir = ((readU32(readPtr(self + 0x44u)) & 1u) == 0u) ? 1u : 0xffffffffu;
-    const u32 nextIdx = callU32(0x02a206f8u, target + 0xf04u, readU32(self + 0x7cu), dir);
+    const u32 flags = readU32(readPtr(self + 0x44u));
+    const u32 dir = ((flags & 1u) == 0u) ? 1u : 0xffffffffu;
+    const u32 nextIdx = callU32(0x02a206f8u, target + 0xf04u, readU32(self + 0x7cu), dir, flags);
     writeU32(self + 0x7cu, nextIdx);
 
     u8* slot = target + 0x1030u;
@@ -1350,7 +1351,7 @@ void createAndAttachSubProjectile_022bf96c(u8* self) {
     }
 
     callVoid(0x02c14f90u, boneHandle, 0x2000u, 0x4001u, readU32(readPtr(slotA) + 0x2cu),
-             readU32(readPtr(slotB) + 0x3cu), readGuestF32(0x1007438cu));
+             readU32(readPtr(slotB) + 0x3cu), readGuestF32(0x1007438cu), 0x0u, 0x1u, 0xffffffffu);
 
     u8* const curActor = readPtr(self + 0x00u);
     u8* const subObj = callPtr(readU32(readPtr(curActor + 0x0e8u) + 0x30cu), curActor);

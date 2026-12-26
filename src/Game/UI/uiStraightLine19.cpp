@@ -614,7 +614,7 @@ u32 wakeUpWrappedActor_030e0c88(u8* wrapper, u32 reason) {
     return 0u;
 }
 
-void pushActorQueueMsg_02b7da58(u8* actor, u8* msg) {
+u32 pushActorQueueMsg_02b7da58(u8* actor, u8* msg) {
     if (readGuestU32(0x104867bcu) == 0u) {
         writeGuestU32(0x104867bcu, 1u);
         writeGuestU32(0x104867b8u, 0x101b0960u);
@@ -622,10 +622,9 @@ void pushActorQueueMsg_02b7da58(u8* actor, u8* msg) {
     if (actor == nullptr ||
         callS32(readGuestU32(readU32(actor + 0xe8u) + 0x0cu), actor, guestPtr(0x104867b8u)) == 0 ||
         actor == nullptr) {
-        callVoid(0x037b4dd0u);
-        return;
+        return callU32(0x037b4dd0u);
     }
-    callVoid(0x031271f0u, actor + 0xbf0u, msg);
+    return callU32(0x031271f0u, actor + 0xbf0u, msg);
 }
 
 u32 copyActorTag_02b8c110(u8* dstObj, u8* srcWrapper) {

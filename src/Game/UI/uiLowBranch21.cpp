@@ -386,7 +386,7 @@ u32 isSpecialTargetActor_02b67054(u8* actor, s32 allowExtraType) {
     return 0u;
 }
 
-void logFormattedTag_03083874(u8* tagSafeStr, u32 extraArg) {
+u32 logFormattedTag_03083874(u8* tagSafeStr, u32 extraArg) {
     botw::GuestLocal<std::array<u8, 8>> strA;
     botw::GuestLocal<std::array<u8, 8>> strB;
     botw::GuestLocal<std::array<u8, 268>> fixedBuf;
@@ -408,7 +408,7 @@ void logFormattedTag_03083874(u8* tagSafeStr, u32 extraArg) {
     u8* const tagCStr = readPtr(tagSafeStr + 0x00u);
 
     callVoid(0x030b0e10u, bufBase, guestPtr(0x1025dd88u), strACStr, tagCStr);
-    callVoid(0x03082c70u, strB.ptr()->data(), bufBase, extraArg);
+    return callU32(0x03082c70u, strB.ptr()->data(), bufBase, extraArg);
 }
 
 void initScreenPanes_02f17934(u8* self) {
@@ -735,7 +735,7 @@ void closeReadyOverlayPane_02ed8898(u8* self) {
     }
 
     u8* const mgr = readGuestPtr(0x104698f8u);
-    u8* const active = callPtr(0x02e9257cu, mgr);
+    u8* const active = callPtr(0x02e9257cu, mgr, pane);
     if (active != nullptr) {
         callVoid(0x02e925bcu, readGuestPtr(0x104698f8u), active);
     }
@@ -867,7 +867,7 @@ u32 loadAndOpenResource_030ff998(u8* self, u32 arg) {
     writeU32(bufB.ptr()->data() + 320u, 0u);
 
     u8* const mgr = readGuestPtr(0x1047c2ccu);
-    initSafeString(scopeName.ptr()->data(), callU32(0x030ff710u));
+    initSafeString(scopeName.ptr()->data(), callU32(0x030ff710u, self));
     callVoid(0x037bb544u, mgr, scopeName.ptr()->data(), scopeWork.ptr()->data(), 2u);
 
     if (callS32(0x0315b35cu, readPtr(readPtr(self) + 0x390u), bufA.ptr()->data(), arg) == 0 ||
@@ -880,7 +880,7 @@ u32 loadAndOpenResource_030ff998(u8* self, u32 arg) {
 }
 
 void updatePauseMenuAction_02ff3c74(u8* self) {
-    if (readU32(self + 0x1eccu) == 0u || callS32(0x02f17b14u) != 0) {
+    if (readU32(self + 0x1eccu) == 0u || callS32(0x02f17b14u, readU32(self + 0x1eccu)) != 0) {
         return;
     }
 
@@ -1012,7 +1012,7 @@ void applyActorMessageParam_02dc7180(u8* self, u8* actor, u8* msg) {
     *outVal.ptr() = 0u;
     initSafeString(keyStr.ptr()->data(), 0x101ebc40u);
 
-    if (callS32(0x031d1ab8u, msg, keyStr.ptr()->data(), outVal.ptr()) != 0) {
+    if (callS32(0x031d1ab8u, msg, keyStr.ptr()->data(), outVal.ptr(), 0x0u) != 0) {
         ensureRttiInit(0x10486784u, 0x10486788u, 0x101eba40u);
         if (vcallAt<s32>(actor, 0xe8u, 0x0cu, guestPtr(0x10486788u)) != 0) {
             callVoid(0x0200b384u, actor, static_cast<u32>(*outVal.ptr()));
@@ -1090,7 +1090,7 @@ u32 isActorSubEntryActive_030e6bcc(u8* query, s32 index) {
         index = 0;
     }
     u8* const entry = callPtr(0x032a1b6cu, arr, static_cast<u32>(index));
-    if (entry != nullptr && readU8(entry + 0x88u) == 2u && callS32(0x03198f0cu) != 0) {
+    if (entry != nullptr && readU8(entry + 0x88u) == 2u && callS32(0x03198f0cu, entry) != 0) {
         return 1u;
     }
     return 0u;

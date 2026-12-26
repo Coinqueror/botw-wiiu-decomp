@@ -357,7 +357,7 @@ u32 trySetReadyFlag020512f0(u8* unusedObj, u8* outFlag, const u8* statePtr) {
         *(str + 0x00u) = 0u;
         *(str + 0x08u) = 0u;
         writeU32(str + 0x04u, 0u);
-        callVoid(0x0339e4d4u, str);
+        callVoid(0x0339e4d4u, str, readU32(statePtr));
         if (callU32(0x0247a920u, str) != 0u) {
             *outFlag = 1u;
             callVoid(0x031f9d70u, str, 2u);
@@ -698,7 +698,7 @@ void notifyStep02007134(u8* self, u32 stepVal, u8* actorArg) {
     u8* actor = callPtr(0x020067a0u, self, actorArg);
     if (actor != nullptr && readPtr(actor + 0x330u) != nullptr) {
         const f32 stepF = ppcU32BiasToF32(stepVal, 0x10001bf8u);
-        callVoid(0x033ee2d0u, stepF, readGuestPtr(0x1046f37cu));
+        callVoid(0x033ee2d0u, stepF, readGuestPtr(0x1046f37cu), readU32(actor + 0x330u));
         callVoid(0x0383ec68u, actor, 0x19u, stepVal, 0u);
     }
 }

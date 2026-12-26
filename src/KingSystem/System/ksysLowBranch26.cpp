@@ -621,7 +621,7 @@ void drawModelShadowPass_036cc900(u8* self, const u8* modelWrap, s32 passType, u
     writePtr(pkt + 0x08u, targetBuf);
 
     u32 flag = 0u;
-    if (((readU32(sysRoot + 0x944u) >> 15u) & 1u) != 0u && callS32(0x036f3d10u) != 0) {
+    if (((readU32(sysRoot + 0x944u) >> 15u) & 1u) != 0u && callS32(0x036f3d10u, sysRoot) != 0) {
         flag = 1u;
     }
     callVoid(0x03a7ad10u, targetBuf, drawObj, flag ^ 1u);
@@ -654,7 +654,7 @@ u32 syncSceneSubResources_0359230c(u8* self, u32 val_0) {
     u8* const subMgr = readPtr(mgr + 0xf50u);
 
     botw::GuestLocal<std::array<u8, 12>> listBuf{};
-    callVoid(0x0359218cu, subMgr, listBuf.ptr()->data());
+    callVoid(0x0359218cu, subMgr, listBuf.ptr()->data(), val_0);
     if (callS32(0x0396bf60u, listBuf.ptr()->data()) == 0) {
         return 0u;
     }
@@ -900,14 +900,15 @@ void dispatchActionSlot_0317e358(u8* self, u32 slotIdx, u32 val_2, u8* actorPtr,
     if (val_5 == 0u && slotIdx == 0u) {
         val_5 = ((readU32(self + 0x260u) & readU32(actorPtr + 0x38u)) == 0u) ? 1u : 0u;
     }
-    vcallAt<void>(actorPtr, 0x00u, 0x24u, slotIdx);
+    const f32 result = vcallAt<f32>(actorPtr, 0x00u, 0x24u, slotIdx);
 
     u8* const targetPtr = (slotIdx < 4u) ? readPtr(slotArr + slotIdx * 4u) : readPtr(slotArr);
     const u8 condFlag =
         (slotIdx < 4u) ? readU8(self + slotIdx * 0x54u + 0x74u) : readU8(self + 0x74u);
     u8* const paramPtr =
         (condFlag == 0u) ? (self + 0x194u) : (self + 0x24u + (slotIdx < 4u ? slotIdx * 0x54u : 0u));
-    callVoid(0x031814a8u, targetPtr, actorPtr, val_2, paramPtr, val_4, self + 0x208u, val_5);
+    callVoid(0x031814a8u, targetPtr, actorPtr, val_2, paramPtr, val_4, self + 0x208u, val_5,
+             result);
 }
 
 void destroyAudioSourceGroup_035de924(u8* self, u32 flags) {
@@ -938,7 +939,7 @@ void destroyAudioSourceGroup_035de924(u8* self, u32 flags) {
     }
 
     if (arrPtr != nullptr) {
-        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(self + 0x340u));
         vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(self + 0x340u));
         writeU32(self + 0x33cu, 0u);
         writeU32(self + 0x340u, 0u);
@@ -966,23 +967,23 @@ void destroyUiScreenContext_038a8a5c(u8* self, u32 flags) {
     }
 
     if (readPtr(self + 0x1b4cu) != nullptr) {
-        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readU32(self + 0x1b4cu));
         vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(self + 0x1b4cu));
         writeU32(self + 0x1b48u, 0u);
         writeU32(self + 0x1b4cu, 0u);
     }
 
     if (readU32(self + 0x264u) != 0u) {
-        callVoid(0x039854c4u);
+        callVoid(0x039854c4u, readU32(self + 0x264u));
         writeU32(self + 0x264u, 0u);
     }
     if (readU32(self + 0x270u) != 0u) {
-        callVoid(0x0399f68cu);
+        callVoid(0x0399f68cu, readU32(self + 0x270u));
         writeU32(self + 0x270u, 0u);
     }
 
     if (readPtr(self + 0x1b44u) != nullptr) {
-        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readU32(self + 0x1b44u));
         vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(self + 0x1b44u));
         writeU32(self + 0x1b40u, 0u);
         writeU32(self + 0x1b44u, 0u);

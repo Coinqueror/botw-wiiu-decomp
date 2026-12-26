@@ -424,7 +424,7 @@ u8* constructPhysicsSceneMgr_034662d8(u8* self) {
 
     u8* hook = self + 0x1cu;
     if (hook == nullptr) {
-        u8* const sysPtr = callPtr(0x0434d168u, guestPtr(0x1045cc14u));
+        u8* const sysPtr = callPtr(0x04005288u, guestPtr(0x1045cc14u));
         u8* const alloc = readPtr(readPtr(sysPtr) + 0x2cu);
         hook = vcallAt<u8*>(alloc, 0x00u, 0x14u, 0x10u);
     }
@@ -1074,7 +1074,7 @@ void attachTargetLookAt_038df940(u8* self, u8* strObj) {
         return;
     }
     if (readU32(self + 0x1cu) != 0u) {
-        callVoid(0x0396bf1cu, comp + 0x94u);
+        callVoid(0x0396bf1cu, comp + 0x94u, readU32(self + 0x1cu));
         comp = readPtr(actor + 0x404u);
     }
     vcallAt<void>(strObj, 0x04u, 0x1cu);
@@ -1273,8 +1273,8 @@ void computeActorSparkOffset_0310b834(u8* outMtx, u8* actor, s32 mode) {
     writeU32(outMtx + 0x0cu, readU32(fallbackPos + 0x00u));
 }
 
-u32 openUiMessageDialog_03599928() {
-    u8* const dlg = callPtr(0x035994c0u);
+u32 openUiMessageDialog_03599928(u8* a0, u32 a1) {
+    u8* const dlg = callPtr(0x035994c0u, a0, a1);
     if (dlg != nullptr && callS32(0x037e72a8u, dlg + 0x34u) == 0) {
         if (callS32(0x037e7300u, dlg + 0x34u) == 0 || callS32(0x037e6bb0u, dlg + 0x34u, 0u) == 0) {
             return 0u;
@@ -1293,8 +1293,8 @@ u32 openUiMessageDialog_03599928() {
     return 1u;
 }
 
-void drawDebugTextWide_036c9440(u8* a0, u8* a1, u8* a2, const u8* targetPair, u8* a4, u32 a5,
-                                u8* a6) {
+u32 drawDebugTextWide_036c9440(u8* a0, u8* a1, u8* a2, const u8* targetPair, u8* a4, u32 a5,
+                               u8* a6) {
     (void)a5;
     u8* const mgr = readGuestPtr(0x1047bf14u);
     u8* target = (((readU32(readPtr(mgr + 0x940u) + 0x0cu) >> 0x1au) & 1u) == 0u)
@@ -1307,8 +1307,7 @@ void drawDebugTextWide_036c9440(u8* a0, u8* a1, u8* a2, const u8* targetPair, u8
     }
     if (target != nullptr && vcallAt<s32>(target, 0x20u, 0x0cu, guestPtr(0x10495d5cu)) != 0 &&
         target != nullptr) {
-        callVoid(0x036d2710u, a0, a1, a2, target, a4, a6, guestPtr(0x10305d0cu), 0x0cu);
-        return;
+        return callU32(0x036d2710u, a0, a1, a2, target, a4, a6, guestPtr(0x10305d0cu), 0x0cu);
     }
 
     if (readGuestU32(0x10495d68u) == 0u) {
@@ -1317,14 +1316,13 @@ void drawDebugTextWide_036c9440(u8* a0, u8* a1, u8* a2, const u8* targetPair, u8
     }
     if (target == nullptr || vcallAt<s32>(target, 0x20u, 0x0cu, guestPtr(0x10495d64u)) == 0 ||
         target == nullptr) {
-        callVoid(0x036d2b50u, a0, a1, a2, target, a4, a6, guestPtr(0x10305d0cu), 0x0cu);
-        return;
+        return callU32(0x036d2b50u, a0, a1, a2, target, a4, a6, guestPtr(0x10305d0cu), 0x0cu);
     }
-    callVoid(0x036d2930u, a0, a1, a2, target, a4, a6, guestPtr(0x10305d0cu), 0x0cu);
+    return callU32(0x036d2930u, a0, a1, a2, target, a4, a6, guestPtr(0x10305d0cu), 0x0cu);
 }
 
-void drawDebugTextNarrow_036c9628(u8* a0, u8* a1, u8* a2, const u8* targetPair, u8* a4, u32 a5,
-                                  u8* a6) {
+u32 drawDebugTextNarrow_036c9628(u8* a0, u8* a1, u8* a2, const u8* targetPair, u8* a4, u32 a5,
+                                 u8* a6) {
     (void)a5;
     u8* const mgr = readGuestPtr(0x1047bf14u);
     u8* target = (((readU32(readPtr(mgr + 0x940u) + 0x0cu) >> 0x1au) & 1u) == 0u)
@@ -1337,8 +1335,7 @@ void drawDebugTextNarrow_036c9628(u8* a0, u8* a1, u8* a2, const u8* targetPair, 
     }
     if (target != nullptr && vcallAt<s32>(target, 0x20u, 0x0cu, guestPtr(0x10495d5cu)) != 0 &&
         target != nullptr) {
-        callVoid(0x036d2710u, a0, a1, a2, target, a4, a6, guestPtr(0x10305cfcu), 4u);
-        return;
+        return callU32(0x036d2710u, a0, a1, a2, target, a4, a6, guestPtr(0x10305cfcu), 4u);
     }
 
     if (readGuestU32(0x10495d68u) == 0u) {
@@ -1347,10 +1344,9 @@ void drawDebugTextNarrow_036c9628(u8* a0, u8* a1, u8* a2, const u8* targetPair, 
     }
     if (target == nullptr || vcallAt<s32>(target, 0x20u, 0x0cu, guestPtr(0x10495d64u)) == 0 ||
         target == nullptr) {
-        callVoid(0x036d2b50u, a0, a1, a2, target, a4, a6, guestPtr(0x10305cfcu), 4u);
-        return;
+        return callU32(0x036d2b50u, a0, a1, a2, target, a4, a6, guestPtr(0x10305cfcu), 4u);
     }
-    callVoid(0x036d2930u, a0, a1, a2, target, a4, a6, guestPtr(0x10305cfcu), 4u);
+    return callU32(0x036d2930u, a0, a1, a2, target, a4, a6, guestPtr(0x10305cfcu), 4u);
 }
 
 void updateUiScreenTextAndTimer_038ffe48(u8* self) {
@@ -1480,7 +1476,7 @@ void cleanupActorAttachmentBuffers_038ad63c(u8* self) {
     }
 
     if (readPtr(obj + 0x22cu) != nullptr) {
-        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(obj + 0x22cu));
         vcallAt<void>(alloc, 0x0cu, 0x3cu, readPtr(obj + 0x22cu));
         writeU32(obj + 0x22cu, 0u);
         writeU32(obj + 0x228u, 0u);
@@ -1488,7 +1484,7 @@ void cleanupActorAttachmentBuffers_038ad63c(u8* self) {
     }
 
     if (readPtr(obj + 0x234u) != nullptr) {
-        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(obj + 0x234u));
         vcallAt<void>(alloc, 0x0cu, 0x3cu, readPtr(obj + 0x234u));
         writeU32(obj + 0x234u, 0u);
         writeU32(obj + 0x230u, 0u);
@@ -1560,9 +1556,10 @@ void bindModelBoneSearch_03863ed0(u8* self, u8* val_1, const u8* modelWrap, u8* 
     if (matList != nullptr) {
         const u32 slotIdx = vcallAt<u32>(self, 0x00u, 0x34u);
         matEntry = readPtr(getIndexedSlot(matList + 0x240u, slotIdx));
-        applyStaticActorRttiCheck(matEntry, 0x10489e8cu, 0x10496664u, 0x10328798u, 0x54u, 0x0cu);
-        if (matEntry != nullptr) {
-            boneStr = matEntry + 0x80u;
+        u8* castEntry = matEntry;
+        applyStaticActorRttiCheck(castEntry, 0x10489e8cu, 0x10496664u, 0x10328798u, 0x54u, 0x0cu);
+        if (castEntry != nullptr) {
+            boneStr = castEntry + 0x80u;
         }
     }
 

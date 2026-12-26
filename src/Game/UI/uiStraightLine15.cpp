@@ -460,12 +460,12 @@ s32 setHomeButtonMenuEnabled_02e25ab0(u8* mgr, s32 enable) {
 
     s32 ok = 1;
     if (enable == 0) {
-        ok = callS32(0x034ed980u);
+        ok = callS32(0x034ed980u, readGuestU32(0x1046ff74u));
         if (ok == 0) {
             writeU8(mgr + 0x10u, 0u);
         }
     } else {
-        callVoid(0x034eda78u);
+        callVoid(0x034eda78u, readGuestU32(0x1046ff74u));
     }
     callVoid(0x030bb69cu, mutex);
     return ok;
@@ -1076,11 +1076,11 @@ void bindMapOverlayPaneB_0302a434(u8* overlay, u8* pane) {
     bindMapOverlayPaneCommon(overlay, pane, 0x102556d0u, 0x102556d4u, 0x102556f8u, 0x0302a074u);
 }
 
-u32 enqueuePlayerAlert_0307d504(u32 kind, u8 flagA, u8 flagB) {
+u32 enqueuePlayerAlert_0307d504(u32 kind, u8 flagA, u8 flagB, u32 a3) {
     if (callS32(0x03070ebcu) == 0 || kind > 7u || readGuestPtr(0x104698d0u) == nullptr) {
         return 0u;
     }
-    callVoid(0x02e8ed94u, readGuestPtr(0x104698d0u), 0u, 1u, 0u);
+    callVoid(0x02e8ed94u, readGuestPtr(0x104698d0u), 0u, 1u, 0u, a3);
     botw::GuestLocal<std::array<u8, 8>> msgBuf;
     u8* msg = msgBuf.ptr()->data();
     callVoid(0x02f8297cu, msg);

@@ -2,6 +2,7 @@
 #include "Game/Actor/Action/actionOpenDungeonSmallTitle.h"
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionUiEventHelpers.h"
 
 namespace uking::action {
 
@@ -16,6 +17,27 @@ bool OpenDungeonSmallTitle::checkDerivedRuntimeTypeInfo(
         sead::RuntimeTypeInfo::TypeNode<0x10489fc4u, 0x10489fc8u, 0x1008b60cu>,
         sead::RuntimeTypeInfo::TypeNode<0x10485ed4u, 0x10486d3cu, 0x1008b5fcu>,
         sead::RuntimeTypeInfo::TypeNode<0x10485ed0u, 0x10486d38u, 0x1008b5ecu>>(type);
+}
+
+void OpenDungeonSmallTitle::enter_(ksys::act::ai::InlineParamPack* params) {
+    (void)params;
+    void* ui_mgr = detail::readGlobalPtr(ui_detail::kUiManagerPtrAddr);
+    if (!ui_mgr) {
+        detail::setFailed(this);
+        return;
+    }
+    const auto* default_label = botw::abi::call<const sead::SafeString*>(0x02c4fe90u);
+    botw::GuestLocal<sead::FixedSafeString<256>> label_a;
+    ui_detail::initFixedSafeString(label_a);
+    ui_detail::copySafeStringIntoFixed(label_a.ptr(), *default_label, 0x1008b61cu, 0x1008b64cu);
+
+    const auto* default_sub = botw::abi::call<const sead::SafeString*>(0x02c4fe90u);
+    botw::GuestLocal<sead::FixedSafeString<256>> label_b;
+    ui_detail::initFixedSafeString(label_b);
+    ui_detail::copySafeStringIntoFixed(label_b.ptr(), *default_sub, 0x1008b61cu, 0x1008b64cu);
+
+    botw::abi::call<void>(ui_detail::kOpenSmallTitleAddr, ui_mgr, &mMstxt_s, label_a.ptr(),
+                          &mSubMstxt_d, label_b.ptr());
 }
 
 void OpenDungeonSmallTitle::calc_() {
@@ -39,6 +61,7 @@ void OpenDungeonSmallTitle::calc_() {
     detail::setFinished(this);
 }
 
+BOTW_EXPORT(0x0234778c, &OpenDungeonSmallTitle::enter_);
 BOTW_EXPORT(0x023479ac, &OpenDungeonSmallTitle::calc_);
 BOTW_EXPORT(0x02347730, &ksys::act::ai::ActionBase::destroyActionDefault);
 BOTW_EXPORT(0x02347a4c, &OpenDungeonSmallTitle::loadParams_);

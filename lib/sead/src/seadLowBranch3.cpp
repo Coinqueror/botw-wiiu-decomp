@@ -1176,7 +1176,7 @@ void validateAacSampleRate03cdee4c(u8* self, s32 sampleRate, u32 chanConfig, s32
     writeU32(self + 0x124bcu, 2u);
 }
 
-void parseAacPceHeader03cdd7e4(u8* self, u8* bitReader, [[maybe_unused]] u32 unused2, s32 mode) {
+u32 parseAacPceHeader03cdd7e4(u8* self, u8* bitReader, [[maybe_unused]] u32 unused2, s32 mode) {
     botw::GuestLocal<std::array<u8, 0x38>> saved{};
     u8* const savedPtr = saved.ptr()->data();
     if (mode == 2) {
@@ -1221,10 +1221,11 @@ void parseAacPceHeader03cdd7e4(u8* self, u8* bitReader, [[maybe_unused]] u32 unu
             readU32(savedPtr + 0x18u) == readU32(self + 0x18u) &&
             readU32(savedPtr + 0x1cu) == readU32(self + 0x1cu) &&
             readU32(savedPtr + 0x20u) == readU32(self + 0x20u)) {
-            return;
+            return 0u;
         }
     }
     writeU32(self + 0x00u, 1u);
+    return 1u;
 }
 
 void bindMediaTrackStreams03ca93d4(u8* self, u32 trackId) {

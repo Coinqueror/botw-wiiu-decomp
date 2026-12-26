@@ -275,7 +275,7 @@ namespace ksys {
 void updateLightOrShadowState_03195b04(u8* self) {
     if (callS32(0x031a3fbcu, readPtr(self + 0x4cu), self) != 0 &&
         (readU8(readGuestPtr(0x1046d224u) + 0x64u) & 1u) != 0u) {
-        callVoid(0x0434c488u, readPtr(readGuestPtr(0x1046c920u) + 0x60u));
+        callVoid(0x040050c0u, readPtr(readGuestPtr(0x1046c920u) + 0x60u));
         u8* const active = readGuestPtr(0x1046d224u);
         if (self != active) {
             writeU8(active + 0x65u, 100u);

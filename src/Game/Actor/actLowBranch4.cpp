@@ -971,7 +971,7 @@ void syncActorEffectHandle_0215f3c4(u8* self) {
 u8* findValidSubTarget_028e8970(u8* self, u8* outSlot) {
     u8* holder = readPtr(readPtr(self) + 0x38cu);
     if (holder == nullptr || readPtr(holder + 0x238u) == nullptr ||
-        callU32(0x028e8900u, self) != 0u) {
+        callU32(0x028e8900u, self, readU32(self)) != 0u) {
         return nullptr;
     }
 

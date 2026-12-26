@@ -564,7 +564,7 @@ void updateClothGravityForce_0330609c(u8* self) {
     if ((flags & 0x10u) == 0u) {
         force = deltaH * norm;
     } else {
-        force = duration * (norm - oneF) + deltaH;
+        force = std::fma(duration, norm - oneF, deltaH);
     }
     const f32 negForce = -force;
     const f32 outY = (negForce >= 0.0f) ? zeroF : negForce;
@@ -576,16 +576,15 @@ void updateClothGravityForce_0330609c(u8* self) {
     callVoid(0x0344ba78u, target, forceVec.ptr()->data());
 }
 
-u32 tryResetTargetLink_0331b684(u8* self, u32 unused, const u8* srcLink) {
-    (void)unused;
+u32 tryResetTargetLink_0331b684(u8* self, u32 targetArg, const u8* srcLink) {
     if (readU8(self + 0x44u) == 0u && readU32(self + 0x00u) == 0u &&
         readF32(self + 0x40u) <= readGuestF32(0x102aed64u)) {
-        if (callU32(0x0331b230u, self) == 0u) {
+        if (callU32(0x0331b230u, self, targetArg) == 0u) {
             return 0u;
         }
         writeU8(self + 0x44u, 0u);
         writeU32(self + 0x40u, readGuestU32(0x102aee28u));
-        callVoid(0x0378dce8u, self + 0x04u, srcLink);
+        callVoid(0x0378dce8u, self + 0x04u, srcLink, 0x0u);
         return 1u;
     }
     return 1u;
@@ -694,8 +693,9 @@ u32 tryTransitionActorFlags_0379edec(u8* self, u32 allowCancel) {
         }
         return 1u;
     }
-    callVoid(0x037978e4u, self, 0x16u);
-    if (callU32(0x03399b54u) != 0u) {
+    // The call hands its first argument back.
+    const u32 actor = callU32(0x037978e4u, self, 0x16u);
+    if (callU32(0x03399b54u, actor) != 0u) {
         callVoid(0x037978e4u, self, 0x15u);
         return 0u;
     }
@@ -741,7 +741,8 @@ void updateMappedChannels_03963e2c(u8* self, u8* dst, u32 channelKey) {
         if (static_cast<u32>(ch0) < readU32(self + 0x04u)) {
             ptrSlot += static_cast<u32>(ch0) * 4u;
         }
-        const u32 val0 = callU32(0x0394670cu, self, channelKey);
+        const u32 val0 =
+            callU32(0x0394670cu, self, channelKey, static_cast<u32>(static_cast<s8>(readU8(map))));
         callVoid(0x03719700u, readPtr(ptrSlot), dst, val0);
     }
 
@@ -751,7 +752,8 @@ void updateMappedChannels_03963e2c(u8* self, u8* dst, u32 channelKey) {
         if (static_cast<u32>(ch1) < readU32(self + 0x04u)) {
             ptrSlot += static_cast<u32>(ch1) * 4u;
         }
-        const u32 val1 = callU32(0x0394670cu, self, channelKey);
+        const u32 val1 = callU32(0x0394670cu, self, channelKey,
+                                 static_cast<u32>(static_cast<s8>(readU8(map + 0x01u))));
         callVoid(0x03719700u, readPtr(ptrSlot), dst, val1);
     }
 }
@@ -865,11 +867,11 @@ void triggerRagdollBlend_0335a710(u8* self, u32 resetFlag, s32 presetIdx, f32 du
     tailCallVoid(0x034c3c64u, actor, partIdx, endVal);
 }
 
-void drawMeshBatch_033f8b4c(u8* self) {
+void drawMeshBatch_033f8b4c(u8* self, f32 f1) {
     u8* shader = readPtr(self + 0x08u);
     u8* drawCtx = readPtr(self + 0x04u);
     botw::GuestLocal<std::array<u8, 20>> uniformBuf{};
-    callVoid(0x033f099cu, uniformBuf.ptr()->data());
+    callVoid(0x033f099cu, uniformBuf.ptr()->data(), f1);
 
     u8* regSlot = readPtr(shader + 0x34u);
     if (readU32(shader + 0x30u) > 0xbu) {
@@ -985,7 +987,7 @@ u8* findActorWithTag_0378df20(u8* linkRef, u8* queryCtx) {
 
 void dispatchHudPrompts_0387c5c0(u8* unused, u8* player) {
     (void)unused;
-    callVoid(0x0378753cu, readGuestPtr(0x1047c210u));
+    callVoid(0x0378753cu, readGuestPtr(0x1047c210u), player);
     u8* promptData = readPtr(player + 0xf24u);
     writeU8(readGuestPtr(0x1047c210u) + 0x1ff0cu, 0u);
     if (promptData != nullptr) {

@@ -429,8 +429,8 @@ u32 configurePhysicsFlags03830b7c(u8* owner, u32 mode, u8* target) {
     }
 
     if (((readU16(owner + 0x0eu) >> 8) & 1u) != 0u && ((readU16(owner + 0x14u) >> 8) & 1u) != 0u) {
-        callVoid(0x03c6fcf0u, owner + 0x98u);
-        callVoid(0x038288fcu, target, 8u, 0u);
+        const f32 result = callF32(0x03c6fcf0u, owner + 0x98u);
+        callVoid(0x038288fcu, target, 8u, 0u, result);
     }
 
     return 1u;

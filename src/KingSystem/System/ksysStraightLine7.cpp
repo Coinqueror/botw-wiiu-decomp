@@ -260,7 +260,7 @@ void dispatchEffectSpawn036cb380(u8* owner, u8* handlePair, u8* source, u32 spaw
 
 void releaseBuffersAndDestroy033501f4(u8* owner) {
     auto releaseBuf = [&](u32 ptrOff) {
-        u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(owner + ptrOff));
         callVoid(readGuestU32(readU32(mgr + 0x0cu) + 0x3cu), mgr, readPtr(owner + ptrOff));
     };
 
@@ -543,13 +543,13 @@ void resolveMessageText0360d2b4(u8* unusedCtx, u8* outText, u8* keyCstr) {
     callVoid(0x03a38ad0u, entry, outText, readPtr(pathBuf.ptr()->data() + 0x00u));
 }
 
-void dispatchQuadBatchB036f1a98(u8* owner, u8* bufA, u8* bufB) {
+void dispatchQuadBatchB036f1a98(u8* owner, u32 bufA, u32 bufB) {
     const u32 width = readU32(owner + 0x24u);
     const u32 halfW = width >> 1;
     const u32 height = readU32(owner + 0x28u);
     const u32 halfH = height >> 1;
-    u8* baseB = bufB + (readU32(owner + 0x14u) << 1);
-    u8* baseA = bufA + (readU32(owner + 0x0cu) << 3);
+    const u32 baseB = bufB + (readU32(owner + 0x14u) << 1);
+    const u32 baseA = bufA + (readU32(owner + 0x0cu) << 3);
     writeU32(owner + 0x1cu, readU32(owner + 0x1cu) | 0x80000000u);
 
     callVoid(0x039272e0u, owner, baseA + (readU32(owner + 0x2cu) << 3), 0u, halfW, 0u, halfH);
@@ -610,8 +610,8 @@ void initRenderTarget03940a78(u8* owner, u8* heap) {
     callVoid(0x039407b8u, owner);
 }
 
-u32 initParamList0392cc8c(u8* owner) {
-    if (callU32(0x0392c450u, owner) == 0u) {
+u32 initParamList0392cc8c(u8* owner, u32 a1) {
+    if (callU32(0x0392c450u, owner, a1) == 0u) {
         return 0u;
     }
 
@@ -723,7 +723,7 @@ void formatLockedStatus036222e8(u8* owner) {
     callVoid(0x030bb69cu, mutex);
 }
 
-void emitDebugMarker038db4e4(u8* owner, u8* arg) {
+u32 emitDebugMarker038db4e4(u8* owner, u8* arg) {
     botw::GuestLocal<std::array<u8, 52>> desc{};
     u8* d = desc.ptr()->data();
 
@@ -759,7 +759,7 @@ void emitDebugMarker038db4e4(u8* owner, u8* arg) {
     writeU32(d + 0x30u, 0u);
     writeU8(d + 0x2cu, ((bitField & 0x00800000u) != 0u) ? 1u : 0u);
 
-    callVoid(0x038dae70u, d, arg);
+    return callU32(0x038dae70u, d, arg);
 }
 
 void createGameSystem03405b04(u8* owner) {

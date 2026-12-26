@@ -538,7 +538,7 @@ u8* constructSoundChannelPool_03b917b4(u8* self, u8* initInfo, u32 param3, u32 p
     if (readBe<u8>(initInfo, 0x20u) == 0u) {
         writeBe<u8>(self, 0x50u, readBe<u8>(self, 0x50u) & 0xbfu);
         writeBe<u32>(self, 0x68u, readBe<u32>(initInfo, 0x24u));
-        const u32 channelRes = callU32(0x03b9143cu, self);
+        const u32 channelRes = callU32(0x03b9143cu, self, readBe<u32>(initInfo, 0x24u));
         writeBe<u32>(self, 0x6cu, channelRes);
     } else {
         writeBe<u8>(self, 0x50u, readBe<u8>(self, 0x50u) | 0x40u);

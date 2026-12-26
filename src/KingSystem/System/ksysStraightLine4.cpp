@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <utility>
 
+#include "hkClass.h"
+
 namespace {
 
 struct GuestSafeString {
@@ -439,7 +441,7 @@ void initPhysicsSystemHeaps037fd650(u8* owner, u8* heap, u8* subHeapArg) {
     }
     writePtr(owner + 0xb0u, physObj);
 
-    callVoid(0x03f923a0u);
+    callVoid(0x03f923a0u, physObj);
     u8* curPhysObj = readPtr(owner + 0xb0u);
     const u32 physVtbl = readU32(curPhysObj);
 
@@ -541,8 +543,8 @@ void initReflectedTypeInfos034d38b4() {
     }};
 
     for (const auto& spec : kSpecs) {
-        callVoid(0x03f78708u, guestPtr(spec.typeInfoAddr), guestPtr(spec.nameAddr), 0u, spec.size,
-                 0u, 0u, 0u, 0u, guestPtr(spec.membersAddr), spec.memberCount, 0u, 0u, 0u, 0u);
+        hk::registerHkClass(spec.typeInfoAddr, spec.nameAddr, 0u, spec.size, 0u, 0u, 0u, 0u,
+                            spec.membersAddr, spec.memberCount, 0u, 0u, 0u, 0u);
         const u32 descAddr = spec.typeInfoAddr + 0x30u;
         writeGuestU32(descAddr + 0x00u, spec.nameAddr);
         writeGuestU32(descAddr + 0x04u, spec.parentNameAddr);
@@ -553,7 +555,7 @@ void initReflectedTypeInfos034d38b4() {
     }
 }
 
-void submitResourceRequest034f6504(u8* owner, u8* resArg) {
+u8* submitResourceRequest034f6504(u8* owner, u8* resArg) {
     botw::GuestLocal<std::array<u8, 104>> req{};
     u8* r = req->data();
 
@@ -613,7 +615,7 @@ void submitResourceRequest034f6504(u8* owner, u8* resArg) {
     (*submitCtx)[0] = 0u;
     (*submitCtx)[1] = toGuestAddr(req.ptr());
     (*submitCtx)[2] = toGuestAddr(resArg + 0xd4u);
-    callVoid(0x037d93b8u, readPtr(owner + 0x24u), submitCtx.ptr());
+    return callPtr(0x037d93b8u, readPtr(owner + 0x24u), submitCtx.ptr());
 }
 
 void initThreadMetricState03608264() {

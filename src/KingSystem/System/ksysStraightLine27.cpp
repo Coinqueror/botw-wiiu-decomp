@@ -316,7 +316,7 @@ void accumulateScaledValue_03865678(u8* ctx, u8* outFloat, u8* map, u8* target) 
         target != nullptr) {
         u8* subKey = callPtr(0x03718e6cu, ctx, target);
         u8* entry = callPtr(0x0385de60u, map, subKey);
-        const f32 accum = readF32(entry + 4u) * readF32(target + 0xb4u) + readF32(outFloat);
+        const f32 accum = std::fma(readF32(entry + 4u), readF32(target + 0xb4u), readF32(outFloat));
         writeF32(outFloat, accum);
     }
 }
@@ -449,16 +449,17 @@ void updateLinkedActorState_03859ca4(u8* self, u8* targetKey) {
     writeU32(curActor + 0x364u, readU32(curActor + 0x364u) | 0x400000u);
 }
 
-void dispatchResolvedActor_031d1698(u8* self, u8* actorLink, u8* extraArg) {
+u32 dispatchResolvedActor_031d1698(u8* self, u8* actorLink, u8* extraArg) {
     u8* actor = callPtr(0x0378de50u, actorLink, 0u, 0u);
     if (readGuestU32(0x10485cd8u) == 0u) {
         writeGuestU32(0x10485cd8u, 1u);
         writeGuestU32(0x10485cdcu, 0x1029194cu);
     }
-    if (actor == nullptr || callS32(readGuestU32(readU32(actor + 0xe8u) + 0x0cu), actor) == 0) {
-        callVoid(0x031d15d8u, self, nullptr, extraArg);
+    if (actor == nullptr ||
+        callS32(readGuestU32(readU32(actor + 0xe8u) + 0x0cu), actor, guestPtr(0x10485cdcu)) == 0) {
+        return callU32(0x031d15d8u, self, nullptr, extraArg);
     } else {
-        callVoid(0x031d15d8u, self, actor, extraArg);
+        return callU32(0x031d15d8u, self, actor, extraArg);
     }
 }
 
@@ -621,7 +622,8 @@ u8* resolveCoreActorSlot_031f63a0(u8* linkArray) {
         writeGuestU32(0x10485cd8u, 1u);
         writeGuestU32(0x10485cdcu, 0x10295764u);
     }
-    if (actor == nullptr || callS32(readGuestU32(readU32(actor + 0xe8u) + 0x0cu), actor) == 0) {
+    if (actor == nullptr ||
+        callS32(readGuestU32(readU32(actor + 0xe8u) + 0x0cu), actor, guestPtr(0x10485cdcu)) == 0) {
         actor = nullptr;
     }
     return actor;

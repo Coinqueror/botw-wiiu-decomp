@@ -613,7 +613,7 @@ void updateLinkedTargetNotice_02947f80(u8* self) {
     u8* enemy = castActorRtti(readPtr(self + 0x00u), kEnemyRtti);
     auto clearSlotByIdx = [&](u8* enemyActor) {
         const u32 slotIdx = readU32(readPtr(self + 0x40u));
-        u8* slot = readPtr(enemyActor + 0x83cu);
+        u32 slot = readU32(enemyActor + 0x83cu);
         if (slotIdx < readU32(enemyActor + 0x838u)) {
             slot += slotIdx * 0x0cu;
         }
@@ -754,13 +754,13 @@ s32 calcPlayerDistanceBand_02a05770(const u8* handleSlot) {
 
     const f32 dx = ax - px;
     const f32 dz = az - pz;
-    const f32 distSq = dx * dx + dz * dz;
+    const f32 distSq = std::fma(dx, dx, dz * dz);
     f32 invDist = readGuestF32(0x10186904u);
     if (invDist < distSq) {
         const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(distSq)));
         const f32 three = readGuestF32(0x1018690cu);
         const f32 half = readGuestF32(0x10186908u);
-        invDist = -(est * est * distSq - three) * (est * half);
+        invDist = -std::fma(est * est, distSq, -three) * (est * half);
     }
     const f32 dist = invDist * distSq;
     const f32 dy = std::fabs(ay - py);
@@ -830,8 +830,8 @@ u32 checkLinkedTargetMountOrHeight_0298d6ac(u8* self) {
                     ptrEntry += 0x49u * 4u;
                 }
                 const f32 height =
-                    (readF32(aabb + 0x10u) - readF32(aabb + 0x04u)) * readGuestF32(0x10175040u) +
-                    readF32(readPtr(ptrEntry) + 0x10cu);
+                    std::fma(readF32(aabb + 0x10u) - readF32(aabb + 0x04u),
+                             readGuestF32(0x10175040u), readF32(readPtr(ptrEntry) + 0x10cu));
                 if (callU32(0x02b83204u, height, posVec.ptr()->data()) != 0u) {
                     callVoid(0x031f9d70u, linkBuf.ptr()->data(), 2u);
                     return 1u;

@@ -629,19 +629,20 @@ u32 submitRenderPipelineInit_03a13cc0(u8* pipeline, u8* resList) {
 }
 
 void dispatchRenderBatchJob_03a5f70c(u8* mgr, u8* ctx, u32 batchIdx, s32 lockFlag) {
-    u8* batch = readPtr(mgr + 0x194u);
+    u32 batchAddr = readU32(mgr + 0x194u);
     if (batchIdx < readU32(mgr + 0x190u)) {
-        batch += batchIdx * 0x7b4u;
+        batchAddr += batchIdx * 0x7b4u;
     }
+    u8* const batch = guestPtr(batchAddr);
     if (lockFlag != 0) {
-        callVoid(0x03a82dc8u, batch + 0x2cu);
+        callVoid(0x03a82dc8u, batch + 0x2cu, lockFlag);
     }
     if ((readU32(mgr + 0x198u) & 1u) != 0u) {
         botw::GuestLocal<std::array<u8, 24>> safeCopyBuf;
         writeU32(batch + 0x4a8u, readU32(batch + 0x4a4u));
         callVoid(0x02f4c3c0u, batch + 0x4ecu, readU32(batch + 0x4a4u), readU8(batch + 0x592u),
                  readU16(batch + 0x590u));
-        writeU32(batch + 0x4c8u, toGuestAddr(batch) + 0x4ecu);
+        writeU32(batch + 0x4c8u, batchAddr + 0x4ecu);
         callVoid(0x030c078cu, batch + 0x4acu, ctx);
         u8* const copyPtr = callPtr(0x030c4190u, safeCopyBuf.ptr()->data(), batch + 0x4acu);
         callVoid(0x030c44ccu, copyPtr, ctx, batch + 0x4acu);

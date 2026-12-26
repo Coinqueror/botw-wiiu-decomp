@@ -421,7 +421,7 @@ template <typename R, typename... Args>
 
 namespace ksys {
 
-void computeBandValue031a2a5c() {
+f32 computeBandValue031a2a5c(f32 f1) {
     static constexpr std::array<u32, 16> kThresholdAddrs = {
         0x1028d1a0u, 0x1028d1a4u, 0x1028d1a8u, 0x1028d1acu, 0x1028d1b0u, 0x1028d1b4u,
         0x1028d1b8u, 0x1028d19cu, 0x1028d16cu, 0x1028d1bcu, 0x1028d1c0u, 0x1028d1c4u,
@@ -429,32 +429,30 @@ void computeBandValue031a2a5c() {
     };
 
     const f32 baseArg = readGuestF32(0x1028d1dcu);
-    f32 val = callF32(0x042108d8u);
+    f32 val = callF32(0x042108d8u, f1);
     for (size_t i = 0; i < kThresholdAddrs.size(); ++i) {
         const f32 thresh = readGuestF32(kThresholdAddrs[i]);
         if (thresh < val) {
             if (i == 8u) {
-                callVoid(0x0421067cu, baseArg, val);
-                return;
+                return callF32(0x0421067cu, baseArg, val);
             }
-            callVoid(0x0421067cu, baseArg, val - thresh);
-            return;
+            return callF32(0x0421067cu, baseArg, val - thresh);
         }
     }
     const f32 lastThresh = readGuestF32(0x1028d1d8u);
     if (lastThresh < val) {
         val -= lastThresh;
     }
-    callVoid(0x0421067cu, baseArg, val);
+    return callF32(0x0421067cu, baseArg, val);
 }
 
-u8* lookupBandEntry031a2d2c() {
+u8* lookupBandEntry031a2d2c(f32 f1) {
     static constexpr std::array<u32, 17> kThresholdAddrs = {
         0x1028d1a0u, 0x1028d1a4u, 0x1028d1a8u, 0x1028d1acu, 0x1028d1b0u, 0x1028d1b4u,
         0x1028d1b8u, 0x1028d19cu, 0x1028d16cu, 0x1028d1bcu, 0x1028d1c0u, 0x1028d1c4u,
         0x1028d1c8u, 0x1028d1ccu, 0x1028d1d0u, 0x1028d1d4u, 0x1028d1d8u,
     };
-    const f32 val = callF32(0x042108d8u);
+    const f32 val = callF32(0x042108d8u, f1);
     for (size_t i = 0; i < kThresholdAddrs.size(); ++i) {
         if (readGuestF32(kThresholdAddrs[i]) < val) {
             return guestPtr(0x1028d1e0u + static_cast<u32>(i) * 2u);
@@ -627,7 +625,7 @@ u8* constructTriggerActionA0352ca90(u8* self, const u8* params) {
     initZeroTriple(self + 0x138u);
     writeU32(self + 0x144u, 0u);
     botw::GuestLocal<std::array<u8, 4>> zeroArg{};
-    callVoid(0x03bb5df0u, self + 0x148u, zeroArg.ptr()->data(), readGuestF32(0x102d8afcu));
+    callVoid(0x03bb5df0u, self + 0x148u, zeroArg.ptr()->data(), readGuestF32(0x102d8afcu), 1.0f);
     u8* const sub = self + 0x16cu;
     writeU32(sub + 0x00u, 0u);
     writeU32(sub + 0x08u, 0u);
@@ -1267,7 +1265,7 @@ u32 checkActorHandleMatch03397e18(u8* unused, const u8* handleSpec) {
 }
 
 void forwardToLinkedActor033ba3e0(u8* self, u8* val_1) {
-    callVoid(0x0379c048u, self);
+    callVoid(0x0379c048u, self, val_1);
     u8* const handleSpec = self + 0x628u;
     if (callS32(0x0378da88u, handleSpec) == 0) {
         return;

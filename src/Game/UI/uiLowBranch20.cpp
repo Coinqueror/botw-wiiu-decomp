@@ -529,14 +529,14 @@ void clearActorAlertState_02b8d588(u8* self, u8* outState, u32 /*unused3*/, u32 
     }
 }
 
-void releaseCurrentTargetActor_02b143d0() {
+void releaseCurrentTargetActor_02b143d0(u8* a0) {
     botw::GuestLocal<std::array<u8, 0x10>> handleBuf;
     u8* const handle = handleBuf.ptr()->data();
     writeU32(handle + 0x04u, 0u);
     writeU8(handle + 0x08u, 0u);
     writeU8(handle + 0x00u, 0u);
 
-    u8* const link3 = callPtr(0x02b13538u);
+    u8* const link3 = callPtr(0x02b13538u, a0);
     resolveExistingActorHandleFromLink3(handle, link3, 0x101ab57cu);
     callVoid(0x02003f48u, handle);
     callVoid(0x031f9d70u, handle, 2u);
@@ -793,7 +793,7 @@ void syncTargetActorInfo_02e3163c(u8* self) {
         return;
     }
 
-    u8* const actor = callPtr(0x02d497c4u);
+    u8* const actor = callPtr(0x02d497c4u, readGuestU32(0x10463f38u));
     if (actor == nullptr) {
         return;
     }

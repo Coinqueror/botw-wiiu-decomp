@@ -793,8 +793,8 @@ u8* initActorSlotBinding_02b7dfe0(u8* mem, u8* actor) {
     return self;
 }
 
-u32 getBoundHorseFlag_02bb76c0() {
-    u8* const horseLink = callPtr(0x02bb7634u);
+u32 getBoundHorseFlag_02bb76c0(u8* a0) {
+    u8* const horseLink = callPtr(0x02bb7634u, a0);
     if (callS32(0x0378da88u, horseLink) == 0) {
         return 0u;
     }

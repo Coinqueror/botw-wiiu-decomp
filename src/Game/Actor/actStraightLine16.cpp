@@ -370,8 +370,8 @@ void triggerTimedActionWithRandomFloat_02902310(u8* self) {
 
     const u32 rnd = callU32(0x030c499cu, readGuestU32(0x1046c948u));
     const f32 unit = std::bit_cast<f32>((rnd >> 9) | 0x3f800000u);
-    const f32 val =
-        (unit - readGuestF32(0x1015fca8u)) * readGuestF32(0x1015fcacu) + readGuestF32(0x1015fcb0u);
+    const f32 val = std::fma(unit - readGuestF32(0x1015fca8u), readGuestF32(0x1015fcacu),
+                             readGuestF32(0x1015fcb0u));
     callVoid(0x037b55a4u, static_cast<f64>(val), buf + 0x14u);
 
     const u32 vfn = readU32(readPtr(self + 0x0cu) + 0x164u);
@@ -458,7 +458,7 @@ void invokeVec3Delegate_0207b630(u8* outVec, u8* delegatePtr) {
     copyVec3(outVec, result);
 }
 
-void raycastVerticalFromActor_0297e69c(u8* self) {
+u32 raycastVerticalFromActor_0297e69c(u8* self) {
     botw::GuestLocal<std::array<u8, 0x18>> rayBuf;
     u8* buf = rayBuf.ptr()->data();
 
@@ -476,7 +476,7 @@ void raycastVerticalFromActor_0297e69c(u8* self) {
     writeF32(buf + 0x0cu, x);
     writeF32(buf + 0x10u, bottomY);
     writeF32(buf + 0x14u, z);
-    callVoid(0x02b678a8u, buf + 0x00u, buf + 0x0cu, 0u, 0u, 0u);
+    return callU32(0x02b678a8u, buf + 0x00u, buf + 0x0cu, 0u, 0u, 0u, 0.0f);
 }
 
 void destroySubActorHolder_02a07650(u8* self, u32 flags) {

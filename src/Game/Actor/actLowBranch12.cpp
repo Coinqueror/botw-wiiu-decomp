@@ -521,7 +521,7 @@ s32 calcLodLevel_02aeccac(u8* self, s32 stepParam) {
     if (readU8(info + 0x394u) == 0u) {
         u8* const sub = readPtr(actor + 0x488u);
         const f32 threshold = (sub == nullptr) ? readGuestF32(0x101a8914u) : readF32(sub + 0x14u);
-        const s32 alt = callS32(0x02aec8b0u, self, threshold);
+        const s32 alt = callS32(0x02aec8b0u, self, threshold, info);
         if (result < alt) {
             result = alt;
         }
@@ -640,7 +640,7 @@ void updateTrackedEffectIntensity_020eafcc(u8* self) {
     }
 
     u8* const sub = readPtr(item + 0xd4u);
-    if (checkObjRtti(sub, {0x104876dcu, 0x104876d8u, 0x1001d41cu})) {
+    if (sub != nullptr && checkObjRtti(sub, {0x104876dcu, 0x104876d8u, 0x1001d41cu})) {
         callVoid(0x03bd79d4u, sub, readGuestF32(0x1001d4c4u));
     }
 }
@@ -703,7 +703,7 @@ u32 handleActorMessageDispatch_02001648(u8* self, u8* msg) {
             const u8* const sub = readPtr(mgr + 0x4fcu);
             if (readU32(mgr + 0xfcu) != 0u ||
                 (sub != nullptr && ((readU32(sub) >> 0x11u) & 1u) != 0u)) {
-                callVoid(0x0379770cu, self);
+                callVoid(0x0379770cu, self, mgr);
                 return 1u;
             }
         }

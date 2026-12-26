@@ -879,8 +879,8 @@ void updateActorStateAndNotify_02ae8658(u8* self) {
     callVoid(readU32(readPtr(self + 0x164u) + 0x1cu), self + 0x144u);
 }
 
-void triggerCollisionAttack_022290f4(u8* self, u8* hitObj, u8* hitTag) {
-    callVoid(0x02228c2cu, self, hitObj, hitTag);
+void triggerCollisionAttack_022290f4(u8* self, u8* hitObj, u8* hitTag, u32 a3, f32 f1) {
+    callVoid(0x02228c2cu, self, hitObj, hitTag, a3, f1);
 
     u8* tag = callPtr(readU32(readPtr(self + 0x0cu) + 0x124u), self);
     u8* hitInfo = callPtr(0x0294d734u, readPtr(self), tag);

@@ -11,7 +11,7 @@
 
 namespace {
 
-[[maybe_unused]] constexpr u32 kArenaSysHolderFnAddr = 0x0434d168u;
+[[maybe_unused]] constexpr u32 kArenaSysHolderFnAddr = 0x04005288u;
 [[maybe_unused]] constexpr u32 kArenaSysHolderArgAddr = 0x1045cc14u;
 [[maybe_unused]] constexpr u32 kOperatorNewAddr = 0x0308e578u;
 
@@ -407,13 +407,13 @@ void destroyModelResource_03b3a77c(u8* self, u32 deleteFlags) {
     }
 
     if (readU32(self + 0x04u) != 0u) {
-        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readU32(self + 0x04u));
         callVoid(readU32(readPtr(alloc + 0x0cu) + 0x3cu), alloc, readPtr(self + 0x04u));
         writeU32(self + 0x00u, 0u);
         writeU32(self + 0x04u, 0u);
     }
     if (readU32(self + 0x1cu) != 0u) {
-        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readU32(self + 0x1cu));
         callVoid(readU32(readPtr(alloc + 0x0cu) + 0x3cu), alloc, readPtr(self + 0x1cu));
         writeU32(self + 0x18u, 0u);
         writeU32(self + 0x1cu, 0u);

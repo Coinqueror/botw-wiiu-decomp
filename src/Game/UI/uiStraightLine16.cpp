@@ -447,7 +447,7 @@ u32 getActorAimPos_030e84bc(const u8* actorRef, u8* outVec) {
 void updateUiStateTransition_02b4412c(u8* ctrl) {
     botw::GuestLocal<std::array<u8, 12>> stateBuf;
     u8* base = stateBuf.ptr()->data();
-    const u32 curState = callU32(0x02b43b14u);
+    const u32 curState = callU32(0x02b43b14u, ctrl);
     if (readU32(ctrl + 0x2cu) == curState) {
         callVoid(0x02b43f28u, ctrl);
     }
@@ -460,8 +460,9 @@ void updateUiStateTransition_02b4412c(u8* ctrl) {
         u8* target = readPtr(ctrl + 0x30u);
         u8* nameSafe = callPtr(0x02c19614u);
         vcallAt<void>(nameSafe, 0x04u, 0x1cu);
-        if (callS32(0x037a7ef0u, target, readPtr(nameSafe + 0x00u)) != 0) {
-            callVoid(0x034a9ae0u);
+        const u32 found = callU32(0x037a7ef0u, target, readPtr(nameSafe + 0x00u));
+        if (found != 0u) {
+            callVoid(0x034a9ae0u, found);
         }
     }
     writeU32(base + 0x08u, nextState);
@@ -520,8 +521,8 @@ void startGaugeAnimA_02fb89b4(u8* ctrl) {
     u8* gauge = readPtr(ctrl + 0x1b6cu);
     if (gauge != nullptr) {
         u8* mgr = readGuestPtr(0x1046989cu);
-        callVoid(0x02e89974u, readPtr(mgr + 0x18u));
-        callVoid(0x02e6faacu, gauge);
+        const f32 result = botw::abi::call<f32>(0x02e89974u, readPtr(mgr + 0x18u));
+        callVoid(0x02e6faacu, gauge, result);
         u8* gauge2 = readPtr(ctrl + 0x1b6cu);
         callVoid(0x02e6faecu, gauge2, readF32(gauge2 + 0x5a0u));
         u8* mgr2 = readGuestPtr(0x1046989cu);
@@ -582,8 +583,8 @@ void startGaugeAnimB_02fb9d4c(u8* ctrl) {
     u8* gauge = readPtr(ctrl + 0x1b70u);
     if (gauge != nullptr) {
         u8* mgr = readGuestPtr(0x1046989cu);
-        callVoid(0x02e89974u, readPtr(mgr + 0x18u));
-        callVoid(0x02e6faacu, gauge);
+        const f32 result = botw::abi::call<f32>(0x02e89974u, readPtr(mgr + 0x18u));
+        callVoid(0x02e6faacu, gauge, result);
         u8* gauge2 = readPtr(ctrl + 0x1b70u);
         callVoid(0x02e6faecu, gauge2, readF32(gauge2 + 0x5a0u));
         u8* mgr2 = readGuestPtr(0x1046989cu);
@@ -659,7 +660,7 @@ void destroyLayoutCtrl_02fc7814(u8* ctrl, u32 flags) {
         writeU32(ctrl + 0x00cu, 0x10243f0cu);
         if (readU32(ctrl + 0x1cccu) != 0u) {
             (void)readU32(ctrl + 0x1cc8u);
-            u8* mgr = callPtr(0x030a9eb8u, readGuestU32(0x1046c8b0u));
+            u8* mgr = callPtr(0x030a9eb8u, readGuestU32(0x1046c8b0u), readPtr(ctrl + 0x1cccu));
             vcallAt<void>(mgr, 0x0cu, 0x3cu, readPtr(ctrl + 0x1cccu));
             writeU32(ctrl + 0x1cc8u, 0u);
             writeU32(ctrl + 0x1cccu, 0u);
@@ -704,7 +705,7 @@ u32 checkActorTagInGroup_030ee08c(const u8* actorPtrSlot) {
         u8* strB = base + 0x0cu;
         writeU8(strA + 0x00u, 0u);
         writeU32(strA + 0x04u, 0u);
-        callVoid(0x031f9dc0u, strA);
+        callVoid(0x031f9dc0u, strA, readU32(actorPtrSlot));
         writeU8(strA + 0x08u, 0u);
         writeU8(strB + 0x00u, 0u);
         writeU8(strB + 0x08u, 0u);

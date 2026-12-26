@@ -1106,11 +1106,11 @@ void updateContactPointState03831c50(u8* self, u32 slot) {
 
     callVoid(0x0383166cu, self, slot, contactInfo);
     if ((readU16(self + 0x0eu) & 0x40u) != 0u && readGuestU8(0x1047c524u) == 0u) {
-        callVoid(0x03c6fcf0u, readPtr(self + 0x04u) + 0x25cu);
+        const f32 result = botw::abi::call<f32>(0x03c6fcf0u, readPtr(self + 0x04u) + 0x25cu);
         if (slot == 0u) {
-            callVoid(0x03572b88u, readGuestPtr(0x10470628u));
+            callVoid(0x03572b88u, readGuestPtr(0x10470628u), result);
         } else if (slot == 1u) {
-            callVoid(0x03572bfcu, readGuestPtr(0x10470628u));
+            callVoid(0x03572bfcu, readGuestPtr(0x10470628u), result);
         }
     }
     callVoid(0x0333bcecu, matMask, 2u);
@@ -1585,7 +1585,7 @@ void syncLinkedActorParam0379eeb8(const u8* self, s32 detachSelf, s32 attachToTa
                     callVoid(0x0398f35cu, paramB, paramA);
                 }
             } else {
-                callVoid(0x0398f35cu, paramA);
+                callVoid(0x0398f35cu, paramA, paramB);
             }
         }
     }

@@ -725,7 +725,7 @@ void emitLinkedActorEvent_024ccb30(u8* self) {
     }
 
     if (validTarget && static_cast<s32>(readU32(readPtr(self + 0xa0u))) >= 0) {
-        u8* nameStr = callPtr(0x033943e4u, targetActor);
+        u8* nameStr = callPtr(0x033943e4u, targetActor, readU32(readPtr(self + 0xa0u)));
         writeSafeString(subStr, 0x100c9220u);
         callVoid(readU32(readPtr(nameStr + 0x04u) + 0x1cu), nameStr);
         callVoid(0x030ec604u, paramBuf, readPtr(nameStr), subStr, 0u, 0xffffffffu);

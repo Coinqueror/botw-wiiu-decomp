@@ -2,6 +2,7 @@
 #include "Game/Actor/Action/actionEventCreateParaShawlSetToPlayer.h"
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionUiEventHelpers.h"
 
 namespace uking::action {
 
@@ -108,6 +109,60 @@ void EventCreateParaShawlSetToPlayer::enter_(ksys::act::ai::InlineParamPack* par
                           detail::fieldPtr(this, 0x14), 0u, 0u, 2u);
 }
 
+void EventCreateParaShawlSetToPlayer::calc_() {
+    if (!ui_detail::isActionActive(this))
+        return;
+
+    void* handle = detail::fieldPtr(this, 0x14);
+    if (detail::readPtr(this, 0x14) == nullptr && detail::readField<u8>(this, 0x18) == 0u) {
+        detail::setFailed(this);
+        return;
+    }
+
+    if (botw::abi::call<u32>(0x0378c788u, handle) == 0u) {
+        if (botw::abi::call<u32>(0x0378c7b0u, handle) != 0u) {
+            botw::abi::call<void>(0x0378c840u, handle);
+            detail::setFailed(this);
+        }
+        return;
+    }
+
+    void* actor = botw::abi::call<void*>(0x0378c87cu, handle);
+    actor = ui_detail::ensureActorRttiAndCheck(actor, ui_detail::kActorRttiGuardAddr,
+                                               ui_detail::kActorRttiSlotAddr, 0x1003d274u);
+    if (!actor) {
+        botw::abi::call<void>(0x0378c734u, handle);
+        detail::setFailed(this);
+        return;
+    }
+
+    struct ActorHandleStorage {
+        u8 mFlag{};
+        u8 mPad[3]{};
+        gptr<void> mProc{};
+        u8 mExtra{};
+        u8 mPad2[3]{};
+    };
+    botw::GuestLocal<ActorHandleStorage> player;
+    botw::abi::call<void>(0x02d41c94u, player.ptr());
+    bool finished = false;
+    if (detail::ptrOf(player->mProc) != nullptr) {
+        void* shawl = botw::abi::call<void*>(0x0378c980u, handle);
+        shawl = ui_detail::ensureActorRttiAndCheck(shawl, ui_detail::kActorRttiGuardAddr,
+                                                   ui_detail::kActorRttiSlotAddr, 0x1003d274u);
+        if (shawl) {
+            botw::abi::call<void>(0x0378a24cu, shawl, 0u);
+            detail::setFinished(this);
+            finished = true;
+        }
+    }
+    botw::abi::call<void>(0x031f9d70u, player.ptr(), 2u);
+    if (!finished) {
+        botw::abi::call<void>(0x0378c734u, handle);
+        detail::setFailed(this);
+    }
+}
+
 void EventCreateParaShawlSetToPlayer::leave_() {}
 
 void EventCreateParaShawlSetToPlayer::loadParams_() {
@@ -117,6 +172,7 @@ void EventCreateParaShawlSetToPlayer::loadParams_() {
 BOTW_EXPORT(0x021a1238, &EventCreateParaShawlSetToPlayer::checkDerivedRuntimeTypeInfo);
 BOTW_EXPORT(0x021a0498, &EventCreateParaShawlSetToPlayer::init_);
 BOTW_EXPORT(0x021a04a0, &EventCreateParaShawlSetToPlayer::enter_);
+BOTW_EXPORT(0x021a0864, &EventCreateParaShawlSetToPlayer::calc_);
 BOTW_EXPORT(0x021a0a60, &EventCreateParaShawlSetToPlayer::leave_);
 BOTW_EXPORT(0x021a0a64, &EventCreateParaShawlSetToPlayer::loadParams_);
 

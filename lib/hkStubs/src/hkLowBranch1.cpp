@@ -515,7 +515,7 @@ void stepMediaDecoderState(u8* decoder) {
 }
 
 bool validateSkeletonBlendCounts(u8* target, u8* source) {
-    const u32 checkRes = callU32(0x03cefbdcu);
+    const u32 checkRes = callU32(0x03cefbdcu, target, source);
     bool ok = ((checkRes >> 24u) & 0xffu) != 0u;
     if (!ok) {
         return false;
@@ -716,10 +716,12 @@ u8* flipTriangleEdge(u8* unused, u8* edgeRef) {
 }
 
 u8* createElementAccessor(u8* container, s32 index) {
-    u8* elemPtr = readPtr(container + 0x10u) + index * readS32(container + 0x18u);
+    const u32 elemOffset = static_cast<u32>(index) * readU32(container + 0x18u);
+    const u32 elemAddr = readU32(container + 0x10u) + elemOffset;
     u8* owner = readPtr(container + 0x0cu);
-    const u64 pair64 = callU64(0x03fa0e14u, readU32(container + 0x1cu), readU32(container + 0x24u),
-                               readU32(owner + 0x0cu), readU32(owner + 0x08u), elemPtr);
+    const u64 pair64 =
+        callU64(0x03fa0e14u, readU32(container + 0x1cu), readU32(container + 0x24u),
+                readU32(owner + 0x0cu), readU32(owner + 0x08u), elemAddr, index, elemOffset);
     const u32 keyVal = static_cast<u32>(pair64 >> 32u);
     u8* memberPtr = guestPtr(static_cast<u32>(pair64));
     return resolveAndAllocMemberAccessor(owner, keyVal, memberPtr);

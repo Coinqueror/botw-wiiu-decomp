@@ -200,7 +200,7 @@ u8* initShaderPairObj03a75a54(u8* self, const u8* srcHeader, const u8* srcBody) 
 }
 
 void execDisplayListOrCmd03a7ad10(u8* self, u8* dispList, u32 execFlag) {
-    callVoid(0x03a7acecu);
+    callVoid(0x03a7acecu, self);
     const u32 targetId = readU32(readPtr(self) + 0x24u);
     if (static_cast<u32>(readU8(dispList + 0x0du)) != targetId || readU8(dispList + 0x0eu) != 0u) {
         callVoid(0x03a4d630u, dispList, targetId, 0u);
@@ -213,10 +213,10 @@ void execDisplayListOrCmd03a7ad10(u8* self, u8* dispList, u32 execFlag) {
     callVoid(0x03a7a704u, self, dispList);
 }
 
-void dispatchNodeUpdate039d7680(u8* self, u32 param, u8* entry) {
-    if (callU32(0x039d3d60u) != 0u && (readU16(self + 0x390u) & 8u) == 0u &&
+void dispatchNodeUpdate039d7680(u8* self, u32 param, u8* entry, u32 a3) {
+    if (callU32(0x039d3d60u, self) != 0u && (readU16(self + 0x390u) & 8u) == 0u &&
         (readU32(entry + 0x228u) & 0x4000u) != 0u) {
-        callVoid(0x03a7118cu, readPtr(self + 0x38cu), param, static_cast<u32>(readU8(entry)));
+        callVoid(0x03a7118cu, readPtr(self + 0x38cu), param, static_cast<u32>(readU8(entry)), a3);
         callVoid(0x0399c200u, entry, param, 0u);
         return;
     }
@@ -290,7 +290,7 @@ void updateAudioVoice03b4e954(u8* self, u8* voiceParam) {
         flags &= 0xfffffffdu;
     }
     if ((readU32(self + 0x7e8u) & 0x80u) == 0u) {
-        callVoid(0x030c44ccu, self + 0x7d0u, voiceParam);
+        callVoid(0x030c44ccu, self + 0x7d0u, voiceParam, sub);
     } else {
         callVoid(0x030c078cu, sub);
         callVoid(0x03a76b2cu, readPtr(self + 0x08u), voiceParam, 0u, flags, self + 0x804u,
@@ -343,7 +343,7 @@ void releaseSoundHandles03b4d92c(u8* self) {
 }
 
 u32 checkCoreOwnerAndSubmit03bb34f4(u8* self) {
-    const u32 valA = callU32(0x03bb33f4u);
+    const u32 valA = callU32(0x03bb33f4u, self);
     const u32 valB = callU32(0x03bb3418u, self);
     u8* const mgr = callPtr(0x03bb1598u);
     u8* const owner = readPtr(mgr + 0x44u);
@@ -398,7 +398,7 @@ void updateParticleEmitter03bd3bec(u8* self, u8* param) {
     }
     const f32 dist = callF32(0x03badf1cu, param);
     if (!(dist < readGuestF32(0x103cec04u))) {
-        callVoid(0x03ba9fa4u, self + 0x04u);
+        callVoid(0x03ba9fa4u, self + 0x04u, dist);
     }
     botw::GuestLocal<std::array<u8, 4>> localVal;
     writeU32(localVal.ptr()->data(), readU32(param + 0x28u));
@@ -458,7 +458,7 @@ u32 checkActorTagMatch02b70b7c(u8* unusedSelf, u8* actorInfo) {
 }
 
 void resetPlayerStateFlags02d9960c(u8* self) {
-    u8* const player = callPtr(0x0378af4cu);
+    u8* const player = callPtr(0x0378af4cu, self);
     if (player == nullptr) {
         return;
     }
@@ -476,11 +476,17 @@ void resetPlayerStateFlags02d9960c(u8* self) {
 }
 
 u32 queryPadModeStatus02daa074() {
-    if (callU32(0x031a8facu) == 1u && callU32(0x02dac17cu, readGuestPtr(0x1046c928u), 0u) != 0u) {
-        return callU32(0x02dac324u);
+    if (callU32(0x031a8facu) == 1u) {
+        const u32 pad = callU32(0x02dac17cu, readGuestPtr(0x1046c928u), 0u);
+        if (pad != 0u) {
+            return callU32(0x02dac324u, pad);
+        }
     }
-    if (callU32(0x031a8facu) == 2u && callU32(0x02dac250u, readGuestPtr(0x1046c928u), 0u) != 0u) {
-        return callU32(0x02dac3ecu);
+    if (callU32(0x031a8facu) == 2u) {
+        const u32 pad = callU32(0x02dac250u, readGuestPtr(0x1046c928u), 0u);
+        if (pad != 0u) {
+            return callU32(0x02dac3ecu, pad);
+        }
     }
     return 0u;
 }
@@ -509,7 +515,7 @@ void clearTrackState02dbf240(u8* self) {
 }
 
 void dispatchHudMode02ed1200(u8* self, u32 mode, u32 val, u32 val_4) {
-    callVoid(0x02ed0e70u);
+    callVoid(0x02ed0e70u, self, mode);
     if (mode < 4u) {
         callVoid(0x02ed0f24u, self, val);
         callVoid(0x02ed10b4u, self, val_4);

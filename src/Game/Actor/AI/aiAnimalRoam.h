@@ -1,6 +1,7 @@
 // Adapted from zeldaret/botw (see CREDITS.md) for dual-mode Wii U / native layout.
 #pragma once
 
+#include "Game/Actor/AI/aiAnimalCommon.h"
 #include "KingSystem/ActorSystem/actAiActionBase.h"
 
 namespace uking::ai {
@@ -10,6 +11,7 @@ class AnimalRoam : public ksys::act::ai::Ai {
     void loadParams_();
 
     bool init_(sead::Heap* heap);
+    void enter_(ksys::act::ai::InlineParamPack* params);
     void leave_();
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
 
@@ -22,6 +24,8 @@ class AnimalRoam : public ksys::act::ai::Ai {
     gptr<const be<bool>> mIsSendGoalPos_s{};
     gptr<const be<bool>> mCheckValidStartPos_s{};
     gptr<const be<bool>> mCheckLOS_s{};
+    sead::Vector3f mStartPos{};
+    animal::Timer3f mStuckTimer{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(AnimalRoam, mFinishChangeCount_s, 0x5c);
@@ -31,8 +35,10 @@ class AnimalRoam : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(AnimalRoam, mIsSendGoalPos_s, 0x6c);
         BOTW_CHECK_OFFSET(AnimalRoam, mCheckValidStartPos_s, 0x70);
         BOTW_CHECK_OFFSET(AnimalRoam, mCheckLOS_s, 0x74);
+        BOTW_CHECK_OFFSET(AnimalRoam, mStartPos, 0x78);
+        BOTW_CHECK_OFFSET(AnimalRoam, mStuckTimer, 0x84);
     }
 };
-BOTW_CHECK_SIZE(AnimalRoam, 0x78);
+BOTW_CHECK_SIZE(AnimalRoam, 0x90);
 
 } // namespace uking::ai

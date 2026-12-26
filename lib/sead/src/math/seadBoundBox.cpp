@@ -3,6 +3,7 @@
 
 #include "botw/abi.h"
 
+#include <cmath>
 #include <cstring>
 
 namespace sead {
@@ -39,13 +40,13 @@ inline void copyQuietF32(be<f32>& dst, f32 val) { dst = static_cast<f32>(static_
     if (py < min_y) {
         cy = min_y;
         const f32 dy = cy - py;
-        dist_sq += dy * dy;
+        dist_sq = std::fma(dy, dy, dist_sq);
     } else {
         const f32 max_y = max.y;
         if (py > max_y) {
             cy = max_y;
             const f32 dy = cy - py;
-            dist_sq += dy * dy;
+            dist_sq = std::fma(dy, dy, dist_sq);
         }
     }
     if (out_clamped != nullptr)

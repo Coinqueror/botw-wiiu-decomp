@@ -28,7 +28,7 @@ RagdollConfig* constructRagdollConfig(RagdollConfig* self) {
         if (!self)
             return nullptr;
     }
-    new (self) RagdollConfig();
+    new (self) RagdollConfig;
     return self;
 }
 

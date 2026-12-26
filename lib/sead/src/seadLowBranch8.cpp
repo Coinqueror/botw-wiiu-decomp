@@ -1047,7 +1047,7 @@ void destroyShaderGroup03b19ce0(u8* self, u32 flags) {
             stride += 0x1708u;
         }
 
-        u8* const heap = callPtr(0x030a9eb8u, readGuestU32(0x1046c8b0u));
+        u8* const heap = callPtr(0x030a9eb8u, readGuestU32(0x1046c8b0u), readU32(self + 0x194u));
         const u32 freeFn = readU32(readPtr(heap + 0x0cu) + 0x3cu);
         callVoid(freeFn, heap, readPtr(self + 0x194u));
         writeU32(self + 0x190u, 0u);
@@ -1191,7 +1191,7 @@ void destroyRenderGroup03b280a4(u8* self, u32 flags) {
             stride += 0x2cu;
         }
 
-        u8* const heap = callPtr(0x030a9eb8u, readGuestU32(0x1046c8b0u));
+        u8* const heap = callPtr(0x030a9eb8u, readGuestU32(0x1046c8b0u), readU32(self + 0x198u));
         const u32 freeFn = readU32(readPtr(heap + 0x0cu) + 0x3cu);
         callVoid(freeFn, heap, readPtr(self + 0x198u));
         writeU32(self + 0x194u, 0u);

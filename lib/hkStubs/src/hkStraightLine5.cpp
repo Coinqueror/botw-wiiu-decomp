@@ -1002,7 +1002,7 @@ s32 seekAndInitMediaStream(u8* ctx, u8* streamHandle, u8* outInfo) {
         return 0;
     }
 
-    const s32 initRes = static_cast<s32>(callU32(0x03cbf5ccu, ctx, streamHandle));
+    const s32 initRes = static_cast<s32>(callU32(0x03cbf5ccu, ctx, streamHandle, outInfo));
     if (initRes == 0) {
         const u32 targetOff = readU32(ctx + 0x14u) + readU32(ctx + 0x08u);
         const u64 res = callU64(0x03cbf160u, streamHandle, targetOff, 1u);
