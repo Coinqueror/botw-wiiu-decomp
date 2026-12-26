@@ -853,7 +853,7 @@ u32 requestGlobalResource_03592c7c(const u8* self, u8* outRes, u8* resName, u8* 
 
     u8* const res = callPtr(0x037f0eb8u, readGuestPtr(0x1047c3c8u), req);
     getGuardedRtti(0x10485eecu, 0x104868ecu, 0x102e6bb4u);
-    if (res == nullptr || vcallAt<s32>(res, 0x00u, 0x0cu) == 0) {
+    if (res == nullptr || vcallAt<s32>(res, 0x00u, 0x0cu, 0x104868ecu) == 0) {
         callVoid(0x037e5be8u, req, 0u);
         return 0u;
     }
@@ -868,7 +868,7 @@ void resetActorLinkSubState_033ad3d0(u8* self) {
         writeU8(self + 0x5d8u, 0u);
         const u8* const actor = callPtr(0x0378de50u, self + 0x540u, 0u, 0u);
         getGuardedRtti(0x10485cd8u, 0x10485cdcu, 0x102ba314u);
-        if (actor != nullptr && vcallAt<s32>(actor, 0xe8u, 0x0cu) != 0 &&
+        if (actor != nullptr && vcallAt<s32>(actor, 0xe8u, 0x0cu, 0x10485cdcu) != 0 &&
             readU8(actor + 0x54u) == 2u) {
             callVoid(0x0378a24cu, self, 0u);
         }
@@ -903,7 +903,7 @@ void loadNamedResourceForNode_03593fb8(const u8* self, u8* mgr, u8* arg, u8* tar
 
     u8* const res = callPtr(0x037e6210u, mgr, targetNode, req, outMode.ptr());
     getGuardedRtti(0x10486c60u, 0x10495410u, 0x102e6c6cu);
-    if (res != nullptr && vcallAt<s32>(res, 0x00u, 0x0cu) != 0 &&
+    if (res != nullptr && vcallAt<s32>(res, 0x00u, 0x0cu, 0x10495410u) != 0 &&
         static_cast<u32>(*outMode) == 4u) {
         callVoid(0x03592204u, res, targetNode);
     }
@@ -952,7 +952,7 @@ u32 appendCommandWord_03255e44(u8* self, u8* cmdHeader, u8* valueObj) {
         return 0u;
     }
 
-    u8* const dstBase = (useAltBuf == 0u) ? readPtr(self + 0x920u) : readPtr(self + 0x93cu);
+    const u32 dstBase = (useAltBuf == 0u) ? readU32(self + 0x920u) : readU32(self + 0x93cu);
     callVoid(kOsBlockMoveAddr, dstBase + curOff, wordBuf.ptr(), 4u, 0u);
     writeU32(self + 0x928u, readU32(self + 0x928u) + 4u);
     return 1u;
@@ -1001,7 +1001,7 @@ s32 unloadOrCheckResource_037f5bb4(u8* self, u8* param) {
     }
 
     getGuardedRtti(0x10485f08u, 0x1048b0d8u, 0x10320160u);
-    if (vcallAt<s32>(res, 0x00u, 0x0cu) == 0) {
+    if (vcallAt<s32>(res, 0x00u, 0x0cu, 0x1048b0d8u) == 0) {
         writeU32(self + 0x0cu, 0x0eu);
         return 1;
     }
@@ -1048,7 +1048,7 @@ void syncPhysicsColliderFromRes_034cd27c(u8* unused, u8* resHandle) {
 
     u8* const res = callPtr(0x037e61a8u, resHandle);
     getGuardedRtti(0x10493cfcu, 0x10493d00u, 0x102ccf68u);
-    if (res != nullptr && vcallAt<s32>(res, 0x00u, 0x0cu) != 0) {
+    if (res != nullptr && vcallAt<s32>(res, 0x00u, 0x0cu, 0x10493d00u) != 0) {
         u8* const collider = readPtr(res + 0x24u);
         if (collider != nullptr && callS32(0x03485c18u, collider) != 0) {
             callVoid(0x03485f68u, collider);

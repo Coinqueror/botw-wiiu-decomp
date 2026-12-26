@@ -349,7 +349,7 @@ u32 queryRangeEffect_0369d144(u8* a0, u8* a1, u8* a2) {
         if ((readU32(mgr + 0x944u) & 6u) == 6u) {
             u8* inner = callPtr(0x036b6824u, a2);
             return callU32(0x0369c990u, readGuestF32(0x1030461cu), readF32(mgr + 0x310u), a0, a1,
-                           inner + 0x18u);
+                           inner + 0x18u, inner);
         }
     }
     return 0u;
@@ -467,7 +467,7 @@ void pushTimedQueueEntry_0385c064(u8* self, u8* a1, u8* a2, u8 flag, f32 timeVal
     writeF32(self + 0x1cu, ((entryWeight - curMax) >= 0.0f) ? entryWeight : curMax);
 }
 
-void updateTableNodeMetric_03863a14(u8* self, u8* table) {
+void updateTableNodeMetric_03863a14(u8* self, u8* table, u32 a2) {
     const s16 idx0 = static_cast<s16>(readU32(self + 0x0cu));
     const u32 count = readU32(table + 0x38u);
     u8* slot0 = readPtr(table + 0x3cu);
@@ -486,7 +486,7 @@ void updateTableNodeMetric_03863a14(u8* self, u8* table) {
         slot1 += static_cast<s32>(idx1) * 20;
     }
     u8* node1 = readPtr(readPtr(slot1));
-    callVoid(0x0386158cu, self, (readU32(node1 + 0x0cu) >> 2u) & 1u);
+    callVoid(0x0386158cu, self, (readU32(node1 + 0x0cu) >> 2u) & 1u, a2);
 }
 
 void formatAndPushDebugEntry_038f5414(u8* self, u8* arg) {
@@ -597,7 +597,7 @@ u32 trySendMessageToActor_029c0974(u8* self) {
 }
 
 void updateCooldownTimer_02ae2cfc(u8* self) {
-    const u32 rawCount = callU32(0x02ae2114u);
+    const u32 rawCount = callU32(0x02ae2114u, self);
     const f32 elapsed = static_cast<f32>(s32ToF64Sub(rawCount, readGuestF64(0x101a8640u)));
     writeU16(self, static_cast<u16>(readU16(self) | 0x400u));
     writeF32(self + 0x2cu, elapsed);
@@ -781,7 +781,7 @@ u32 openAudioStreamPath_03c3cf30(u8* self) {
             return 0u;
         }
         writeU32(self + 0x2f8u, static_cast<u32>(*handleOut.ptr()));
-        callVoid(0x03c3ce60u, self);
+        callVoid(0x03c3ce60u, self, static_cast<u32>(*handleOut.ptr()));
         writeU32(self + 0x2fcu, readU32(self + 0x300u));
     }
     return 1u;
@@ -1001,7 +1001,7 @@ void destroyRenderResource_03a161ec(u8* self, u32 flags) {
     callVoid(0x0308ead0u, self + 0x50u);
     u8* res = readPtr(self + 0x60u);
     if (res != nullptr) {
-        u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), res);
         callVoid(readGuestU32(readU32(mgr + 0x0cu) + 0x3cu), mgr, res);
         writeU32(self + 0x5cu, 0u);
         writeU32(self + 0x60u, 0u);

@@ -348,7 +348,7 @@ void destroyInnerHandle_0359f58c(u8* self, u32 flags) {
     writeU32(self + 0x98u, 0x102e903cu);
     if (inner != nullptr) {
         if (readU32(inner + 0x04u) != 0u) {
-            u8* ctx = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+            u8* ctx = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readU32(inner + 0x04u));
             callVoid(readGuestU32(readU32(ctx + 0x0cu) + 0x3cu), ctx, readPtr(inner + 0x04u));
             writeU32(inner + 0x04u, 0u);
             writeU32(inner + 0x00u, 0u);

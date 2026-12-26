@@ -263,10 +263,10 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     return 1u;
 }
 
-[[maybe_unused]] inline void dispatchVariadicLog(u32 targetFn, u8* self, const u8* fmt, u32 a2,
-                                                 u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f64 f1,
-                                                 f64 f2, f64 f3, f64 f4, f64 f5, f64 f6, f64 f7,
-                                                 f64 f8) {
+[[maybe_unused]] inline u32 dispatchVariadicLog(u32 targetFn, u8* self, const u8* fmt, u32 a2,
+                                                u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f64 f1,
+                                                f64 f2, f64 f3, f64 f4, f64 f5, f64 f6, f64 f7,
+                                                f64 f8) {
     botw::GuestLocal<GuestRegSaveArea> regSave{};
     (*regSave.ptr()).gprs[0] = toGuestAddr(self);
     (*regSave.ptr()).gprs[1] = toGuestAddr(fmt);
@@ -293,7 +293,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     vaList.ptr()->overflowArgArea = toGuestAddr(overflowArea.ptr());
     vaList.ptr()->regSaveArea = toGuestAddr(regSave.ptr());
 
-    callVoid(targetFn, self + 0x08u, fmt, vaList.ptr());
+    return callU32(targetFn, self + 0x08u, fmt, vaList.ptr());
 }
 
 [[maybe_unused]] inline void pushQueuedCmd(u8* self, u32 cmdValue) {
@@ -436,7 +436,7 @@ u32 copyLookupEntryToOutput_033806a8(u8* self, const u8* lookupKey, u8* outDst) 
 
 void buildTransformAndDispatch_0339fba8(u8* self, const u8* srcObj, u32 flags) {
     botw::GuestLocal<std::array<u8, 12>> vecA{};
-    callVoid(0x031380f0u, vecA.ptr()->data());
+    callVoid(0x031380f0u, vecA.ptr()->data(), srcObj);
 
     botw::GuestLocal<std::array<botw::be<u32>, 3>> vecB{};
     (*vecB.ptr())[0] = readU32(srcObj + 0x38u);
@@ -585,7 +585,7 @@ u32 queryActiveSubNode_0369e974(u8* target, u32 param, const u8* node) {
         return 0u;
     }
     u8* sub = callPtr(0x036b6824u, node);
-    return callU32(0x0369e3d4u, target, param, sub + 0x18u);
+    return callU32(0x0369e3d4u, target, param, sub + 0x18u, sub);
 }
 
 void normalizeVec3D_036beb5c(u8* outVec, const u8* inVec) {
@@ -667,7 +667,7 @@ void dispatchIndexedHandler_039469a4(u8* self, const u8* key, u32 argA, u32 argB
         if (idx < readU32(self + 0x04u)) {
             entryPtr += idx * 4u;
         }
-        const u32 ctx = callU32(0x0394670cu, self, mode);
+        const u32 ctx = callU32(0x0394670cu, self, mode, idx);
         callVoid(0x03718fb4u, readPtr(entryPtr), key, argA, argB, ctx);
     }
 }
@@ -831,10 +831,10 @@ void logFormatA_032cbf28(u8* self, const u8* fmt, u32 a2, u32 a3, u32 a4, u32 a5
                         f8);
 }
 
-void logFormatB_032f4a74(u8* self, const u8* fmt, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
-                         f64 f1, f64 f2, f64 f3, f64 f4, f64 f5, f64 f6, f64 f7, f64 f8) {
-    dispatchVariadicLog(0x032fff84u, self, fmt, a2, a3, a4, a5, a6, a7, f1, f2, f3, f4, f5, f6, f7,
-                        f8);
+u32 logFormatB_032f4a74(u8* self, const u8* fmt, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
+                        f64 f1, f64 f2, f64 f3, f64 f4, f64 f5, f64 f6, f64 f7, f64 f8) {
+    return dispatchVariadicLog(0x032fff84u, self, fmt, a2, a3, a4, a5, a6, a7, f1, f2, f3, f4, f5,
+                               f6, f7, f8);
 }
 
 void destroyRingBufferHolder_03304168(u8* self, u32 flags) {
@@ -897,26 +897,24 @@ u8* constructDefaultPose_03332994(u8* self) {
     return self;
 }
 
-void resolveStringOrDefaultA_033a4628(u8* strObj, u8* outDst) {
+u32 resolveStringOrDefaultA_033a4628(u8* strObj, u8* outDst) {
     botw::GuestLocal<GuestSafeString> emptyStr{};
     emptyStr.ptr()->cstr = 0x10263a00u;
     emptyStr.ptr()->vtbl = kSafeStringVtblAddr;
     if (callS32(0x0339c5c4u, emptyStr.ptr(), strObj) == 0) {
-        callVoid(0x033a4378u, strObj, outDst);
-        return;
+        return callU32(0x033a4378u, strObj, outDst);
     }
-    callVoid(0x033a4378u, emptyStr.ptr(), outDst);
+    return callU32(0x033a4378u, emptyStr.ptr(), outDst);
 }
 
-void resolveStringOrDefaultB_033a4a58(u8* holder, u8* outDst) {
+u32 resolveStringOrDefaultB_033a4a58(u8* holder, u8* outDst) {
     botw::GuestLocal<GuestSafeString> emptyStr{};
     emptyStr.ptr()->cstr = 0x10263a00u;
     emptyStr.ptr()->vtbl = kSafeStringVtblAddr;
     if (callS32(0x0339c4b4u, emptyStr.ptr(), holder) == 0) {
-        callVoid(0x033a4378u, holder + 0x04u, outDst);
-        return;
+        return callU32(0x033a4378u, holder + 0x04u, outDst);
     }
-    callVoid(0x033a4378u, emptyStr.ptr(), outDst);
+    return callU32(0x033a4378u, emptyStr.ptr(), outDst);
 }
 
 void enqueueCmd2_03424d34(u8* self) { pushQueuedCmd(self, 2u); }
@@ -937,7 +935,7 @@ u8* constructDerivedObj_034930b4(u8* self, u32 a1, u32 a2, u32 a3, u32 a4, u32 a
 }
 
 void updateDualEntries_034a6f24(u32 argA, u32 argB) {
-    callVoid(0x037fed84u, readGuestPtr(0x1047c3d8u));
+    callVoid(0x037fed84u, readGuestPtr(0x1047c3d8u), argB, 0x0u, 0x0u, 0x0u);
     callVoid(0x034a6e04u, argA, argB, 0u);
     callVoid(0x034a6e04u, argA, argB, 1u);
     callVoid(0x037fef40u, readGuestPtr(0x1047c3d8u), argB, 0u, 0u, 0u);

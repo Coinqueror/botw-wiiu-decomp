@@ -407,7 +407,7 @@ u32 closeLinkedUiState_031aa35c(u8* self) {
         if (readU32(mgr + 0xbcu) != 0u) {
             target = readPtr(readPtr(mgr + 0xc4u));
         }
-        if (callS32(0x03a01090u, readU32(target + 0x2b14u)) == 0) {
+        if (callS32(0x03a01090u, readU32(target + 0x2b14u), readU32(self + 0x2d8u)) == 0) {
             botw::GuestLocal<std::array<u8, 140>> bufA;
             botw::GuestLocal<std::array<u8, 272>> bufB;
             vcallAt<void>(self + 0x04u, 0x04u, 0x1cu);
@@ -426,13 +426,15 @@ u32 checkDualIndexDispatch_0396360c(u8* self, u8* ctxA, u8* ctxB) {
     u8* const pair = callPtr(0x0385de60u, ctxA, subId);
 
     u8* const target0 = getDispatchElement(self, readS8(pair + 0x00u));
-    const u32 val0 = callU32(0x0394670cu, self, ctxB);
+    const u32 val0 =
+        callU32(0x0394670cu, self, ctxB, static_cast<u32>(static_cast<s8>(readU8(pair))));
     u32 res = vcallAt<u32>(target0, 0x00u, 0xdcu, ctxA, val0) & 1u;
 
     const s8 idx1 = readS8(pair + 0x01u);
     if (res != 0u && static_cast<s32>(idx1) != -1) {
         u8* const target1 = getDispatchElement(self, idx1);
-        const u32 val1 = callU32(0x0394670cu, self, ctxB);
+        const u32 val1 = callU32(0x0394670cu, self, ctxB,
+                                 static_cast<u32>(static_cast<s8>(readU8(pair + 0x01u))));
         res &= vcallAt<u32>(target1, 0x00u, 0xdcu, ctxA, val1);
     }
     return res;
@@ -553,13 +555,15 @@ void dispatchDualIndexSlot7C_039630b4(u8* self, u8* ctxA, u8* ctxB, u8* ctxC) {
     u8* const pair = callPtr(0x0385de60u, ctxA, subId);
 
     u8* const target0 = getDispatchElement(self, readS8(pair + 0x00u));
-    const u32 val0 = callU32(0x0394670cu, self, ctxC);
+    const u32 val0 =
+        callU32(0x0394670cu, self, ctxC, static_cast<u32>(static_cast<s8>(readU8(pair))));
     vcallAt<void>(target0, 0x00u, 0x7cu, ctxA, ctxB, val0);
 
     const s8 idx1 = readS8(pair + 0x01u);
     if (static_cast<s32>(idx1) != -1) {
         u8* const target1 = getDispatchElement(self, idx1);
-        const u32 val1 = callU32(0x0394670cu, self, ctxC);
+        const u32 val1 = callU32(0x0394670cu, self, ctxC,
+                                 static_cast<u32>(static_cast<s8>(readU8(pair + 0x01u))));
         vcallAt<void>(target1, 0x00u, 0x7cu, ctxA, ctxB, val1);
     }
 }
@@ -569,13 +573,15 @@ void dispatchDualIndexSlotEC_039637f8(u8* self, u8* ctxA, u8* ctxB, u8* ctxC) {
     u8* const pair = callPtr(0x0385de60u, ctxB, subId);
 
     u8* const target0 = getDispatchElement(self, readS8(pair + 0x00u));
-    const u32 val0 = callU32(0x0394670cu, self, ctxC);
+    const u32 val0 =
+        callU32(0x0394670cu, self, ctxC, static_cast<u32>(static_cast<s8>(readU8(pair))));
     vcallAt<void>(target0, 0x00u, 0xecu, ctxA, ctxB, val0);
 
     const s8 idx1 = readS8(pair + 0x01u);
     if (static_cast<s32>(idx1) != -1) {
         u8* const target1 = getDispatchElement(self, idx1);
-        const u32 val1 = callU32(0x0394670cu, self, ctxC);
+        const u32 val1 = callU32(0x0394670cu, self, ctxC,
+                                 static_cast<u32>(static_cast<s8>(readU8(pair + 0x01u))));
         vcallAt<void>(target1, 0x00u, 0xecu, ctxA, ctxB, val1);
     }
 }

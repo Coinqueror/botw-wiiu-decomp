@@ -336,7 +336,7 @@ u32 dispatchStateTreeTransition_038679d8(u8* self, u8* ctx, u8* node) {
                 entryPtr += idx * 4u;
             }
             u8* const entry = readPtr(entryPtr);
-            const u32 arg = callU32(0x0394670cu, self, node);
+            const u32 arg = callU32(0x0394670cu, self, node, idx);
             return vcallAt<u32>(entry, 0x00u, 0xc4u, ctx, arg);
         }
     }
@@ -645,13 +645,13 @@ void releaseStageSubSystems_036a081c(u8* self) {
     }
 
     if (readPtr(self + 0x18u) != nullptr) {
-        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readU32(self + 0x18u));
         vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(self + 0x18u));
         writeU32(self + 0x14u, 0u);
         writeU32(self + 0x18u, 0u);
     }
     if (readPtr(self + 0x28u) != nullptr) {
-        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readU32(self + 0x28u));
         vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(self + 0x28u));
         writeU32(self + 0x24u, 0u);
         writeU32(self + 0x28u, 0u);
@@ -748,7 +748,8 @@ s32 evaluateDualIndexDispatch_03963c34(u8* self, u8* ctxA, u8* ctxB, u8* ctxC) {
         arr0 += idx0 * 4u;
     }
     u8* const target0 = readPtr(arr0);
-    const u32 val_0 = callU32(0x0394670cu, self, ctxC);
+    const u32 val_0 =
+        callU32(0x0394670cu, self, ctxC, static_cast<u32>(static_cast<s8>(readU8(pair))));
     s32 res = vcallAt<s32>(target0, 0x00u, 0xf4u, ctxA, ctxB, val_0);
 
     const s32 idx1Signed = static_cast<s32>(readS8(pair + 0x01u));
@@ -759,7 +760,8 @@ s32 evaluateDualIndexDispatch_03963c34(u8* self, u8* ctxA, u8* ctxB, u8* ctxC) {
             arr1 += idx1 * 4u;
         }
         u8* const target1 = readPtr(arr1);
-        const u32 val_1 = callU32(0x0394670cu, self, ctxC);
+        const u32 val_1 = callU32(0x0394670cu, self, ctxC,
+                                  static_cast<u32>(static_cast<s8>(readU8(pair + 0x01u))));
         const s32 res1 = vcallAt<s32>(target1, 0x00u, 0xf4u, ctxA, ctxB, val_1);
         if (res1 >= 0) {
             res = res1;
@@ -786,7 +788,7 @@ void destroyAudioPlayerNode_0356b140(u8* self, u32 flags) {
         writeU32(self + 0x13ecu, 0u);
     }
     if (readPtr(self + 0x11bcu) != nullptr) {
-        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readU32(self + 0x11bcu));
         vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(self + 0x11bcu));
         writeU32(self + 0x11b8u, 0u);
         writeU32(self + 0x11bcu, 0u);
@@ -843,7 +845,7 @@ void syncChannelEntryState_03571ca0(u8* self) {
         if (vcallAt<s32>(entry, 0x00u, 0x14u) != 0) {
             *idxLocal.ptr() = readU32(self + 0x00u);
             u8* const mgr2 = callPtr(0x03571ad8u);
-            callVoid(0x0357a9ccu, mgr2, idxLocal.ptr());
+            callVoid(0x0357a9ccu, mgr2, idxLocal.ptr(), 0x0u);
         }
     }
 }

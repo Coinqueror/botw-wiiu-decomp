@@ -646,9 +646,8 @@ u8* constructTerrainMaterialParam_0397c79c(u8* self) {
     return self;
 }
 
-void dispatchCollisionPair_038dc0b4(u8* self, u32 unusedParam, u8* objA, u8* objB) {
-    (void)unusedParam;
-    callVoid(0x0406bfd8u);
+void dispatchCollisionPair_038dc0b4(u8* self, u32 pairParam, u8* objA, u8* objB) {
+    callVoid(0x0406bfd8u, self, pairParam);
     const s32 idA = callS32(0x03487148u, objA);
     const s32 idB = callS32(0x03487148u, objB);
     const s32 baseId = readS32(self + 0x10u);

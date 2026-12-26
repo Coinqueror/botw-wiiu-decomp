@@ -32,7 +32,7 @@ template <typename T, u32 VtableAddr> T* constructGParamListObject(T* self) {
         if (!self)
             return nullptr;
     }
-    new (self) T();
+    new (self) T;
 #if BOTW_GUEST_LAYOUT
     self->mVtable = gptr<const void>::from_raw(VtableAddr);
 #else

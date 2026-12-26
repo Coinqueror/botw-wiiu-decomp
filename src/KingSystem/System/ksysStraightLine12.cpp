@@ -217,7 +217,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
 
     botw::GuestLocal<std::array<be<u32>, 3>> wordBuf{};
     (*wordBuf)[0] = 0u;
-    callVoid(0x04004fd0u, wordBuf.ptr(), readPtr(stream + 0x920u) + pos, 4u);
+    callVoid(0x04004fd0u, wordBuf.ptr(), readU32(stream + 0x920u) + pos, 4u);
 
     u32 val = static_cast<u32>((*wordBuf)[0]);
     (*wordBuf)[1] = 1u;
@@ -850,7 +850,7 @@ void destroyResourceHolder031a4710(u8* self, u32 flags) {
         u8* ptr = readPtr(self + ptrOff);
         if (ptr != nullptr) {
             readU32(self + flagOff);
-            u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+            u8* mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), ptr);
             callVoid(readGuestU32(readU32(mgr + 0x0cu) + 0x3cu), mgr, ptr);
             writeU32(self + flagOff, 0u);
             writeU32(self + ptrOff, 0u);

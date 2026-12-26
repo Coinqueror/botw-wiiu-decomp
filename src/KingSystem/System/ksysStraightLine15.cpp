@@ -344,9 +344,9 @@ void allocAndRegisterResourceEntry_035f8a20(u8* unusedCtx, u8* heap, u8* outPair
     callVoid(0x037e5be8u, descBuf.ptr()->data(), 0u);
 }
 
-void buildTerrainQuadGrid_03926824(u8* self, u8* vtxBase, u8* idxBase) {
-    vtxBase += readS32(self + 0x0cu) * 8;
-    idxBase += readS32(self + 0x14u) * 2;
+void buildTerrainQuadGrid_03926824(u8* self, u32 vtxBase, u32 idxBase) {
+    vtxBase += readU32(self + 0x0cu) * 8u;
+    idxBase += readU32(self + 0x14u) * 2u;
     writeU32(self + 0x1cu, readU32(self + 0x1cu) | 0x80000000u);
 
     botw::GuestLocal<std::array<u8, 4>> vtxCursor;
@@ -454,7 +454,7 @@ void requestSceneResourceLoad_037f2898(u8* self) {
 
 void bindEffectEmitterTextures_039ad148(u8* sys, const u8* argPair) {
     const u32 idx = readU32(argPair);
-    u8* elem = readPtr(sys + 0x9cu);
+    u32 elem = readU32(sys + 0x9cu);
     if (idx < readU32(sys + 0x98u)) {
         elem += idx * 0x244u;
     }
@@ -638,7 +638,7 @@ void spliceAndResetTaskNode_03276494(u8* self, u8* node) {
     writeU8(node + 0x18u, 0u);
     writeU32(node + 0x0cu, 0xffffffffu);
 
-    callVoid(0x03274cf8u, readPtr(readPtr(self + 0x14u)), self);
+    callVoid(0x03274cf8u, readPtr(readPtr(self + 0x14u)), self, s);
 
     u8* sPrev = readPtr(s + 0x04u);
     u8* sNext = readPtr(s + 0x00u);
@@ -1061,7 +1061,8 @@ void drawEffectDebugMarker_037169c0(u8* self, u8* ctx, u8* mtx, const u8* colorP
 
     botw::GuestLocal<std::array<u8, 52>> drawArg;
     u8* arg = drawArg.ptr()->data();
-    writeF32(arg + 0x00u, callF32(0x0385ed60u, readPtr(self)));
+    const f32 scale = callF32(0x0385ed60u, readPtr(self));
+    writeF32(arg + 0x00u, scale);
 
     const u32 fillVal = readGuestU32(0x1030afecu);
     writeU32(arg + 0x04u, readGuestU32(0x1030afe8u));
@@ -1072,7 +1073,7 @@ void drawEffectDebugMarker_037169c0(u8* self, u8* ctx, u8* mtx, const u8* colorP
     writePtr(arg + 0x28u, self);
     writeU32(arg + 0x2cu, readGuestU32(0x1030b0fcu));
     writeU8(arg + 0x30u, 0u);
-    callVoid(0x037153e8u, self, ctx, mtx, arg);
+    callVoid(0x037153e8u, self, ctx, mtx, arg, 0x0u, scale);
 }
 
 u8* createTaskSlotTypeC_03911b88(u8* self, u8* objArg, u8* parent) {

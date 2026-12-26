@@ -339,7 +339,7 @@ void refreshResourceEntry_0387db98(u8* self) {
     callVoid(0x030bb69cu, self + 0x34u);
 }
 
-void dispatchEffectPos_034b36a4(const u8* self, u32 param) {
+u32 dispatchEffectPos_034b36a4(const u8* self, u32 param) {
     botw::GuestLocal<std::array<u8, 0x24u>> ctxBuf{};
     u8* ctx = ctxBuf.ptr()->data();
     writeU32(ctx + 0x00u, readGuestU32(0x10549dd0u));
@@ -358,7 +358,7 @@ void dispatchEffectPos_034b36a4(const u8* self, u32 param) {
     writeU32(ctx + 0x1cu, 0u);
     writeU8(ctx + 0x20u, 0u);
     u8* res = callPtr(0x034b3510u, ctx, param);
-    callVoid(0x034b3350u, res, self + 0x1cu);
+    return callU32(0x034b3350u, res, self + 0x1cu);
 }
 
 u32 registerResourceNode_0352749c(u8* self, u32 key, u32 arg) {
@@ -400,7 +400,7 @@ void recordGridSample_035cff64(u8* self, const u8* pos) {
 }
 
 void dispatchWorldPosEvent_0366af7c(u8* self, const u8* pos) {
-    callVoid(0x0366ae0cu, self);
+    callVoid(0x0366ae0cu, self, pos);
     botw::GuestLocal<std::array<u8, 0x20u>> pktBuf{};
     u8* pkt = pktBuf.ptr()->data();
     writeU32(pkt + 0x00u, readGuestU32(0x10559dd0u));
@@ -414,7 +414,7 @@ void dispatchWorldPosEvent_0366af7c(u8* self, const u8* pos) {
     writeU32(pkt + 0x14u, readU32(pkt + 0x04u));
     writeU32(pkt + 0x18u, readU32(pkt + 0x08u));
     writeU32(pkt + 0x1cu, readU32(pkt + 0x0cu));
-    callVoid(0x0393f310u, pkt + 0x10u);
+    callVoid(0x0393f310u, pkt + 0x10u, 0x1u);
     callVoid(0x0393f990u, pkt);
     u8* globalObj = readGuestPtr(0x1047be88u);
     u8* target = nullptr;
@@ -645,7 +645,7 @@ u32 writeStreamTaggedU32_03250484(u8* self, u32 unused1, u8* reader, u32 unused2
         if (nextPos + 4u < readU32(self + 0x924u)) {
             botw::GuestLocal<botw::be<u32>> valBuf{};
             *valBuf.ptr() = callU32(readGuestU32(readU32(reader) + 0x8cu), reader);
-            callVoid(kOSBlockMoveAddr, readPtr(self + 0x920u) + nextPos, valBuf.ptr(), 4u, 0u);
+            callVoid(kOSBlockMoveAddr, readU32(self + 0x920u) + nextPos, valBuf.ptr(), 4u, 0u);
             return 1u;
         }
     }
@@ -719,9 +719,8 @@ void initSubConfig_0353542c(u8* self, const u8* src) {
     }
 }
 
-u32 lookupAndStoreHandle_0360b60c(u8* self, u32 unused, u8* keyStr) {
-    (void)unused;
-    u8* table = callPtr(0x03a37d9cu, readGuestPtr(0x1047e628u));
+u32 lookupAndStoreHandle_0360b60c(u8* self, u32 tableKey, u8* keyStr) {
+    u8* table = callPtr(0x03a37d9cu, readGuestPtr(0x1047e628u), tableKey);
     if (table == nullptr) {
         return 1u;
     }
@@ -936,7 +935,8 @@ u32 writeStreamWord_0325d580(u8* self, u8* reader) {
     }
     botw::GuestLocal<botw::be<u32>> valBuf{};
     *valBuf.ptr() = callU32(readGuestU32(readU32(reader) + 0x14u), reader);
-    u8* base = (readU8(self + 0x938u) == 0u) ? readPtr(self + 0x920u) : readPtr(self + 0x93cu);
+    const u32 base =
+        (readU8(self + 0x938u) == 0u) ? readU32(self + 0x920u) : readU32(self + 0x93cu);
     callVoid(kOSBlockMoveAddr, base + readU32(self + 0x928u), valBuf.ptr(), 4u, 0u);
     writeU32(self + 0x928u, readU32(self + 0x928u) + 4u);
     return 1u;

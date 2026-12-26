@@ -981,7 +981,7 @@ u8* constructClothSubObj03550f20(u8* self, const u8* spec) {
 
     botw::GuestLocal<std::array<u8, 4>> initZero;
     writeU32(initZero.ptr()->data(), 0u);
-    callVoid(0x03bb5df0u, self + 0x164u, initZero.ptr()->data(), readGuestF32(0x102e0df8u));
+    callVoid(0x03bb5df0u, self + 0x164u, initZero.ptr()->data(), readGuestF32(0x102e0df8u), 1.0f);
     writeU32(self + 0x188u, 0xffffffffu);
     writeU8(self + 0x18cu, 0u);
 
@@ -1341,7 +1341,7 @@ void updateGridRegion0329616c(u8* self, s32 active) {
     }
 
     if ((readU32(self + 0xd0u) & 6u) == 6u && active != 0) {
-        callVoid(0x03295144u, self);
+        callVoid(0x03295144u, self, active);
         const f32 origin = readGuestF32(0x102a2a2cu);
         const f32 step = readGuestF32(0x102a2a30u);
         s32 cellX = ppcFctiwz(
@@ -1359,7 +1359,7 @@ void updateGridRegion0329616c(u8* self, s32 active) {
             cellZ = 0x0e;
         }
         if (readS32(self + 0x18u) != cellX || readS32(self + 0x1cu) != cellZ) {
-            callVoid(0x032951ecu, self);
+            callVoid(0x032951ecu, self, cellX, cellZ);
         }
     } else if (readU32(self + 0x18u) != readGuestU32(0x1054cdd0u) ||
                readU32(self + 0x1cu) != readGuestU32(0x1054cdd4u)) {

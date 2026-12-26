@@ -72,12 +72,12 @@ namespace {
 #endif
 }
 
-[[maybe_unused]] void aiGetParamsImpl(Ai* self, ParamNameTypePairs* out) {
+[[maybe_unused]] void aiGetParamsImpl(Ai* self, ParamNameTypePairs* out, u32 a2) {
 #if BOTW_GUEST_LAYOUT
     using AiTypeNode = sead::RuntimeTypeInfo::TypeNode<0x10485ed8u, 0x10486e88u, 0x1031b5a0u>;
     ActionBase* cur = self;
     do {
-        botw::abi::call<void>(0x030eaf1cu, cur, out);
+        botw::abi::call<void>(0x030eaf1cu, cur, out, a2);
         if (cur->mFlags.isOff(ActionBase::Flag_DynamicParamChild))
             break;
         u32 rtti_fn = *botw::guest_to_host<be<u32>>(cur->mVtable.raw() + 0x0Cu);

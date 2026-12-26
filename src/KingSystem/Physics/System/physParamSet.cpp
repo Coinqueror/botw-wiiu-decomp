@@ -36,7 +36,7 @@ ParamSet* ParamSet::construct(ParamSet* self) {
         return new ParamSet();
 #endif
     }
-    new (self) ParamSet();
+    new (self) ParamSet;
     return self;
 }
 

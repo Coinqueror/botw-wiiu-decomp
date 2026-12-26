@@ -1468,10 +1468,8 @@ u32 queryMeshVertexMaterial038304b8(const u8* self, s32 boneIdx, u8* outInfo) {
     return 0u;
 }
 
-u32 dispatchActorTagEvent03127004(u8* unused0, u8* unused1, u8* tagArg) {
-    (void)unused0;
-    (void)unused1;
-    u8* const mgr = callPtr(0x03126a74u);
+u32 dispatchActorTagEvent03127004(u8* self, u8* eventArg, u8* tagArg) {
+    u8* const mgr = callPtr(0x03126a74u, self, eventArg);
     if (mgr == nullptr) {
         return 0u;
     }

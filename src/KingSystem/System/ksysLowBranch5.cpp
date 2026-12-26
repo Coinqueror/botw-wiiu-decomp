@@ -756,12 +756,12 @@ void seekVideoStream03c9431c(u8* self, u32 mode, u8* outPos, u32 val_3, u8* val_
              val_4);
 }
 
-s32 openMp4AtomStream03cb8eb4(u8* self, u8* stream) {
+s32 openMp4AtomStream03cb8eb4(u8* self, u8* stream, u32 a2) {
     if (stream == nullptr) {
         return -1;
     }
 
-    const s32 rc = callS32(0x03c933c0u, self, stream);
+    const s32 rc = callS32(0x03c933c0u, self, stream, a2);
     if (rc != 0) {
         return rc;
     }
@@ -803,9 +803,11 @@ s32 seekTrackIndex03c98f48(u8* self, u32 trackHandle, u8* outTime, u8* inOutIdx)
                 u8* entry = callPtr(0x03cabca0u, table, trackHandle, foundIdx);
                 u8* inner = readPtr(self);
                 if (readU8(inner + 0x485u) == 1u) {
-                    writeU32(outTime + 0x00u, readU32(entry + 0x18u));
-                    writeU32(outTime + 0x04u, readU32(entry + 0x1cu));
-                    callVoid(0x03ca296cu, inner);
+                    const u32 timeHigh = readU32(entry + 0x18u);
+                    const u32 timeLow = readU32(entry + 0x1cu);
+                    writeU32(outTime + 0x00u, timeHigh);
+                    writeU32(outTime + 0x04u, timeLow);
+                    callVoid(0x03ca296cu, inner, 1u, timeHigh, timeLow, trackHandle);
                 }
             }
             writeS32(inOutIdx, foundIdx);
@@ -815,12 +817,12 @@ s32 seekTrackIndex03c98f48(u8* self, u32 trackHandle, u8* outTime, u8* inOutIdx)
     return 0x1e8486;
 }
 
-s32 openMp4BoxHeader03cba75c(u8* self, u8* stream) {
+s32 openMp4BoxHeader03cba75c(u8* self, u8* stream, u32 a2) {
     if (stream == nullptr) {
         return -1;
     }
 
-    const s32 rc = callS32(0x03cb5c84u, self, stream);
+    const s32 rc = callS32(0x03cb5c84u, self, stream, a2);
     if (rc != 0) {
         return rc;
     }
@@ -849,7 +851,7 @@ s32 openMp4TableHeader03cc62f0(u8* self, u8* stream, u8* outArg) {
         return -0x98967c;
     }
 
-    const s32 rc = callS32(0x03cb5c84u, self, stream);
+    const s32 rc = callS32(0x03cb5c84u, self, stream, outArg);
     if (rc != 0) {
         return rc;
     }
@@ -1001,7 +1003,7 @@ void decodeAudioSubband03cd7a20(u8* self, u8* params, u8* ctxArg, s32 slotIdx) {
 
     writeS32(params + 0x24u, finalBand);
     callVoid(0x03cdf618u, self, self + 0x1722cu + static_cast<ptrdiff_t>(slotIdx) * 6, finalBand,
-             workPtr);
+             workPtr, static_cast<s32>(static_cast<s8>(readU8(self + 0x17220u + slotIdx * 2))));
 }
 
 } // namespace ksys

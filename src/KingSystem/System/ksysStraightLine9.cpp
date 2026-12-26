@@ -397,8 +397,9 @@ u32 checkBoneOrParamZero03472360(u8* unusedOwner, u8* owner, u8* keyArg, u8* tar
 
     u32 packedVal = 0u;
     if (readU32(owner + 0x24u) != 0u) {
-        u8* valPtr = callPtr(0x034713dcu, readPtr(owner + 0x20u), readPtr(owner + 0x0cu),
-                             owner + 0x10cu, owner + 0x124u, owner + 0xacu, keyArg);
+        u8* valPtr =
+            callPtr(0x034713dcu, readPtr(owner + 0x20u), readPtr(owner + 0x0cu), owner + 0x10cu,
+                    owner + 0x124u, owner + 0xacu, keyArg, readU32(owner + 0x24u));
         packedVal = readU32(valPtr);
     }
 
@@ -668,7 +669,7 @@ void submitDefaultShape0396b254(u8* owner, u8* arg) {
     writeU8(s + 0x7cu, 0u);
     writeU32(s + 0x80u, 0x10346338u);
 
-    callVoid(0x0348fbbcu, owner, shape.ptr(), arg);
+    callVoid(0x0348fbbcu, owner, shape.ptr(), arg, 0x0u);
 }
 
 u32 logAndUnlock031aaff8(u8* mgr, u8* ctx, u8* entry) {
@@ -808,7 +809,7 @@ void initWorldMgr03783d9c(u8* mgr, u8* heap) {
     writeU32(mgr + 0x1ff08u, 0u);
     writeU32(mgr + 0x1353cu, (readU32(mgr + 0x1353cu) & 0xffffefffu) | 0x180u);
 
-    callVoid(0x03783bfcu, mgr);
+    callVoid(0x03783bfcu, mgr, 0x1u);
     callVoid(0x031b0418u, mgr + 0x71ccu);
     callVoid(0x0387f4d0u, readPtr(mgr + 0x13560u));
     callVoid(0x03880664u, mgr + 0x135a4u);
@@ -836,8 +837,8 @@ void initWorldMgr03783d9c(u8* mgr, u8* heap) {
     writeU32(mgr + 0x6f98u, readGuestU32(0x1031914cu));
 }
 
-u32 initConfigParams0392ca9c(u8* owner) {
-    if (callU32(0x0392c450u, owner) == 0u) {
+u32 initConfigParams0392ca9c(u8* owner, u32 a1) {
+    if (callU32(0x0392c450u, owner, a1) == 0u) {
         return 0u;
     }
 

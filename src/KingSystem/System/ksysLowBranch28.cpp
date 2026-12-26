@@ -678,10 +678,11 @@ void dispatchSceneSubComponentsA_03515340(u8* self) { dispatchTwoSubComponents(s
 void dispatchSceneSubComponentsB_03515b00(u8* self) { dispatchTwoSubComponents(self, 0x102d4e34u); }
 
 u32 checkEquippedSlotMode_031a9164() {
-    if (callS32(0x031a98ecu, readGuestPtr(0x1046d2dcu)) < 0) {
+    const s32 controller = callS32(0x031a98ecu, readGuestPtr(0x1046d2dcu));
+    if (controller < 0) {
         return 0u;
     }
-    u8* const mgr = callPtr(0x02dac250u, readGuestPtr(0x1046c928u));
+    u8* const mgr = callPtr(0x02dac250u, readGuestPtr(0x1046c928u), controller);
     if (mgr == nullptr) {
         return 0u;
     }
@@ -761,7 +762,7 @@ void bindAndStartActorBehavior_0329e0c4(u8* self, u8* owner, u32 activate) {
     writeU32(paramBuf.ptr()->data(), 0x2fu);
     callVoid(0x03487360u, owner, paramBuf.ptr()->data());
     writePtr(readPtr(self + 0x10u) + 0x60u, self + 0x14u);
-    callVoid(0x0329e030u, owner, readU32(readPtr(self + 0x04u) + 0x6cu));
+    callVoid(0x0329e030u, owner, readU32(readPtr(self + 0x04u) + 0x6cu), readU32(self + 0x04u));
     callVoid(0x032aba78u, readPtr(self + 0x10u), readPtr(self + 0x04u));
 
     if (activate != 0u && callS32(0x03485c18u, readPtr(self + 0x10u)) == 0 &&
@@ -769,7 +770,7 @@ void bindAndStartActorBehavior_0329e0c4(u8* self, u8* owner, u32 activate) {
         callVoid(0x03485e4cu, readPtr(self + 0x10u));
         u8* const globalState = readGuestPtr(0x1046d224u);
         if ((readU8(globalState + 0x64u) & 1u) != 0u) {
-            callVoid(0x0434c488u, readPtr(readGuestPtr(0x1046c920u) + 0x60u));
+            callVoid(0x040050c0u, readPtr(readGuestPtr(0x1046c920u) + 0x60u));
             if (self != globalState) {
                 writeU8(globalState + 0x65u, 100u);
             }
@@ -836,8 +837,8 @@ void queryAndSubmitBoneWorldMatrix_03718858(u8* self, u8* bonePair, u8* val_2, u
              val_2);
 }
 
-u32 teardownPhysicsRigidBody_031d4ecc(u8* self) {
-    if (callS32(0x031b0d18u, readPtr(self + 0xe8u)) == 0 ||
+u32 teardownPhysicsRigidBody_031d4ecc(u8* self, u32 a1, u32 a2) {
+    if (callS32(0x031b0d18u, readPtr(self + 0xe8u), a1, a2) == 0 ||
         callS32(0x031ea22cu, readPtr(self + 0xe4u)) == 0) {
         return 0u;
     }

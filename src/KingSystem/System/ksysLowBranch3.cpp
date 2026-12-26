@@ -312,13 +312,13 @@ u32 releaseResourceSlot_0378c600(u8* self, u32 unusedParam, u32 expectedState) {
     return 1u;
 }
 
-void updateBoneTransform_0389e388(u8* self, u8* entry, const u8* boneName, s32 useAltY) {
+void updateBoneTransform_0389e388(u8* self, u8* entry, const u8* boneName, s32 useAltY, f32 f1) {
     botw::GuestLocal<std::array<u8, 12>> pos{};
     writeU32(pos.ptr()->data() + 0x00u, readU32(entry + 0x0cu));
     writeU32(pos.ptr()->data() + 0x04u, readU32(entry + 0x1cu));
     writeU32(pos.ptr()->data() + 0x08u, readU32(entry + 0x2cu));
 
-    if (callS32(0x0389cadcu, self, pos.ptr()->data()) == 0) {
+    if (callS32(0x0389cadcu, self, pos.ptr()->data(), f1) == 0) {
         if (readPtr(entry + 0x94u) != nullptr) {
             callVoid(0x0389d92cu, self, readPtr(self + 0x18u), pos.ptr()->data(), entry, 0u, 0u,
                      0u);
@@ -634,7 +634,7 @@ u8* createAudioStream_03460940(u8* desc, u8* heap) {
     const s32 hasRes = callS32(0x0346079cu, heap);
     u32 resHandle = 0u;
     if (hasRes != 0) {
-        resHandle = callU32(0x04060f30u);
+        resHandle = callU32(0x04060f30u, hasRes);
     }
 
     const u32 modeFlag = (readU8(desc + 0x0cu) != 0u) ? 3u : 1u;

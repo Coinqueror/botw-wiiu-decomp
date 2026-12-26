@@ -572,7 +572,7 @@ void updateWorldManager03678c38(u8* self, u32 param) {
     }
     callVoid(0x036781fcu, self);
     callVoid(0x036782d0u, self);
-    callVoid(0x036783e0u);
+    callVoid(0x036783e0u, self);
 }
 
 u8* constructSixParamBase03443850(u8* self) {
