@@ -111,6 +111,13 @@ template <u32 Target, u32 C5>
     botw::abi::tail_call<void>(Target, self, a1, C5, a3);
 }
 
+// Passes on exactly the arguments that the target reads.
+template <u32 Target, u32 C5, typename Ret, typename... Args>
+[[maybe_unused]] Ret forwardConstArg2Exact(void* self, u32 a1, u32 unused, Args... args) {
+    (void)unused;
+    return botw::abi::tail_call<Ret>(Target, self, a1, C5, args...);
+}
+
 } // namespace
 
 BOTW_EXPORT(0x0318040c, (&forwardTail<0x03acfdbcu>));
@@ -820,7 +827,7 @@ BOTW_EXPORT(0x0382b120, (&forwardMemberIfNonNull<0x03b913a4u, 68>));
 BOTW_EXPORT(0x0382b8d8, (&forwardMemberIfNonNull<0x03b9f57cu, 64>));
 BOTW_EXPORT(0x0382c6f4, (&forwardConstArg2<0x0382bebcu, 0x00000000u>));
 BOTW_EXPORT(0x03834b48, (&forwardTail<0x03834a14u>));
-BOTW_EXPORT(0x0383eb7c, (&forwardConstArg2<0x0383eae8u, 0xffffffffu>));
+BOTW_EXPORT(0x0383eb7c, (&forwardConstArg2Exact<0x0383eae8u, 0xffffffffu, void>));
 BOTW_EXPORT(0x03848f5c, (&forwardTail<0x03848b70u>));
 BOTW_EXPORT(0x0385807c, (&forwardTail<0x03857a88u>));
 BOTW_EXPORT(0x0385be80, (&forwardConstArg1<0x037b7cd4u, 0x0000ffffu>));
