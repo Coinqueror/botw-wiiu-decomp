@@ -689,7 +689,7 @@ void destroyPauseMenuScreen_02fe0ccc(u8* screen, u32 flags) {
     callVoid(0x0308ead0u, screen + 0x1ddcu);
 
     if (readPtr(screen + 0x1decu) != nullptr) {
-        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heap = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readU32(screen + 0x1decu));
         vcallAt<void>(heap, 0x0cu, 0x3cu, readPtr(screen + 0x1decu));
         writeU32(screen + 0x1de8u, 0u);
         writeU32(screen + 0x1decu, 0u);

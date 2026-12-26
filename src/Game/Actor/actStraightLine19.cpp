@@ -494,17 +494,15 @@ u32 isPlayerFurtherThanMinHorizDist_02625fa8(u8* self) {
     return (invLen * sqDist > readGuestF32(0x100f9f20u)) ? 1u : 0u;
 }
 
-void dispatchCarryBoxSubAction_02a097dc(u8* self, u8* argA, u8* argB, u32 flags) {
+u32 dispatchCarryBoxSubAction_02a097dc(u8* self, u8* argA, u8* argB, u32 flags) {
     if (callU32(0x02a086c8u, self) != 0u) {
-        callVoid(0x02a08da0u, self, argA, argB, flags);
-        return;
+        return callU32(0x02a08da0u, self, argA, argB, flags);
     }
 
     if (((readU32(self + 0x50u) >> 1) & 1u) == 0u) {
-        callVoid(0x02a094a0u, self, argA, argB, flags);
-        return;
+        return callU32(0x02a094a0u, self, argA, argB, flags);
     }
-    callVoid(0x02a07c2cu, self, argA, argB, flags);
+    return callU32(0x02a07c2cu, self, argA, argB, flags);
 }
 
 void loadDungeonMoveExtraParams_0207709c(u8* self) {

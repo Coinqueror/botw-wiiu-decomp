@@ -487,7 +487,7 @@ u32 copyAvailableIndexedSlot_025f20fc(u8* self, u8* outHandle) {
         return 0u;
     }
 
-    u8* slot = readPtr(actor + 0x83cu);
+    u32 slot = readU32(actor + 0x83cu);
     if (idx < readU32(actor + 0x838u)) {
         slot += idx * 0x0cu;
     }
@@ -495,7 +495,7 @@ u32 copyAvailableIndexedSlot_025f20fc(u8* self, u8* outHandle) {
     u8* const target = castActorRtti(callPtr(0x0378de50u, slot, 0u, 0u), kTargetRtti);
     if (castActorRtti(target, kTargetRtti) != nullptr && callU32(0x0249f2d0u, target) == 0u) {
         if (outHandle != nullptr) {
-            u8* copySlot = readPtr(actor + 0x83cu);
+            u32 copySlot = readU32(actor + 0x83cu);
             const u32 copyIdx = readU32(readPtr(self + 0x20u));
             if (copyIdx < readU32(actor + 0x838u)) {
                 copySlot += copyIdx * 0x0cu;
@@ -612,7 +612,7 @@ void triggerActorFinishEvent_029ab3f0(u8* self) {
 
     u8* const heldActor = castActorRtti(callPtr(0x0378af4cu, actor), kActorBaseRtti);
     if (heldActor != nullptr) {
-        callVoid(0x02b74a50u, actor);
+        callVoid(0x02b74a50u, actor, heldActor);
     }
 
     u8* const subComp = callPtr(0x037966a8u, readPtr(self + 0x00u));
@@ -692,7 +692,7 @@ void forkBombIgniteCarriedByPlayerEnter_021f789c(u8* self) {
                              0u, 0u, 0u);
                 }
                 writeU8(self + 0x10u, 1u);
-                callVoid(0x021f763cu, self);
+                callVoid(0x021f763cu, self, 0x1u);
                 callVoid(0x021f76fcu, self, 1u);
                 callVoid(0x021f780cu, self);
             }

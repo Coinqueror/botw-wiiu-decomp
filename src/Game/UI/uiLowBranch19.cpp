@@ -443,7 +443,7 @@ void openLinkedActorPhotoOrInfo_02c0fde8(u8* self) {
     callVoid(0x031f9dc0u, handleBuf.ptr()->data(), actor);
     writeU8(handleBuf.ptr()->data() + 0x08u, 0u);
     u8* const msgTarget = callPtr(0x030e3a9cu, handleBuf.ptr()->data());
-    if (callS32(0x037d1664u) == 0) {
+    if (callS32(0x037d1664u, msgTarget) == 0) {
         callVoid(0x03c6fe5cu, msgTarget, self + 0x3e0u);
     }
     callVoid(0x031f9d70u, handleBuf.ptr()->data(), 2u);
@@ -513,10 +513,11 @@ void commitSaveSlotActorIcon_02ffb404(u8* self) {
     }
     callVoid(0x037e6bb0u, readPtr(self + 0x80u), 0);
     u8* const pane = readPtr(readPtr(self + 0x6cu) + 0x0cu);
-    if (vcallAt<s32>(pane, 0x08u, 0x5cu, guestPtr(0x1024c264u), 1) == 0) {
+    const u32 iconPane = vcallAt<u32>(pane, 0x08u, 0x5cu, guestPtr(0x1024c264u), 1);
+    if (iconPane == 0u) {
         return;
     }
-    u8* const saveMgr = callPtr(0x03c49cb0u);
+    u8* const saveMgr = callPtr(0x03c49cb0u, iconPane);
     if (saveMgr == nullptr) {
         return;
     }
@@ -585,13 +586,13 @@ void destroyPouchScreen_02f99248(u8* self, u32 flags) {
     writeU32(self + 0xa4u, 0x1023a624u);
     writeU32(self + 0xa8u, 0x1023a60cu);
     if (u8* const resA = readPtr(self + 0x1b94u); resA != nullptr) {
-        u8* const mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), resA);
         vcallAt<void>(mgr, 0x0cu, 0x3cu, resA);
         writeU32(self + 0x1b90u, 0u);
         writeU32(self + 0x1b94u, 0u);
     }
     if (u8* const resB = readPtr(self + 0x1b9cu); resB != nullptr) {
-        u8* const mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const mgr = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), resB);
         vcallAt<void>(mgr, 0x0cu, 0x3cu, resB);
         writeU32(self + 0x1b98u, 0u);
         writeU32(self + 0x1b9cu, 0u);

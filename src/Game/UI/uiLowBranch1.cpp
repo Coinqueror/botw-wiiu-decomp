@@ -794,14 +794,14 @@ void updateUiSaveDataLog(u8* self) {
             botw::GuestLocal<GuestSafeString> keyStr;
             keyStr->cstr = 0x101bdff0u;
             keyStr->vtable = 0x10263910u;
-            callVoid(readGuestU32(readU32(self + 0x0cu) + 0x16cu), self);
-            callVoid(0x030ec75cu, logBuf.ptr()->data(), keyStr.ptr(), 0xffffffffu);
+            const f32 stateArg = callF32(readGuestU32(readU32(self + 0x0cu) + 0x16cu), self);
+            callVoid(0x030ec75cu, logBuf.ptr()->data(), keyStr.ptr(), 0xffffffffu, stateArg);
 
             if (state == 1u) {
                 keyStr->cstr = 0x101bdfc0u;
                 keyStr->vtable = 0x10263910u;
-                callVoid(readGuestU32(readU32(self + 0x0cu) + 0x17cu), self);
-                callVoid(0x030ec75cu, logBuf.ptr()->data(), keyStr.ptr(), 0xffffffffu);
+                const f32 extraArg = callF32(readGuestU32(readU32(self + 0x0cu) + 0x17cu), self);
+                callVoid(0x030ec75cu, logBuf.ptr()->data(), keyStr.ptr(), 0xffffffffu, extraArg);
             }
 
             keyStr->cstr = 0x101bdfd8u;
@@ -974,13 +974,14 @@ void destroyPlayerInstance(u8* self, u32 deleteFlags) {
 }
 
 void dispatchUiSystemEvent(u8* eventNameStr, u8* context) {
-    const u32 state = callU32(0x02b621e4u);
+    const u32 state = callU32(0x02b621e4u, eventNameStr);
     if (state != 0u) {
         if (state == 1u) {
             if (callU32(0x033949bcu, eventNameStr, 0xa9b3597du) != 0u) {
                 callVoid(readGuestU32(readU32(eventNameStr + 4u) + 0x1cu), eventNameStr);
-                callVoid(0x0310da00u, readGuestPtr(0x1046ca84u), readPtr(eventNameStr));
-                callVoid(0x02b76570u);
+                const u32 result =
+                    callU32(0x0310da00u, readGuestPtr(0x1046ca84u), readPtr(eventNameStr));
+                callVoid(0x02b76570u, result);
                 callVoid(0x032bc730u, readGuestPtr(0x1046d6c0u), eventNameStr);
                 return;
             }
@@ -1007,7 +1008,7 @@ void dispatchUiSystemEvent(u8* eventNameStr, u8* context) {
     }
 
     if (callU32(0x033949bcu, eventNameStr, 0x19f6c13au) != 0u) {
-        callVoid(0x02b765b8u);
+        callVoid(0x02b765b8u, eventNameStr);
         callVoid(0x032bc730u, readGuestPtr(0x1046d6c0u), eventNameStr);
         return;
     }

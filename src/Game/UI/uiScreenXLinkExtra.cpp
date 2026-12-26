@@ -1,4 +1,6 @@
 // Verified against Wii U v208.
+#include <limits>
+
 #include "basis/seadTypes.h"
 #include "botw/abi.h"
 
@@ -56,6 +58,15 @@ template <u32 Name0, u32 Name1, u32 Name2>
 #endif
 }
 
+// Float to integer like the game's CPU: too large values stop at the largest integer.
+inline s32 toFrame(f32 value) {
+    if (value >= 2147483648.0f)
+        return std::numeric_limits<s32>::max();
+    if (!(value >= -2147483648.0f))
+        return std::numeric_limits<s32>::min();
+    return static_cast<s32>(value);
+}
+
 [[maybe_unused]] void updateScreenXLinkAnims(ScreenXLinkController* self) {
     const u16 count = static_cast<u16>(self->mAnimCount);
     if (count == 0)
@@ -71,10 +82,10 @@ template <u32 Name0, u32 Name1, u32 Name2>
             if (speed < 0.0f) {
                 const u32 max_frame = botw::abi::call<u32>(kLayoutAnimGetMaxFrameAddr, anim);
                 const f32 cur = *reinterpret_cast<const be<f32>*>(anim + 0x0c);
-                frame = static_cast<s32>(static_cast<f32>(static_cast<f64>(max_frame)) - cur);
+                frame = toFrame(static_cast<f32>(static_cast<f64>(max_frame)) - cur);
             } else {
                 const f32 cur = *reinterpret_cast<const be<f32>*>(anim + 0x0c);
-                frame = static_cast<s32>(cur);
+                frame = toFrame(cur);
             }
             if (slot->mActive != 0) {
                 botw::abi::call<void>(kXLinkSetAnimFrameAddr,

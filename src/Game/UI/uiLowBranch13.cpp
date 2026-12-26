@@ -813,8 +813,8 @@ void updatePauseMenuOverlay_02ea6288(u8* self) {
     }
 }
 
-u32 dispatchShopButtonAction_02b4cde0(u8* self) {
-    if (callS32(0x02b36664u, self + 0x110u) == 0) {
+u32 dispatchShopButtonAction_02b4cde0(u8* self, u32 a1) {
+    if (callS32(0x02b36664u, self + 0x110u, a1) == 0) {
         return 0u;
     }
 
@@ -931,7 +931,7 @@ void broadcastUiSoundEvent_02b4179c(u8* self) {
 
     writeU32(safeStr + 0x00u, readU32(self + 0x04u));
     writeU32(safeStr + 0x04u, kSafeStringVtblAddr);
-    callVoid(0x0339c4b4u, safeStr);
+    callVoid(0x0339c4b4u, safeStr, self);
 
     writePtr(bufStr + 0x00u, bufStr + 0x0cu);
     writeU32(bufStr + 0x04u, kBufferedSafeStringVtblAddr);

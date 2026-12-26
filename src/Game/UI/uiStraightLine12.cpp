@@ -246,8 +246,10 @@ template <typename... Args> [[maybe_unused]] inline void tailCallVoid(u32 target
     writeU8(dst + 0x08u, 0u);
 }
 
+template <typename... ExtraArgs>
 [[maybe_unused]] inline u32 runBasicRaycastQuery(u32 initFnAddr, const u8* posA, const u8* posB,
-                                                 u8* outHitPos, u8* outNormal, u8* outExtra) {
+                                                 u8* outHitPos, u8* outNormal, u8* outExtra,
+                                                 ExtraArgs... extraArgs) {
     botw::GuestLocal<std::array<u8, 184>> buf;
     u8* base = buf.ptr()->data();
     u8* maskPtr = base + 0x00u;
@@ -257,7 +259,7 @@ template <typename... Args> [[maybe_unused]] inline void tailCallVoid(u32 target
 
     copyWords(vecA, posA, 3u);
     copyWords(vecB, posB, 3u);
-    callVoid(0x02b63a20u, vecA, vecB);
+    callVoid(0x02b63a20u, vecA, vecB, extraArgs...);
     writeU32(maskPtr, 15u);
     callVoid(0x034cc1f8u, query, 0u, maskPtr);
     callVoid(initFnAddr, query);
@@ -269,7 +271,7 @@ template <typename... Args> [[maybe_unused]] inline void tailCallVoid(u32 target
 
 [[maybe_unused]] inline u32 runMaskedRaycastQuery(u32 initFnAddr, const u8* posA, const u8* posB,
                                                   u32 mask, u8* outHitPos, u8* outNormal,
-                                                  u8* outExtra) {
+                                                  u8* outExtra, f32 f1) {
     botw::GuestLocal<std::array<u8, 184>> buf;
     u8* base = buf.ptr()->data();
     u8* maskPtr = base + 0x00u;
@@ -279,7 +281,7 @@ template <typename... Args> [[maybe_unused]] inline void tailCallVoid(u32 target
 
     copyWords(vecA, posA, 3u);
     copyWords(vecB, posB, 3u);
-    callVoid(0x02b63a20u, vecA, vecB);
+    callVoid(0x02b63a20u, vecA, vecB, f1);
     writeU32(maskPtr, 15u);
     callVoid(0x034cc1f8u, query, 0u, maskPtr);
     callVoid(initFnAddr, query);
@@ -396,7 +398,7 @@ u8 checkSegmentNoWorldHit_02b6227c(const u8* startPos, const u8* endPos) {
 }
 
 u32 raycastActorFilteredA_02b676c4(const u8* posA, const u8* posB, u32 mask, u8* actor,
-                                   u8* outHitPos, u8* outNormal, u8* outExtra) {
+                                   u8* outHitPos, u8* outNormal, u8* outExtra, f32 f1) {
     botw::GuestLocal<std::array<u8, 184>> buf;
     u8* base = buf.ptr()->data();
     u8* maskPtr = base + 0x00u;
@@ -406,7 +408,7 @@ u32 raycastActorFilteredA_02b676c4(const u8* posA, const u8* posB, u32 mask, u8*
 
     copyWords(vecA, posA, 3u);
     copyWords(vecB, posB, 3u);
-    callVoid(0x02b63a20u, vecA, vecB);
+    callVoid(0x02b63a20u, vecA, vecB, f1);
     writeU32(maskPtr, 15u);
     callVoid(0x034cc1f8u, query, 0u, maskPtr);
     callVoid(0x033a57e4u, query);
@@ -466,7 +468,7 @@ void initUiDrawStaticConfig_0309170c() {
 }
 
 u32 raycastWorldLayer13_02b66684(const u8* posA, const u8* posB, u8* outHitPos, u8* outNormal,
-                                 u8* outExtra) {
+                                 u8* outExtra, f32 f1) {
     botw::GuestLocal<std::array<u8, 188>> buf;
     u8* base = buf.ptr()->data();
     u8* maskPtr = base + 0x00u;
@@ -477,7 +479,7 @@ u32 raycastWorldLayer13_02b66684(const u8* posA, const u8* posB, u8* outHitPos, 
 
     copyWords(vecA, posA, 3u);
     copyWords(vecB, posB, 3u);
-    callVoid(0x02b63a20u, vecA, vecB);
+    callVoid(0x02b63a20u, vecA, vecB, f1);
     writeU32(maskPtr, 15u);
     callVoid(0x034cc1f8u, query, 0u, maskPtr);
     callVoid(0x033a5600u, query);
@@ -490,7 +492,7 @@ u32 raycastWorldLayer13_02b66684(const u8* posA, const u8* posB, u8* outHitPos, 
 }
 
 u32 raycastActorFilteredB_02b67a70(const u8* posA, const u8* posB, u32 mask, u8* actor,
-                                   u8* outHitPos, u8* outNormal, u8* outExtra) {
+                                   u8* outHitPos, u8* outNormal, u8* outExtra, f32 f1) {
     botw::GuestLocal<std::array<u8, 184>> buf;
     u8* base = buf.ptr()->data();
     u8* maskPtr = base + 0x00u;
@@ -500,7 +502,7 @@ u32 raycastActorFilteredB_02b67a70(const u8* posA, const u8* posB, u32 mask, u8*
 
     copyWords(vecA, posA, 3u);
     copyWords(vecB, posB, 3u);
-    callVoid(0x02b63a20u, vecA, vecB);
+    callVoid(0x02b63a20u, vecA, vecB, f1);
     writeU32(maskPtr, 15u);
     callVoid(0x034cc1f8u, query, 0u, maskPtr);
     callVoid(0x033a5600u, query);
@@ -690,22 +692,22 @@ void projectVectorLocal_030c2c78(const u8* self, u8* outVec, const u8* inVec) {
 }
 
 u32 raycastWorldLayerA_02b675a0(const u8* posA, const u8* posB, u32 mask, u8* outHitPos,
-                                u8* outNormal, u8* outExtra) {
-    return runMaskedRaycastQuery(0x033a57e4u, posA, posB, mask, outHitPos, outNormal, outExtra);
+                                u8* outNormal, u8* outExtra, f32 f1) {
+    return runMaskedRaycastQuery(0x033a57e4u, posA, posB, mask, outHitPos, outNormal, outExtra, f1);
 }
 
 u32 raycastWorldLayerB_02b677bc(const u8* posA, const u8* posB, u32 mask, u8* outHitPos,
-                                u8* outNormal, u8* outExtra) {
-    return runMaskedRaycastQuery(0x033a5818u, posA, posB, mask, outHitPos, outNormal, outExtra);
+                                u8* outNormal, u8* outExtra, f32 f1) {
+    return runMaskedRaycastQuery(0x033a5818u, posA, posB, mask, outHitPos, outNormal, outExtra, f1);
 }
 
 u32 raycastWorldLayerC_02b67984(const u8* posA, const u8* posB, u32 mask, u8* outHitPos,
-                                u8* outNormal, u8* outExtra) {
-    return runMaskedRaycastQuery(0x033a5600u, posA, posB, mask, outHitPos, outNormal, outExtra);
+                                u8* outNormal, u8* outExtra, f32 f1) {
+    return runMaskedRaycastQuery(0x033a5600u, posA, posB, mask, outHitPos, outNormal, outExtra, f1);
 }
 
 void updateUiGaugeCounts_02f0e3f8(u8* self, u32 p1, u32 p2) {
-    callVoid(0x02f0de34u);
+    callVoid(0x02f0de34u, self, p1, p2);
     callVoid(0x02f0dfa4u, self, p1, p2);
 
     const f64 bias = readGuestF64(0x10223ff8u);
@@ -843,7 +845,7 @@ void projectVectorActive_030c1068(u8* self, u8* outVec, const u8* inVec) {
 }
 
 u32 raycastWorldDefault_02b674bc(const u8* posA, const u8* posB, u8* outHitPos, u8* outNormal,
-                                 u8* outExtra) {
+                                 u8* outExtra, f32 f1) {
     botw::GuestLocal<std::array<u8, 184>> buf;
     u8* base = buf.ptr()->data();
     u8* maskPtr = base + 0x00u;
@@ -853,7 +855,7 @@ u32 raycastWorldDefault_02b674bc(const u8* posA, const u8* posB, u8* outHitPos, 
 
     copyWords(vecA, posA, 3u);
     copyWords(vecB, posB, 3u);
-    callVoid(0x02b63a20u, vecA, vecB);
+    callVoid(0x02b63a20u, vecA, vecB, f1);
     writeU32(maskPtr, 15u);
     callVoid(0x034cc1f8u, query, 0u, maskPtr);
     callVoid(0x033a5600u, query);
@@ -895,7 +897,7 @@ u32 computeModelBoundingRadius_02b2c924(u32 unused0, u32 unused1, u8* outRadius,
         return 0u;
     }
 
-    callVoid(0x034898ecu, modelObj);
+    callVoid(0x034898ecu, modelObj, unused1);
 
     botw::GuestLocal<std::array<u8, 24>> aabbBuf;
     u8* aabb = aabbBuf.ptr()->data();
@@ -1020,8 +1022,8 @@ s32 evalNamedBlackboardRounded_02b61020(const u8* self, u32 key) {
 }
 
 u32 raycastWorldLayerD_02b63b00(const u8* posA, const u8* posB, u8* outHitPos, u8* outNormal,
-                                u8* outExtra) {
-    return runBasicRaycastQuery(0x033a575cu, posA, posB, outHitPos, outNormal, outExtra);
+                                u8* outExtra, f32 f1) {
+    return runBasicRaycastQuery(0x033a575cu, posA, posB, outHitPos, outNormal, outExtra, f1);
 }
 
 u32 raycastWorldLayerE_02b678a8(const u8* posA, const u8* posB, u8* outHitPos, u8* outNormal,

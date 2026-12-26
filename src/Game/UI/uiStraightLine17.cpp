@@ -498,7 +498,7 @@ void initStaticMessageBuffer_030aa57c(u8* outPtrSlot, u8* heap, u32 param3, u32 
     }
 }
 
-void showDebugBanner_02b418c4(const u8* strPtrSlot, u32 arg) {
+u32 showDebugBanner_02b418c4(const u8* strPtrSlot, u32 arg) {
     botw::GuestLocal<std::array<u8, 152>> buf;
     u8* base = buf.ptr()->data();
     u8* safeStr = base + 0x00u;
@@ -507,7 +507,7 @@ void showDebugBanner_02b418c4(const u8* strPtrSlot, u32 arg) {
 
     writePtr(safeStr + 0x00u, readPtr(strPtrSlot));
     writeU32(safeStr + 0x04u, 0x10263910u);
-    callVoid(0x0339c5c4u, safeStr);
+    callVoid(0x0339c5c4u, safeStr, safeStr);
     writePtr(dstStr + 0x00u, charBuf);
     writeU32(dstStr + 0x04u, 0x10263950u);
     writeU32(dstStr + 0x08u, 0x80u);
@@ -517,7 +517,8 @@ void showDebugBanner_02b418c4(const u8* strPtrSlot, u32 arg) {
     callVoid(readGuestU32(readU32(safeStr + 0x04u) + 0x1cu), safeStr);
     callVoid(0x030b0e10u, dstStr, guestPtr(0x101ae1fcu), readPtr(safeStr + 0x00u));
     u8* mgr = readGuestPtr(0x1046d5b0u);
-    callVoid(0x0320fa14u, readPtr(readPtr(mgr + 0x710u)), arg, dstStr, readU8(mgr + 0x714u), 0u);
+    return callU32(0x0320fa14u, readPtr(readPtr(mgr + 0x710u)), arg, dstStr, readU8(mgr + 0x714u),
+                   0u);
 }
 
 void clearActorFormFlagsA_02b43f28(u8* unit) {
@@ -654,8 +655,9 @@ void updateShopPreviewCamera_02fb2598(u8* screen) {
         writeU32(vecB + 0x00u, readU32(vecA + 0x00u));
         writeU32(vecB + 0x04u, readU32(vecA + 0x04u));
         writeU32(vecB + 0x08u, readU32(vecA + 0x08u));
-        callVoid(0x02fb23d4u, screen, vecB, readGuestF32(0x1046acecu), readGuestF32(0x1046ace8u));
-        callVoid(0x02e8421cu, screen + 0x22e8u);
+        const f32 result = botw::abi::call<f32>(
+            0x02fb23d4u, screen, vecB, readGuestF32(0x1046acecu), readGuestF32(0x1046ace8u));
+        callVoid(0x02e8421cu, screen + 0x22e8u, result);
     }
 }
 
@@ -775,7 +777,7 @@ void updateUiTimerOverlay_02e8580c(u8* overlay) {
     writeU32(overlay + 0x6cu, 0x02e84b2cu);
     writePtr(overlay + 0x70u, overlay + 0x7cu);
     writeU16(overlay + 0x6au, 0xffffu);
-    callVoid(0x02e83ee0u, overlay, 0u);
+    callVoid(0x02e83ee0u, overlay, 0u, 0x1u);
 }
 
 void bindUiPaneEntry_02e92d2c(u8* pane, u8* entry) {

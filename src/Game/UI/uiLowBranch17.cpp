@@ -513,9 +513,10 @@ void updateGameOverScreenPrompt_02f9b864(u8* self) {
     u8* const strB = base + 0x08u;
     u8* const msgBuf = base + 0x10u;
 
-    if (readPtr(self + 0x1b70u) != nullptr &&
-        callS32(0x02d497c4u, readGuestPtr(0x10463f38u)) != 0) {
-        const u16 kind = static_cast<u16>(callU32(0x02b72c30u));
+    const u32 player =
+        readPtr(self + 0x1b70u) != nullptr ? callU32(0x02d497c4u, readGuestPtr(0x10463f38u)) : 0u;
+    if (player != 0u) {
+        const u16 kind = static_cast<u16>(callU32(0x02b72c30u, player));
         u8* const anim = readPtr(self + 0x1b70u);
         f32 frame = readGuestF32(0x1023a85cu);
         if ((kind > 1u && kind < 4u) || kind == 8u) {

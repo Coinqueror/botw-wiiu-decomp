@@ -1041,12 +1041,12 @@ u32 stepScrollIndexWrap_02e80068(u8* self, u8* indexPtr, u32 callbackArg, u32 mo
     u32 wrapped = 0u;
     if (hitPrev) {
         writeS32(indexPtr, (reversed == 0) ? (totalCount - 1) : 0);
-        callVoid(0x02e7d404u, self, callbackArg);
+        callVoid(0x02e7d404u, self, callbackArg, modeArg);
         wrapped = 1u;
     }
     if (hitNext) {
         writeS32(indexPtr, (reversed != 0) ? (totalCount - 1) : 0);
-        callVoid(0x02e7d32cu, self, callbackArg);
+        callVoid(0x02e7d32cu, self, callbackArg, modeArg);
         wrapped = 1u;
     }
     return wrapped;

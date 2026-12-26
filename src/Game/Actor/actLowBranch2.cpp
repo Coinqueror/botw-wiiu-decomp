@@ -331,8 +331,8 @@ void computeQuantizedPos_02861970(u8* outVec, u8* targetPtr) {
     const u32 qz = roundFloatWithBias(divZ, zeroVal, 0x101489b0u, false);
     const f32 bias = readGuestF32(0x101489b8u);
 
-    const f32 outX = (ppcS32BiasToF32(qx, 0x101489b0u) * step + bias) * signX;
-    const f32 outZ = (ppcS32BiasToF32(qz, 0x101489b0u) * step + bias) * signZ;
+    const f32 outX = std::fma(ppcS32BiasToF32(qx, 0x101489b0u), step, bias) * signX;
+    const f32 outZ = std::fma(ppcS32BiasToF32(qz, 0x101489b0u), step, bias) * signZ;
     writeF32(outVec + 0x00u, outX);
     writeF32(outVec + 0x04u, zeroVal);
     writeF32(outVec + 0x08u, outZ);
@@ -689,7 +689,7 @@ u32 checkTargetInRange_02a30f00(u8* self) {
         u8* queryOut = buf + 0x10u;
 
         callVoid(0x0347d69cu, readGuestPtr(0x1046fe50u), handle, queryOut,
-                 readGuestF32(0x10502df0u));
+                 readGuestF32(0x10502df0u), sub + 0x8u);
         if (callU32(0x03473414u, handle) != 0u) {
             const u32 elem = callU32(0x03473bc0u, handle);
             writeU32(typeOut, 1u);
@@ -780,7 +780,7 @@ void updateTargetLockInfo_027a2288(u8* self) {
     u8* vecA = buf + 0x0cu;
     u8* vecB = buf + 0x18u;
 
-    u8* nameCstr = callPtr(0x033aade8u, sub);
+    u8* nameCstr = callPtr(0x033aade8u, sub, readU32(self));
     writePtr(strBuf + 0x00u, nameCstr);
     writeU32(strBuf + 0x04u, kSafeStringVtable);
 

@@ -519,7 +519,7 @@ u32 hasShopItemDescription(u8* itemInfo) {
 
     botw::GuestLocal<be<u32>> outCStr;
     *outCStr.ptr() = 0u;
-    callVoid(0x02e1d794u, outCStr.ptr(), keyBuf.ptr(), itemIdx);
+    callVoid(0x02e1d794u, outCStr.ptr(), keyBuf.ptr(), itemIdx, 0x0u);
     return (readU8(guestPtr(static_cast<u32>(*outCStr.ptr()))) != readGuestU8(0x10263a00u)) ? 1u
                                                                                             : 0u;
 }

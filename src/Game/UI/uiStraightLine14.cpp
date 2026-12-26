@@ -893,7 +893,8 @@ void uploadRenderTargetColor_030a4f34(u8* target, u8* surface, u32 slice, u8* he
     }
 }
 
-u32 registerNavPoint_02b66f68(u8* nav, u8* pos, u8* mtx) {
+u32 registerNavPoint_02b66f68(u8* nav, u8* pos, u8* mtx, f32 f1, f32 f2, f32 f3, f32 f4, f32 f5,
+                              f32 f6) {
     if (nav == nullptr) {
         return 0u;
     }
@@ -921,7 +922,7 @@ u32 registerNavPoint_02b66f68(u8* nav, u8* pos, u8* mtx) {
     writeF32(vecB + 0x04u, m12);
     writeF32(vecB + 0x08u, m22);
 
-    if (callS32(0x02b66938u, pos, vecA, vecB) != 0 &&
+    if (callS32(0x02b66938u, pos, vecA, vecB, f1, f2, f3, f4, f5, f6) != 0 &&
         callS32(0x02b66eecu, nav, pos, 0u, 0xffffffffu) != 0) {
         return 1u;
     }
@@ -1013,11 +1014,12 @@ void updateGaugeSweep_02b4684c(u8* gauge) {
     }
 }
 
-f64 computeNormalizedDistRatio_02b7e83c(u8* unused, const u8* posA, const u8* posB) {
+f64 computeNormalizedDistRatio_02b7e83c(u8* unused, const u8* posA, const u8* posB, f32 f1,
+                                        f32 f2) {
     (void)unused;
     botw::GuestLocal<std::array<u8, 12>> vecBuf;
     u8* vec = vecBuf.ptr()->data();
-    callVoid(0x02b65a94u, vec);
+    callVoid(0x02b65a94u, vec, posA, posB, f1, f2);
 
     const f32 dz = readF32(posB + 0x08u) - readF32(posA + 0x08u);
     const f32 dx = readF32(posB + 0x00u) - readF32(posA + 0x00u);

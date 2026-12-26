@@ -285,9 +285,9 @@ template <size_t N>
     return 0u;
 }
 
-[[maybe_unused]] inline void spawnActorWithFlagImpl(const u8* actorName, const u8* posVec, u8* mtx,
-                                                    u8* outHandle, u8 flag, u32 flagKeyAddr,
-                                                    u32 posKeyAddr, bool syncCall) {
+[[maybe_unused]] inline u32 spawnActorWithFlagImpl(const u8* actorName, const u8* posVec, u8* mtx,
+                                                   u8* outHandle, u8 flag, u32 flagKeyAddr,
+                                                   u32 posKeyAddr, bool syncCall) {
     botw::GuestLocal<std::array<u8, 204>> reqBuf;
     u8* req = reqBuf.ptr()->data();
     writeU32(req + 0x00u, 0u);
@@ -308,10 +308,9 @@ template <size_t N>
 
     u8* actorMgr = readGuestPtr(0x1047c2b8u);
     if (syncCall) {
-        callVoid(0x037b5e8cu, actorMgr, actorName, mtx, outHandle, req, 0u, 1u);
-    } else {
-        callVoid(0x037b5cb8u, actorMgr, actorName, mtx, req, outHandle, 0u);
+        return callU32(0x037b5e8cu, actorMgr, actorName, mtx, outHandle, req, 0u, 1u);
     }
+    return callU32(0x037b5cb8u, actorMgr, actorName, mtx, req, outHandle, 0u);
 }
 
 [[maybe_unused]] inline void setUiInputGroupsEnabled(u32 enabled) {
@@ -608,10 +607,10 @@ void resetUiManagerState_03049c68(u8* self) {
     callVoid(0x03049aacu, self);
 }
 
-void spawnActorWithFlagB_02b793f4(const u8* actorName, const u8* posVec, u8* mtx, u8* outHandle,
-                                  u8 flag) {
-    spawnActorWithFlagImpl(actorName, posVec, mtx, outHandle, flag, 0x101b06a8u, 0x101b06a4u,
-                           false);
+u32 spawnActorWithFlagB_02b793f4(const u8* actorName, const u8* posVec, u8* mtx, u8* outHandle,
+                                 u8 flag) {
+    return spawnActorWithFlagImpl(actorName, posVec, mtx, outHandle, flag, 0x101b06a8u, 0x101b06a4u,
+                                  false);
 }
 
 void applyActorMaterialHit_02c1c9f0(u8* self, const u8* hitInfo) {
@@ -963,7 +962,7 @@ u8* constructWorkerThread_04213dac(u8* self, u32 priority, u8* heap) {
 u8* getStreamGroupElement_03fbc8b0(const u8* self, s32 index) {
     const u8* group = ensureStreamGroupReady(self, 0x1aeu, 0x103fffe0u, 0x10400100u, 0x79f9d886u,
                                              0x103fff70u, 0x166u);
-    return readPtr(group + 0x48u) + static_cast<u32>(index) * 0x10u;
+    return guestPtr(readU32(group + 0x48u) + static_cast<u32>(index) * 0x10u);
 }
 
 u8* processCollisionManifold_0403e210(const u8* pairData, u8* bodyInfo, u8* manifold) {

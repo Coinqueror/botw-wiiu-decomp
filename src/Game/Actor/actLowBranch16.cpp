@@ -736,12 +736,12 @@ u32 checkInventorySlotValid_0273cf04(u8* self) {
     return result;
 }
 
-void deleteNamedLinkedActor_028b0eec(u8* self) {
+void deleteNamedLinkedActor_028b0eec(u8* self, u32 a1) {
     static constexpr RttiEntry kOwnerRtti{0x10487aa4u, 0x10487aa0u, 0x10155428u};
     static constexpr RttiEntry kActorBaseRtti{0x10485cd8u, 0x10485cdcu, 0x101553c8u};
 
     botw::GuestLocal<std::array<u8, 8>> keyStr;
-    writeSafeString(keyStr.ptr()->data(), callU32(0x028af9f0u, self));
+    writeSafeString(keyStr.ptr()->data(), callU32(0x028af9f0u, self, a1));
 
     u8* const owner = castActorRtti(readPtr(self), kOwnerRtti);
     if (owner == nullptr) {

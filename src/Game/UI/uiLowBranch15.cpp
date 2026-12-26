@@ -397,7 +397,7 @@ void refreshShopCategoryItems_02fefb2c(u8* self) {
         }
         itemCount = static_cast<u32>(readS32(basePtr) + static_cast<s32>(*outIdx.ptr()));
         writeU32(self + 0x1b84u, itemCount);
-        callVoid(0x03a403fcu, self);
+        callVoid(0x03a403fcu, self, itemCount);
         itemCount = readU32(self + 0x1b84u);
     } else {
         callVoid(0x02fef670u, self, static_cast<s32>(*outIdx.ptr()));
@@ -416,9 +416,10 @@ void refreshShopCategoryItems_02fefb2c(u8* self) {
         if (catIdx < 3u) {
             listPtr += catIdx * 4u;
         }
-        if (callS32(0x02f06b58u, readPtr(listPtr), readU32(self + 0x1b84u)) > -1) {
-            writeU32(self + 0x1b80u,
-                     callU32(0x02ebb180u, readPtr(self + 0x1b68u), readU32(self + 0x1b8cu)));
+        const s32 itemIdx = callS32(0x02f06b58u, readPtr(listPtr), readU32(self + 0x1b84u));
+        if (itemIdx > -1) {
+            writeU32(self + 0x1b80u, callU32(0x02ebb180u, readPtr(self + 0x1b68u),
+                                             readU32(self + 0x1b8cu), itemIdx));
         }
         u8* const subScreen = getGlobalUiScreen(0x2fu, 0x1049175cu, 0x10491760u, 0x1024ac64u);
         if (subScreen != nullptr) {
@@ -545,9 +546,9 @@ void updateTitleSelectState_02ff3e0c(u8* self) {
         return;
     }
 
-    if (callS32(0x02f116bcu) == 0) {
+    if (callS32(0x02f116bcu, readU32(self + 0x1ed0u)) == 0) {
         if (callS32(0x02fedad0u, self, 0u) != 0) {
-            callVoid(0x02fedbe4u);
+            callVoid(0x02fedbe4u, self, 0x1u);
             writeU32(self + 0x1dd8u, 0u);
             callVoid(0x03625e5cu, self + 0xd0u, guestPtr(0x10544170u));
             return;
@@ -1001,7 +1002,7 @@ u32 bindActorModelBoneSlot_02b3c418(u8* self, u8* mgr, u8* modelRes, u8* keyStr)
 u32 setupUiSceneTransition_02e6644c(u8* self, u8* flagPtr) {
     u32 lockState = 1u;
     if (readU32(flagPtr) != 0u) {
-        lockState = callU32(0x030aa420u, readGuestPtr(0x1046c8b0u));
+        lockState = callU32(0x030aa420u, readGuestPtr(0x1046c8b0u), readU32(flagPtr));
     }
 
     u8* target = nullptr;
@@ -1203,15 +1204,14 @@ u32 getHeldActorProfileKind_02d752f8(u8* self) {
     return 0u;
 }
 
-void applyActorEquipmentTag_03089c7c(u8* nameStr) {
+f32 applyActorEquipmentTag_03089c7c(u8* nameStr) {
     u8* const actor = callPtr(0x03089ab0u, 0u);
     if (actor != nullptr) {
         u8* const target = vcallAt<u8*>(actor, 0xe8u, 0x30cu);
         u8* const infoMgr = readGuestPtr(0x1046ca84u);
         if (target != nullptr) {
             if (readU8(readPtr(nameStr)) == readGuestU8(kNullCharAddr)) {
-                callVoid(0x03198c50u, target, 0u, 0u);
-                return;
+                return callF32(0x03198c50u, target, 0u, 0u);
             }
             botw::GuestLocal<std::array<u8, 0x0c>> tagBuf;
             callVoid(0x0396bd98u, tagBuf.ptr()->data());
@@ -1220,20 +1220,17 @@ void applyActorEquipmentTag_03089c7c(u8* nameStr) {
                 if (callS32(0x0310e564u, infoMgr, tagBuf.ptr()->data(), readPtr(nameStr), 1u) !=
                     0) {
                     if (callS32(0x0310e678u, infoMgr, tagBuf.ptr()->data(), 0x8f5d0d55u) != 0) {
-                        callVoid(0x03198c50u, target, 3u, 1u);
-                        return;
+                        return callF32(0x03198c50u, target, 3u, 1u);
                     }
                     if (callS32(0x0310e678u, infoMgr, tagBuf.ptr()->data(), 0x2813d81bu) != 0) {
-                        callVoid(0x03198c50u, target, 2u, 1u);
-                        return;
+                        return callF32(0x03198c50u, target, 2u, 1u);
                     }
-                    callVoid(0x03198c50u, target, 0u, 0u);
-                    return;
+                    return callF32(0x03198c50u, target, 0u, 0u);
                 }
             }
         }
     }
-    callVoid(0x0307bef0u);
+    return callF32(0x0307bef0u);
 }
 
 u32 tryTriggerPlayerFallEvent_02d15560(u8* self) {
@@ -1385,7 +1382,7 @@ void destroyPauseScreenBase_02f7ecf0(u8* self, u32 flags) {
     writeU32(self + 0x0cu, 0x102337ccu);
 
     if (readU32(self + 0x1b80u) != 0u) {
-        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const alloc = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(self + 0x1b80u));
         vcallAt<void>(alloc, 0x0cu, 0x3cu, readPtr(self + 0x1b80u));
         writeU32(self + 0x1b7cu, 0u);
         writeU32(self + 0x1b80u, 0u);

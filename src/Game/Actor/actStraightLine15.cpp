@@ -477,7 +477,7 @@ u32 handleSeqNextMessage_02892a64(u8* self, u8* msg) {
     return 1u;
 }
 
-void raycastActorFloor_0203fb84(u8* self, u8* outHit, u32 downward) {
+u32 raycastActorFloor_0203fb84(u8* self, u8* outHit, u32 downward) {
     u8* sub = readPtr(self + 0x0cu);
     const s32 boneIdx = static_cast<s32>(readU32(sub + 0x10u));
 
@@ -507,8 +507,8 @@ void raycastActorFloor_0203fb84(u8* self, u8* outHit, u32 downward) {
     writeF32(buf + 0x10u, (downward != 0u) ? (baseY - halfHeight) : baseY);
     writeF32(buf + 0x14u, baseZ);
 
-    callVoid(0x02b67a70u, buf + 0x00u, buf + 0x0cu, 0u, readPtr(self + 0x04u), outHit, 0u, 0u,
-             readGuestF32(0x10007f2cu));
+    return callU32(0x02b67a70u, buf + 0x00u, buf + 0x0cu, 0u, readPtr(self + 0x04u), outHit, 0u, 0u,
+                   readGuestF32(0x10007f2cu));
 }
 
 void triggerAudioParamAndSound_0269b028(u8* self) {

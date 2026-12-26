@@ -569,9 +569,9 @@ u32 addTargetPosParam_0294c25c(u8* paramPack, u8* keyCstr) {
     return 1u;
 }
 
-u32 getActorLinkPosOrBase_02005250(u8* self, u8* outPos) {
+u32 getActorLinkPosOrBase_02005250(u8* self, u8* outPos, u32 a2) {
     if (((readU16(self + 0x90cu) >> 9u) & 1u) == 0u) {
-        return callU32(0x03799e94u, self, outPos);
+        return callU32(0x03799e94u, self, outPos, a2);
     }
 
     botw::GuestLocal<std::array<u8, 0x0cu>> linkBuf;
@@ -695,9 +695,9 @@ void cleanupObjLinks_02374bf0(u8* self, u8* actor) {
     }
 }
 
-u32 getActorFromGlobalHandle_024c3ef0() {
+u32 getActorFromGlobalHandle_024c3ef0(u8* a0) {
     botw::GuestLocal<std::array<u8, 0x0cu>> linkBuf;
-    u8* holder = callPtr(0x024c3cf0u);
+    u8* holder = callPtr(0x024c3cf0u, a0);
     const u32 ok = resolveActorBaseLink(linkBuf.ptr()->data(), holder + 0x10u,
                                         {0x10485cd8u, 0x10485cdcu, 0x100c7e34u});
     if (ok == 0u || readU32(linkBuf.ptr()->data() + 0x04u) == 0u) {
@@ -794,7 +794,7 @@ void updateMountState_02a0dbb4(u8* self, s32 mountFlag) {
                                         {0x10485cd8u, 0x10485cdcu, 0x10186c50u});
     if (ok != 0u) {
         if (mountFlag != 0) {
-            callVoid(0x030e0a38u, linkBuf.ptr()->data());
+            callVoid(0x030e0a38u, linkBuf.ptr()->data(), 0x0u);
         } else {
             callVoid(0x030e0984u, linkBuf.ptr()->data(), 0u);
         }

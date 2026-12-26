@@ -683,7 +683,7 @@ u32 checkTargetDistanceAndAction_027f49e4(u8* self) {
     u8* const actor = readPtr(self + 0x00u);
     const f32 dz = readF32(self + 0x120u) - readF32(actor + 0x224u);
     const f32 dx = readF32(self + 0x118u) - readF32(actor + 0x204u);
-    const f32 distSq = dx * dx + dz * dz;
+    const f32 distSq = std::fma(dx, dx, dz * dz);
 
     f32 invDist = readGuestF32(0x10138d58u);
     const f32 maxDist = readGuestF32(0x10138ebcu);
@@ -691,7 +691,7 @@ u32 checkTargetDistanceAndAction_027f49e4(u8* self) {
         const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(distSq)));
         const f32 three = readGuestF32(0x10138d94u);
         const f32 half = readGuestF32(0x10138d90u);
-        invDist = -(est * est * distSq - three) * (est * half);
+        invDist = -std::fma(est * est, distSq, -three) * (est * half);
     }
     const bool inRange = !((invDist * distSq) > maxDist);
 
@@ -1096,7 +1096,8 @@ void cleanupActorBaseLink_02a2fe38(u8* actor) {
 u32 checkEnemyAttackReady_025beffc(u8* self) {
     static constexpr RttiEntry kEnemyRtti{0x104867bcu, 0x104867b8u, 0x100ed21cu};
 
-    if (readS32(readPtr(self + 0x44u)) < 0 || callU32(0x0294d734u, readPtr(self + 0x00u)) == 0u) {
+    if (readS32(readPtr(self + 0x44u)) < 0 ||
+        callU32(0x0294d734u, readPtr(self + 0x00u), readU32(readPtr(self + 0x44u))) == 0u) {
         u8* const enemy = castActorRttiUncond(readPtr(self + 0x00u), kEnemyRtti);
         if (enemy != nullptr && ((readU16(enemy + 0xaa4u) >> 4u) & 1u) != 0u &&
             callU32(0x029511c0u, readPtr(self + 0x00u), readU32(readPtr(self + 0x28u))) == 0u &&

@@ -1013,7 +1013,7 @@ void advanceCreditsScrollAnim_0303b7ac(u8* self) {
         return;
     }
 
-    callVoid(0x03605d1cu);
+    callVoid(0x03605d1cu, self);
     u8* const targetObj = callPtr(0x03a28768u, readPtr(self + 0x1cu), 0x60u);
     if (readGuestU32(0x10492160u) == 0u) {
         writeGuestU32(0x10492160u, 1u);

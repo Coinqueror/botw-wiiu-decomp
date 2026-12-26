@@ -487,7 +487,7 @@ void updateTargetTrack0215f5e4(u8* self) {
         u8* tmpVec = buf + 0x0cu;
         u8* matOut = buf + 0x18u;
 
-        callVoid(0x02017804u, matOut, self + 0x38u);
+        callVoid(0x02017804u, matOut, self + 0x38u, clamped);
         callVoid(0x020227f0u, tmpVec, matOut);
         copyVec3(argVec, tmpVec);
         const u32 belowThresh = readF32(self + 0x4cu) < readGuestF32(0x100317a4u) ? 1u : 0u;
@@ -499,7 +499,7 @@ void updateTargetTrack0215f5e4(u8* self) {
 }
 
 u8 checkTagFlag020dd968(u8* self, u8* targetObj) {
-    if (callU32(0x03286cbcu, self + 0x10u) != 0u || targetObj == nullptr) {
+    if (callU32(0x03286cbcu, self + 0x10u, targetObj) != 0u || targetObj == nullptr) {
         return 1u;
     }
 
