@@ -131,10 +131,8 @@ class ParamPack {
         return true;
     }
 
-    // lfs/stfs copies go through a double register, which quiets signalling NaNs.
-    static void copyVariable(be<f32>* dst, const be<f32>& src) {
-        *dst = static_cast<f32>(static_cast<f64>(static_cast<f32>(src)));
-    }
+    static void copyVariable(be<f32>* dst, const be<f32>& src) { *dst = src; }
+    // One component after the other: source and target may overlap.
     static void copyVariable(sead::Vector3f* dst, const sead::Vector3f& src) {
         copyVariable(&dst->x, src.x);
         copyVariable(&dst->y, src.y);
