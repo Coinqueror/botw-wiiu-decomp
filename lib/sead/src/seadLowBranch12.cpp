@@ -348,7 +348,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
         subArr += slotIdx * subElemStride;
     }
     if (readU32(subArr + globalArrOff + 0x14u) != 0u) {
-        callVoid(0x04347d58u, readU32(subArr + globalArrOff + 0x04u),
+        callVoid(0x040045f0u, readU32(subArr + globalArrOff + 0x04u),
                  readU32(subArr + globalArrOff + 0x14u), readU32(subArr + globalArrOff + 0x00u),
                  readU32(subArr + globalArrOff + 0x08u) + readU32(subArr + globalArrOff + 0x0cu),
                  0u, 1u, 0u);
@@ -381,7 +381,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
         if (maxLen <= static_cast<s32>(copyLen)) {
             copyLen = static_cast<u32>(maxLen - 1);
         }
-        callVoid(0x0434bff8u, dstBuf, srcBuf, copyLen, 0u);
+        callVoid(0x04004fd0u, dstBuf, srcBuf, copyLen, 0u);
         writeU8(dstBuf + copyLen, terminator);
     }
     writeU32(self + 0x04u, finalVtblAddr);
@@ -659,7 +659,7 @@ u64 computeSampleByteOffset_03cc2b40(u8* self, u32 sampleIdx, u8* outChunkIdx) {
 
     const s32 entryCount = readS32(self + 0x3cu);
     if (readU8(self + 0x48u) != 0u) {
-        const u64 seekPos = callU64(0x03cc2adcu, self);
+        const u64 seekPos = callU64(0x03cc2adcu, self, sampleIdx);
         const s32 targetChunk = static_cast<s32>(seekPos >> 32u);
         const s32 curChunk = readS32(self + 0x40u);
         if (targetChunk != curChunk) {

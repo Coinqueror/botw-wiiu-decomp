@@ -803,7 +803,7 @@ u8* allocPoolListNode04255fb8(u8* pool, u32 valA, u32 valB, u32 flag) {
 
 u8* constructFileSystemMgr03f7ac38(u8* self, const u8* config, s32 skipMount) {
     if (self == nullptr) {
-        u8* const sysPtr = callPtr(0x0434d168u, guestPtr(0x1045cc14u));
+        u8* const sysPtr = callPtr(0x04005288u, guestPtr(0x1045cc14u));
         u8* const heap = readPtr(readPtr(sysPtr) + 0x2cu);
         self = callPtr(readU32(readPtr(heap) + 0x14u), heap, 0x678u);
         if (self == nullptr) {
@@ -881,7 +881,8 @@ void destroyRenderStage03aad3f4(u8* self, u32 flags) {
                 stages = readPtr(self + 0x61cu);
             }
         }
-        u8* const allocator = callPtr(0x030a9eb8u, readGuestU32(0x1046c8b0u));
+        u8* const allocator =
+            callPtr(0x030a9eb8u, readGuestU32(0x1046c8b0u), readPtr(self + 0x61cu));
         callVoid(readU32(readPtr(allocator + 0x0cu) + 0x3cu), allocator, readPtr(self + 0x61cu));
         writeU32(self + 0x618u, 0u);
         writeU32(self + 0x61cu, 0u);

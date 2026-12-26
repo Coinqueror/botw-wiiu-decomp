@@ -301,7 +301,7 @@ void initializeAglGraphicsSystem(u8* config) {
     callVoid(0x03b4a5b8u, toHostPtr(readGuestU32(0x1047ee64u)), readU32(config + 0x1cu), heap);
 
     if (readU32(config + 8u) != 0u) {
-        callVoid(0x03abc9a4u);
+        callVoid(0x03abc9a4u, readU32(config + 0x08u));
         callVoid(0x03abcb94u, toHostPtr(readGuestU32(0x1047eb84u)),
                  toHostPtr(readU32(config + 8u)));
     }
@@ -366,7 +366,7 @@ u8* setupLightMapRenderTarget(u8* self, u8* argObj, u32 slotIdx, u32 width, u32 
         u8* tex = callPtr(0x03ac487cu, texMgr, argObj, texName.ptr()->data(), 0x1du, width, height,
                           1u, 1u, 0u, mipFlag ^ 1u, 1u, 0u);
         writeU32(entryPtr + 0x6d8u, toGuestAddr(tex));
-        callVoid(0x03a82dc8u, entryPtr + 0x264u);
+        callVoid(0x03a82dc8u, entryPtr + 0x264u, tex);
         callVoid(0x02f4c3c0u, entryPtr + 0x71cu, tex, readU8(entryPtr + 0x7c2u),
                  readU16(entryPtr + 0x7c0u));
         writeU32(entryPtr + 0x6f8u, entryAddr + 0x71cu);
@@ -375,7 +375,7 @@ u8* setupLightMapRenderTarget(u8* self, u8* argObj, u32 slotIdx, u32 width, u32 
         u8* tex = callPtr(0x03ac487cu, texMgr, argObj, texName.ptr()->data(), 0x1au, width, height,
                           1u, 1u, 0u, mipFlag ^ 1u, 1u, 0u);
         writeU32(entryPtr + 0x6d8u, toGuestAddr(tex));
-        callVoid(0x03a82dc8u, entryPtr + 0x264u);
+        callVoid(0x03a82dc8u, entryPtr + 0x264u, tex);
         callVoid(0x02f4c3c0u, entryPtr + 0x71cu, tex, 0u, 0u);
         writeU32(entryPtr + 0x6fcu, 0u);
         writeU32(entryPtr + 0x6f8u, entryAddr + 0x71cu);
@@ -383,7 +383,7 @@ u8* setupLightMapRenderTarget(u8* self, u8* argObj, u32 slotIdx, u32 width, u32 
         u8* tex = callPtr(0x03ac487cu, texMgr, argObj, texName.ptr()->data(), 0x1au, width, height,
                           2u, 1u, 0u, mipFlag ^ 1u, 1u, 0u);
         writeU32(entryPtr + 0x6d8u, toGuestAddr(tex));
-        callVoid(0x03a82dc8u, entryPtr + 0x264u);
+        callVoid(0x03a82dc8u, entryPtr + 0x264u, tex);
         callVoid(0x02f4c3c0u, entryPtr + 0x71cu, tex, 0u, 0u);
         callVoid(0x02f4c3c0u, entryPtr + 0x874u, tex, 0u, 1u);
         writeU32(entryPtr + 0x6fcu, entryAddr + 0x874u);
@@ -797,7 +797,7 @@ u8* constructStaticLightMapMgr(u8* self) {
 }
 
 void initTextureDataFromInfo(u8* self, u8* texInfo, u8* heap) {
-    callVoid(0x03a7ffa0u);
+    callVoid(0x03a7ffa0u, self);
 
     botw::GuestLocal<std::array<u8, 160>> texData{};
     u8* texDataPtr = texData.ptr()->data();

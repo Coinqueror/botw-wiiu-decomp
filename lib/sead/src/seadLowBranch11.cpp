@@ -511,13 +511,13 @@ u32 submitVideoFrame_03c3eea4(u8* self, u32 frameValid, u8* frameDesc, s32 mode,
     return 1u;
 }
 
-s32 readChunkDataA_03cc18f4(u8* self, u8* stream) {
+s32 readChunkDataA_03cc18f4(u8* self, u8* stream, u32 a2) {
     if (stream == nullptr) {
         return -1;
     }
 
     const u32 savedPos = readU32(stream + 0x0cu);
-    const s32 availErr = callS32(0x03cb5c84u, self, stream);
+    const s32 availErr = callS32(0x03cb5c84u, self, stream, a2);
     if (availErr != 0) {
         return availErr;
     }
@@ -570,12 +570,12 @@ s32 readChunkDataA_03cc18f4(u8* self, u8* stream) {
     return 0;
 }
 
-s32 readChunkDataB_03cbaeb4(u8* self, u8* stream) {
+s32 readChunkDataB_03cbaeb4(u8* self, u8* stream, u32 a2) {
     if (stream == nullptr) {
         return -1;
     }
 
-    const s32 availErr = callS32(0x03cb5c84u, self, stream);
+    const s32 availErr = callS32(0x03cb5c84u, self, stream, a2);
     if (availErr != 0) {
         return availErr;
     }
@@ -737,7 +737,7 @@ u64 resolveFrameByteOffset_03cc0b4c(u8* self, u32 frameIdx, u8* outTrack) {
 
     const s32 entryCount = readS32(self + 0x3cu);
     if (readU8(self + 0x48u) != 0u) {
-        const u64 trackFrame = callU64(0x03cc0ae8u, self);
+        const u64 trackFrame = callU64(0x03cc0ae8u, self, frameIdx);
         const u32 track = static_cast<u32>(trackFrame >> 32u);
         if (track != readU32(self + 0x40u)) {
             if (outTrack != nullptr) {

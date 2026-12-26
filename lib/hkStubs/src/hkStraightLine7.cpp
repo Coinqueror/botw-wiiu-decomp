@@ -696,7 +696,7 @@ s32 readCheckedChannelState_03c9839c(u8* ctx, u32 mode, u32 channelIdx, u32 outP
     writeU32(tmp + 0x00u, 0u);
     writeU32(tmp + 0x04u, 0u);
     u8* sub = callPtr(0x03c96bbcu, ctx, mode);
-    const s32 res = static_cast<s32>(callU32(0x03c98020u, ctx, 2u, tmp));
+    const s32 res = static_cast<s32>(callU32(0x03c98020u, ctx, 2u, tmp, outPtr));
     if (res == 0 && static_cast<s32>(callU32(readU32(readPtr(sub + 0x18u) + 0x3cu), sub, channelIdx,
                                              outPtr)) != 0) {
         return static_cast<s32>(0xff676988u);
@@ -706,7 +706,7 @@ s32 readCheckedChannelState_03c9839c(u8* ctx, u32 mode, u32 channelIdx, u32 outP
 
 u32 seekStreamPosition_03c2c1e0(u8* self, s32 offset, u32 origin) {
     if (callU32(0x03c2be5cu, self, offset, origin) == 0u) {
-        return callU32(0x03c163dcu, self, offset);
+        return callU32(0x03c163dcu, self, offset, origin);
     }
     if (origin == 0u) {
         writeS32(self + 0x9cu, offset);
@@ -740,7 +740,7 @@ u32 advanceStreamCursor_03c3d570(u8* self) {
         writeU32(localVal, readU32(self + 0x2f8u));
         if (callU32(cb, localVal, readU32(self + 0x3cu)) != 0u) {
             writeU32(self + 0x2f8u, readU32(localVal));
-            callVoid(0x03c3ce60u, self);
+            callVoid(0x03c3ce60u, self, readU32(localVal));
             writeU32(self + 0x2fcu, readU32(self + 0x300u));
             return 1u;
         }

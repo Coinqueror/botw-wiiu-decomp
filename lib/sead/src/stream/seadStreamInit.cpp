@@ -41,21 +41,19 @@ template <u32 CheckFnAddr, u32 SkipFnAddr, u32 ReadByteFnAddr>
     *tmp.ptr() = 0ull;
 #endif
 
-    if (stream == nullptr)
-        return 0;
-
 #if BOTW_GUEST_LAYOUT
-    if (botw::abi::call<s32>(CheckFnAddr, self, static_cast<s32>(count), stream) != 0)
-        return -128;
-
-    if (botw::abi::call<u32>(SkipFnAddr, self, static_cast<s32>(count), stream) == count)
-        return 0;
-
     u8* tmp_bytes = reinterpret_cast<u8*>(tmp.ptr());
-    s32 idx = static_cast<s32>(8u - count);
     s32 ok = 0;
-    for (; idx < 8; ++idx) {
-        ok = botw::abi::call<s32>(ReadByteFnAddr, stream, tmp_bytes + idx);
+    if (stream != nullptr) {
+        if (botw::abi::call<s32>(CheckFnAddr, self, static_cast<s32>(count), stream) != 0)
+            return -128;
+
+        if (botw::abi::call<u32>(SkipFnAddr, self, static_cast<s32>(count), stream) == count)
+            return 0;
+
+        for (s32 idx = static_cast<s32>(8u - count); idx < 8; ++idx) {
+            ok = botw::abi::call<s32>(ReadByteFnAddr, stream, tmp_bytes + idx);
+        }
     }
     if (dst != nullptr && ok == 0) {
         botw::abi::call<void>(kMemcpyAddr, dst, tmp_bytes, 8u);
@@ -64,6 +62,7 @@ template <u32 CheckFnAddr, u32 SkipFnAddr, u32 ReadByteFnAddr>
     (void)self;
     (void)dst;
     (void)count;
+    (void)stream;
     (void)CheckFnAddr;
     (void)SkipFnAddr;
     (void)ReadByteFnAddr;

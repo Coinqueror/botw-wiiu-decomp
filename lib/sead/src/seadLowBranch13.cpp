@@ -12,7 +12,7 @@
 namespace {
 
 [[maybe_unused]] constexpr u32 kCafeOsMemcpyAddr = 0x04004fd0u;
-[[maybe_unused]] constexpr u32 kArenaSysHolderFnAddr = 0x0434d168u;
+[[maybe_unused]] constexpr u32 kArenaSysHolderFnAddr = 0x04005288u;
 [[maybe_unused]] constexpr u32 kArenaSysHolderArgAddr = 0x1045cc14u;
 [[maybe_unused]] constexpr u32 kOperatorNewAddr = 0x0308e578u;
 
@@ -469,7 +469,7 @@ void buildTextVertexColorData_03c4cb34(u8* self, u8* drawArg) {
         writeF32(pkt + 0x44u, one);
         writeF32(pkt + 0x48u, one);
         writeF32(pkt + 0x4cu, alphaNorm);
-        callVoid(0x03c589d8u);
+        callVoid(0x03c589d8u, colorData);
     } else {
         const u32 off = (((static_cast<u32>(attrFlags) >> 10u) & 3u) +
                          ((static_cast<u32>(attrFlags) >> 6u) & 1u)) *
@@ -489,7 +489,7 @@ void buildTextVertexColorData_03c4cb34(u8* self, u8* drawArg) {
         writeF32(pkt + 0x44u, u8ToNormFloat(readU8(extra + 0x04u), bias, denom));
         writeF32(pkt + 0x48u, u8ToNormFloat(readU8(extra + 0x05u), bias, denom));
         writeF32(pkt + 0x4cu, u8ToNormFloat(readU8(extra + 0x06u), bias, denom) * alphaNorm);
-        callVoid(0x03c589d8u);
+        callVoid(0x03c589d8u, colorData);
     }
 
     u8* const drawTarget = readPtr(drawArg + 0xa8u) + 8u;
@@ -827,7 +827,7 @@ u32 initArchiveResourceReader_03c3c988(u8* self) {
             }
             if (callS32(readU32(readPtr(reader + 0x0cu) + 0x6cu), reader) != 0 &&
                 readU32(self + 0x2c8u) != 0u && readU32(self + 0x2ccu) != 0u) {
-                callVoid(0x03c16ba0u, reader);
+                callVoid(0x03c16ba0u, reader, readU32(self + 0x2c8u), readU32(self + 0x2ccu));
             }
             writePtr(self + 0x14u, reader);
         }

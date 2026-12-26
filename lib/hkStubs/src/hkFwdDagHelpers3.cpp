@@ -120,7 +120,7 @@ namespace {
     } else {
         [[maybe_unused]] u8* v10 = stackBuf.ptr()->data() + 8u;
 #if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c11 = botw::abi::call<u32>(0x03ce1400u, v10);
+        [[maybe_unused]] const u32 c11 = botw::abi::call<u32>(0x03ce1400u, v10, a1);
 #else
         [[maybe_unused]] const u32 c11 = 0u;
 #endif
@@ -510,12 +510,12 @@ namespace {
     return m11;
 }
 
-[[maybe_unused]] u32 fwdHelper3_041f95d0(u32 a0) {
+[[maybe_unused]] u32 fwdHelper3_041f95d0(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
     botw::GuestLocal<std::array<u8, 64>> stackBuf;
     [[maybe_unused]] u32 v0 = readGuestU32((a0 + 16u));
     [[maybe_unused]] u32 v1 = readGuestU32((a0 + 12u));
 #if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c2 = botw::abi::call<u32>(0x03f78c20u, v0);
+    [[maybe_unused]] const u32 c2 = botw::abi::call<u32>(0x03f78c20u, v0, a1, a2, a3, a4, a5, a6);
 #else
     [[maybe_unused]] const u32 c2 = 0u;
 #endif

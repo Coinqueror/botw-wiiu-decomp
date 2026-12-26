@@ -634,11 +634,11 @@ u32 initMediaTimeRange03cbee24(u8* self, u8* mediaObj, const u8* flagPtr, const 
     return 0u;
 }
 
-s32 readMediaTrackHeader03cbcd70(u8* self, u8* stream) {
+s32 readMediaTrackHeader03cbcd70(u8* self, u8* stream, u32 a2) {
     if (stream == nullptr) {
         return -1;
     }
-    s32 rc = callS32(0x03cb5c84u, self, stream);
+    s32 rc = callS32(0x03cb5c84u, self, stream, a2);
     if (rc != 0) {
         return rc;
     }

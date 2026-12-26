@@ -271,7 +271,7 @@ u32 computeParticleMotionSample(f32 timeStep, u8* outVel, u8* outDir, u8* emitte
 
     const f32 periodNum = uint32ToF32ViaBias(readGuestU32(0x103d3370u), 0x103c5040u);
     const f32 invScale = periodNum / scaleGlobal;
-    const f32 angle = std::fmaf(-freqScale, readGuestF32(0x103c504cu), phaseAccum) * invScale;
+    const f32 angle = -std::fmaf(freqScale, readGuestF32(0x103c504cu), -phaseAccum) * invScale;
 
     const u64 convRes = callU64(0x0421184cu, angle);
     const u32 lowBits = static_cast<u32>(convRes & 0xffffffffu);

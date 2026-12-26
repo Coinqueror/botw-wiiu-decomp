@@ -365,8 +365,8 @@ void queryAndApplyCollisionPair(u8* callParam0, u8* callParam1, u8* callParam2, 
     callVoid(0x03fb7e70u, queryCtx.ptr()->data(), 2u);
 }
 
-u8* createFieldValueWrapper(u8* ctx) {
-    u8* entry = callPtr(0x03f78a04u, readU32(ctx + 0x24u));
+u8* createFieldValueWrapper(u8* ctx, u32 a1) {
+    u8* entry = callPtr(0x03f78a04u, readU32(ctx + 0x24u), a1);
     u8* owner = readPtr(ctx + 0x0cu);
     const u32 val18 = readU32(ctx + 0x18u);
     const u32 val14 = readU32(ctx + 0x14u);
@@ -456,7 +456,7 @@ s32 decodeAacChannelElement(u8* ctx, u32 elemArg, u32 extraArg) {
     return decodeRes;
 }
 
-u32 isValidMatrix3x4(const u8* mat) {
+u32 isValidMatrix3x4(const u8* mat, f32 f1) {
     const u32 w0 = readU32(mat + 0x00u);
     const u32 w1 = readU32(mat + 0x04u);
     const u32 w2 = readU32(mat + 0x08u);
@@ -464,7 +464,7 @@ u32 isValidMatrix3x4(const u8* mat) {
     const u32 w9 = readU32(mat + 0x24u);
     const u32 w10 = readU32(mat + 0x28u);
 
-    const u32 subRes = callU32(0x03f965b8u, mat + 0x10u);
+    const u32 subRes = callU32(0x03f965b8u, mat + 0x10u, f1);
     if (((w0 >> 23u) & 0xffu) < 0xffu && ((w1 >> 23u) & 0xffu) < 0xffu &&
         ((w2 >> 23u) & 0xffu) < 0xffu && ((w8 >> 23u) & 0xffu) < 0xffu &&
         ((w9 >> 23u) & 0xffu) < 0xffu && ((w10 >> 23u) & 0xffu) < 0xffu && subRes != 0u) {
@@ -628,7 +628,7 @@ void initStreamOutputState(u8* ctx, u32 useAltAlloc) {
         const u32 byteSize = readU32(ctx + 0x78u) * readU32(ctx + 0x80u);
         if (useAltAlloc != 0u) {
             const u32 altFn = readU32(allocOps + 0x10u);
-            const u32 strideArg = callU32(0x03c7308cu, readU32(ctx + 0x7cu));
+            const u32 strideArg = callU32(0x03c7308cu, readU32(ctx + 0x7cu), alignVal);
             const u32 buf =
                 callU32(altFn, ctx, 1u, 0u, byteSize, strideArg, readU32(state + 0x10u));
             writeU32(state + 0x08u, buf);
@@ -1018,7 +1018,7 @@ u8* createReflectedMemoryPool(u8* callParam0) {
 void deactivateWorldBody(u8* world, u8* entity) {
     u8* body = readPtr(entity + 0xc8u);
     writeU32(entity + 0x08u, 0u);
-    callVoid(0x040cea5cu, body);
+    callVoid(0x040cea5cu, body, entity);
 
     if (readS16(body + 0x20u) != -1 && readU32(body + 0x50u) == 0u && world[0xc4] != 0u) {
         const u16 idx = readU16(body + 0x20u);

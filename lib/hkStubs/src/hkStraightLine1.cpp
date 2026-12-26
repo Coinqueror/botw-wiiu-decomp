@@ -164,9 +164,9 @@ void multiplyUint64PairToUint128Pair(u8* out, const u8* lhs, const u8* rhs) {
     writeU64(out + 0x18u, secondProduct.hi);
 }
 
-void addGeneratedUint256Offset(u8* value) {
+void addGeneratedUint256Offset(u8* value, u32 a1, u32 a2) {
     botw::GuestLocal<std::array<u8, 32>> offset;
-    callVoid(0x042a4380u, offset.ptr()->data());
+    callVoid(0x042a4380u, offset.ptr()->data(), a1, a2);
     addUint256Words(value, value, offset.ptr()->data());
 }
 

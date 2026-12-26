@@ -11,7 +11,7 @@
 
 namespace {
 
-[[maybe_unused]] constexpr u32 kArenaSysHolderFnAddr = 0x0434d168u;
+[[maybe_unused]] constexpr u32 kArenaSysHolderFnAddr = 0x04005288u;
 [[maybe_unused]] constexpr u32 kArenaSysHolderArgAddr = 0x1045cc14u;
 [[maybe_unused]] constexpr u32 kOperatorNewAddr = 0x0308e578u;
 
@@ -201,13 +201,13 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     writeU32(self + 0x18u, vtblA);
     writeU32(self + 0x1cu, vtblB);
     if (readPtr(self + ptrOffA) != nullptr) {
-        u8* const heapA = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heapA = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(self + ptrOffA));
         callVoid(readU32(readPtr(heapA + 0x0cu) + 0x3cu), heapA, readPtr(self + ptrOffA));
         writeU32(self + countOffA, 0u);
         writeU32(self + ptrOffA, 0u);
     }
     if (readPtr(self + ptrOffB) != nullptr) {
-        u8* const heapB = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u));
+        u8* const heapB = callPtr(0x030a9eb8u, readGuestPtr(0x1046c8b0u), readPtr(self + ptrOffB));
         callVoid(readU32(readPtr(heapB + 0x0cu) + 0x3cu), heapB, readPtr(self + ptrOffB));
         writeU32(self + countOffB, 0u);
         writeU32(self + ptrOffB, 0u);
@@ -289,7 +289,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
         return 0u;
     }
     u8* const basePtr = guestPtr(alignedBase);
-    callVoid(0x043480c8u, 0x40u, readU32(basePtr + regOffA), readU32(basePtr + regOffB));
+    callVoid(0x040046d0u, 0x40u, readU32(basePtr + regOffA), readU32(basePtr + regOffB));
     writeU32(outBasePtr, alignedBase);
     return alignedMid + sizeB;
 }
@@ -395,7 +395,7 @@ void processStreamPacket_03c2b394(u8* self, s32 packetIdx, u32 packetArg) {
     }
 
     botw::GuestLocal<std::array<u8, 8>> streamCtx{};
-    callVoid(0x03c3445cu, streamCtx.ptr()->data());
+    callVoid(0x03c3445cu, streamCtx.ptr()->data(), parsedObj);
     botw::GuestLocal<std::array<u8, 16>> decState{};
     u8* const dec = decState.ptr()->data();
     writeU8(dec + 0x0cu, 0u);
