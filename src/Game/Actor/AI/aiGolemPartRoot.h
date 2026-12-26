@@ -9,6 +9,7 @@ class GolemPartRoot : public ksys::act::ai::Ai {
   public:
     static GolemPartRoot* construct(GolemPartRoot* self, const InitArg* arg);
     bool init_(sead::Heap* heap);
+    void enter_(ksys::act::ai::InlineParamPack* params);
     void loadParams_();
 
     void leave_();

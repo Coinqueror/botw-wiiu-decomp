@@ -17,6 +17,23 @@ void AnimalRoam::loadParams_() {
 
 bool AnimalRoam::init_(sead::Heap* heap) { return botw::abi::call<bool>(0x024da3ecu, this, heap); }
 
+void AnimalRoam::enter_(ksys::act::ai::InlineParamPack* params) {
+    botw::abi::call<void>(0x024da3f4u, this, params);
+    void* nav = virtualCall<void*>(rawPtr(mActor), 0xe8u, 44u);
+    if (nav == nullptr) {
+        aiSetFailed(this);
+        return;
+    }
+
+    auto* actor = rawPtr(mActor);
+    mStartPos.x = fieldAt<be<f32>>(actor, 0x204u);
+    mStartPos.y = fieldAt<be<f32>>(actor, 0x214u);
+    mStartPos.z = fieldAt<be<f32>>(actor, 0x224u);
+
+    animal::resetNavMeshCharacter(nav);
+    virtualCall<void>(this, 0x0cu, 35u);
+}
+
 void AnimalRoam::leave_() { botw::abi::call<void>(0x024da450u, this); }
 
 bool AnimalRoam::checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const {
@@ -31,6 +48,7 @@ BOTW_EXPORT(0x024db87c, &AnimalRoam::loadParams_);
 
 BOTW_EXPORT(0x024db4c4, &ksys::act::ai::ActionBase::destroyBaseDefault<0x024da398u>);
 BOTW_EXPORT(0x024db518, &AnimalRoam::init_);
+BOTW_EXPORT(0x024db51c, &AnimalRoam::enter_);
 BOTW_EXPORT(0x024db878, &AnimalRoam::leave_);
 BOTW_EXPORT(0x024dca08, &aiHandlePendingChildChange);
 BOTW_EXPORT(0x024dca50, &AnimalRoam::checkDerivedRuntimeTypeInfo);

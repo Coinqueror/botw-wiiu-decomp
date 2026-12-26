@@ -45,6 +45,81 @@ bool ForestGiantRoot::init_(sead::Heap* heap) {
     return true;
 }
 
+void ForestGiantRoot::enter_(ksys::act::ai::InlineParamPack* params) {
+    auto* actor = rawPtr(mActor);
+    {
+        auto* key = botw::abi::call<SafeStringView*>(0x033a4330u);
+        virtualCall<void>(key, 0x04u, 2);
+        if (void* list = botw::abi::call<void*>(0x037a7ef0u, actor, rawPtr(key->cstr))) {
+            s32 count = static_cast<s32>(fieldAt<be<s32>>(list, 0x0cu));
+            for (s32 i = 0; i < count; ++i) {
+                void* body =
+                    (static_cast<u32>(i) < static_cast<u32>(count))
+                        ? rawPtr(fieldAt<gptr<void>>(rawPtr(fieldAt<gptr<void>>(list, 0x14u)),
+                                                     static_cast<u32>(i) * 4u))
+                        : nullptr;
+                if (body == nullptr)
+                    continue;
+                if (botw::abi::call<u32>(0x03485c18u, body) == 0u &&
+                    botw::abi::call<u32>(0x03486c10u, body) == 0u) {
+                    botw::abi::call<void>(0x03485e4cu, body);
+                }
+                count = static_cast<s32>(fieldAt<be<s32>>(list, 0x0cu));
+            }
+        }
+    }
+
+    actor = rawPtr(mActor);
+    {
+        auto* key = botw::abi::call<SafeStringView*>(0x033a4318u);
+        virtualCall<void>(key, 0x04u, 2);
+        if (void* list = botw::abi::call<void*>(0x037a7ef0u, actor, rawPtr(key->cstr))) {
+            s32 count = static_cast<s32>(fieldAt<be<s32>>(list, 0x0cu));
+            for (s32 i = 0; i < count; ++i) {
+                void* body =
+                    (static_cast<u32>(i) < static_cast<u32>(count))
+                        ? rawPtr(fieldAt<gptr<void>>(rawPtr(fieldAt<gptr<void>>(list, 0x14u)),
+                                                     static_cast<u32>(i) * 4u))
+                        : nullptr;
+                if (body == nullptr)
+                    continue;
+                botw::abi::call<void>(0x0348d300u, body, 0u);
+                count = static_cast<s32>(fieldAt<be<s32>>(list, 0x0cu));
+            }
+        }
+    }
+
+    if (*rawPtr(mCollisionFlag_s) != 0u) {
+        void* sub = botw::abi::call<void*>(0x02c199c0u, rawPtr(mActor));
+        auto& flags = fieldAt<be<u32>>(sub, 0x18u);
+        flags = static_cast<u32>(flags) | 0x18u;
+    }
+
+    if (void* sub = botw::abi::call<void*>(0x02c198d8u, rawPtr(mActor))) {
+        auto& flags = fieldAt<be<u32>>(sub, 0x10u);
+        flags = static_cast<u32>(flags) | 0x800u;
+    }
+
+    mActivePartMask = 0u;
+    for (s32 i = 0; i < botw::abi::call<s32>(0x0294ca64u, rawPtr(mActor)); ++i) {
+        if (botw::abi::call<u32>(0x0294d734u, rawPtr(mActor), i) != 0u)
+            mActivePartMask |= static_cast<u8>(1u << static_cast<u32>(i));
+    }
+
+    botw::abi::call<void>(0x02625b7cu, this);
+    botw::abi::call<void>(0x02b2f29cu, mSubobject);
+
+    botw::GuestLocal<sead::SafeString> dynamic_body(rodataStr<0x100f9f08u>("DynamicBody"));
+    botw::GuestLocal<sead::SafeString> body_name(rodataStr<0x100f9f00u>("Body"));
+    const f32 inf = static_cast<f32>(botw::global_at<be<f32>, 0x100f9edcu>());
+    botw::abi::call<void>(0x02b55ebcu, mBodyState, rawPtr(mActor), dynamic_body.ptr(),
+                          body_name.ptr(), botw::global_ptr_at<sead::SafeString, 0x10549fecu>(),
+                          inf);
+
+    botw::abi::call<void>(0x029594f4u, rawPtr(mActor));
+    botw::abi::call<void>(0x025e754cu, this, params);
+}
+
 void ForestGiantRoot::calc_() {
     botw::abi::call<void>(0x02b2fd24u, mSubobject);
     botw::abi::call<void>(0x02626508u, this);
@@ -69,7 +144,7 @@ void ForestGiantRoot::calc_() {
     s32 count = botw::abi::call<s32>(0x0294ca64u, rawPtr(mActor));
     for (s32 i = 0; i < count; ++i) {
         const u8 bit = static_cast<u8>(1u << (static_cast<u32>(i) & 0x3fu));
-        u8& flags = fieldAt<u8>(this, 0x328u);
+        u8& flags = mActivePartMask;
         if ((flags & bit) != 0u && botw::abi::call<u32>(0x0294d734u, rawPtr(mActor), i) == 0u) {
             flags &= static_cast<u8>(~bit);
             if (void* giant = dynamicCast<ForestGiantActorTypeNode>(rawPtr(mActor), 0xe8u)) {
@@ -97,6 +172,7 @@ bool ForestGiantRoot::checkDerivedRuntimeTypeInfo(
 }
 
 BOTW_EXPORT(0x02625bb8, &ForestGiantRoot::init_);
+BOTW_EXPORT(0x02625cec, &ForestGiantRoot::enter_);
 BOTW_EXPORT(0x02626714, &ForestGiantRoot::calc_);
 BOTW_EXPORT(0x0262766c, &aiHandlePendingChildChange);
 BOTW_EXPORT(0x0262781c, &ForestGiantRoot::checkDerivedRuntimeTypeInfo);

@@ -9,6 +9,7 @@ class AnimalRushAttack : public ksys::act::ai::Ai {
   public:
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     void enter_(ksys::act::ai::InlineParamPack* params);
+    void calc_();
     void loadParams_();
 
     bool isFailed() const;
@@ -21,7 +22,8 @@ class AnimalRushAttack : public ksys::act::ai::Ai {
     be<f32> mTimer2C{};
     be<f32> mTimerMax30{};
     be<f32> mTimerStep34{};
-    u8 mStatePad38[0x10]{};
+    sead::Vector3f mAttackPos{};
+    u8 mStatePad44[0x04]{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(AnimalRushAttack, mAttackTime_s, 0x20);
@@ -30,6 +32,7 @@ class AnimalRushAttack : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(AnimalRushAttack, mTimer2C, 0x2c);
         BOTW_CHECK_OFFSET(AnimalRushAttack, mTimerMax30, 0x30);
         BOTW_CHECK_OFFSET(AnimalRushAttack, mTimerStep34, 0x34);
+        BOTW_CHECK_OFFSET(AnimalRushAttack, mAttackPos, 0x38);
     }
 };
 BOTW_CHECK_SIZE(AnimalRushAttack, 0x48);
