@@ -10,6 +10,7 @@ class TreasureBoxRoot : public ksys::act::ai::Ai {
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     void leave_();
     void loadParams_();
+    void calc_();
     bool handleMessage_(const ksys::Message& msg);
 
   protected:
@@ -21,6 +22,10 @@ class TreasureBoxRoot : public ksys::act::ai::Ai {
     gptr<const be<bool>> mDebugDraw_s{};
     gptr<const be<bool>> mIsInGround_m{};
     gptr<const be<bool>> mEnableRevival_m{};
+    u8 mDigOutPlayed{};
+    u8 mIsEmerging{};
+    u8 mGroundCheckActive{};
+    BOTW_PAD(0x43, 0x01);
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(TreasureBoxRoot, mInGroundOffsetY_s, 0x20);
@@ -31,8 +36,11 @@ class TreasureBoxRoot : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(TreasureBoxRoot, mDebugDraw_s, 0x34);
         BOTW_CHECK_OFFSET(TreasureBoxRoot, mIsInGround_m, 0x38);
         BOTW_CHECK_OFFSET(TreasureBoxRoot, mEnableRevival_m, 0x3c);
+        BOTW_CHECK_OFFSET(TreasureBoxRoot, mDigOutPlayed, 0x40);
+        BOTW_CHECK_OFFSET(TreasureBoxRoot, mIsEmerging, 0x41);
+        BOTW_CHECK_OFFSET(TreasureBoxRoot, mGroundCheckActive, 0x42);
     }
 };
-BOTW_CHECK_SIZE(TreasureBoxRoot, 0x40);
+BOTW_CHECK_SIZE(TreasureBoxRoot, 0x44);
 
 } // namespace uking::ai

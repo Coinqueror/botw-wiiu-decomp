@@ -1,6 +1,7 @@
 #include "Game/Actor/AI/aiWindBoxPlace.h"
 #include "Game/Actor/AI/aiActorView.h"
 #include "Game/Actor/AI/aiGuest.h"
+#include "Game/Actor/AI/aiObjectPropsCommon.h"
 #include "Game/Actor/AI/aiSubobjectThunk.h"
 
 namespace uking::ai {
@@ -20,6 +21,49 @@ struct PauseMgrView {
 BOTW_CHECK_OFFSET(PauseMgrView, mState, 0x530);
 
 } // namespace
+
+bool WindBoxPlace::init_(sead::Heap* heap) {
+    void* actor = rawPtr(mActor);
+    const f32 sx = static_cast<f32>(fieldAt<be<f32>>(actor, 0x274u));
+    const f32 sy = static_cast<f32>(fieldAt<be<f32>>(actor, 0x278u));
+    const f32 sz = static_cast<f32>(fieldAt<be<f32>>(actor, 0x27cu));
+
+    botw::GuestLocal<sead::Vector3f> size;
+    size->x = sx * 2.0f;
+    size->y = sy * 2.0f;
+    size->z = sz + sz;
+
+    botw::GuestLocal<sead::Vector3f> pos;
+    botw::abi::call<void>(0x0379864cu, actor, pos.ptr());
+
+    botw::GuestLocal<props::Matrix34f> mtx;
+    botw::abi::call<void>(0x037985e0u, actor, mtx.ptr());
+
+    const f32 yaw = botw::abi::call<f32>(0x04210e90u, static_cast<f32>(mtx->m[0][2]),
+                                         static_cast<f32>(mtx->m[2][2]));
+    botw::GuestLocal<sead::Vector3f> rot;
+    rot->x = 0.0f;
+    rot->y = yaw;
+    rot->z = 0.0f;
+
+    pos->y = static_cast<f32>(pos->y) + sy;
+    botw::abi::call<void>(0x0366ffc0u, mSubobject, pos.ptr(), size.ptr(), rot.ptr(), heap, 0u);
+    botw::abi::call<void>(0x0366ff48u, mSubobject, static_cast<f32>(*rawPtr(mWindPower_m)));
+
+    static constexpr f32 kDirs[8][3] = {
+        {0.0f, 0.0f, 1.0f},  {-1.0f, 0.0f, 1.0f}, {-1.0f, 0.0f, 0.0f}, {-1.0f, 0.0f, -1.0f},
+        {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f, -1.0f}, {1.0f, 0.0f, 0.0f},  {1.0f, 0.0f, 1.0f},
+    };
+    botw::GuestLocal<sead::Vector3f> dir;
+    const u32 dir_idx = static_cast<u32>(*rawPtr(mWindDir_m));
+    if (dir_idx <= 7u) {
+        dir->x = kDirs[dir_idx][0];
+        dir->y = kDirs[dir_idx][1];
+        dir->z = kDirs[dir_idx][2];
+    }
+    botw::abi::call<void>(0x0366ff70u, mSubobject, dir.ptr());
+    return true;
+}
 
 void WindBoxPlace::calc_() {
     virtualCall<void>(rawPtr(mActor), 0xe8u, 106u);
@@ -46,6 +90,7 @@ bool WindBoxPlace::checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Inte
         sead::RuntimeTypeInfo::TypeNode<0x10485ed0u, 0x10486d38u, 0x10172df4u>>(type);
 }
 
+BOTW_EXPORT(0x0297b558, &WindBoxPlace::init_);
 BOTW_EXPORT(0x0297b784, &WindBoxPlace::calc_);
 BOTW_EXPORT(0x0297b980, &aiHandlePendingChildChange);
 BOTW_EXPORT(0x0297b9bc, &aiPostLeave);

@@ -1,6 +1,7 @@
 // Adapted from zeldaret/botw (see CREDITS.md) and verified against Wii U v208.
 #include "Game/Actor/AI/aiActorView.h"
 #include "Game/Actor/AI/aiGuest.h"
+#include "Game/Actor/AI/aiObjectPropsCommon.h"
 #include "Game/Actor/AI/aiSkeleton.h"
 #include "Game/Actor/AI/aiYunBoCannon.h"
 
@@ -93,6 +94,124 @@ void YunBoCannon::enter_(ksys::act::ai::InlineParamPack* params) {
     botw::abi::call<void>(0x029a33e4u, this);
 }
 
+void YunBoCannon::calc_() {
+    botw::abi::call<void>(0x025125e4u, this);
+    auto* child = static_cast<ksys::act::ai::ActionBase*>(props::getCurrentChild(this));
+    void* actor = rawPtr(mActor);
+    auto* mtx_actor = reinterpret_cast<const YunBoActorMtxView*>(actor);
+
+    if (botw::abi::call<u32>(0x0378da88u, reinterpret_cast<u8*>(this) + 0x168u) == 0u)
+        botw::abi::call<void>(0x029a32e8u, this);
+
+    u16 flags = static_cast<u16>(mField174);
+    if ((flags & 4u) != 0u) {
+        flags = static_cast<u16>(flags & ~0x10u);
+        mField174 = flags;
+    }
+
+    const char* idle_str = rodataStr<0x10177584u>("待機");
+    const char* open_str = rodataStr<0x10177594u>("装填口開放");
+    const char* loaded_str = rodataStr<0x101775b4u>("装填完了");
+
+    if (static_cast<s32>(*rawPtr(mCannonSpot_m)) == 0 &&
+        botw::abi::call<u32>(0x02e18e64u, 0u) != 0u) {
+        botw::abi::call<void>(0x02e18e74u, 0u, 0u);
+        if (props::isCurrentChild(this, open_str) || props::isCurrentChild(this, loaded_str)) {
+            botw::abi::call<void>(0x029a33e4u, this);
+            return;
+        }
+    }
+
+    if (props::isCurrentChild(this, idle_str)) {
+        if (botw::abi::call<u32>(0x0339a0d0u, actor) != 0u) {
+            mField174 = static_cast<u16>(static_cast<u16>(mField174) | 0x40u);
+            botw::GuestLocal<YunBoMatrix34> mtx;
+            *mtx.ptr() = mtx_actor->mMtx;
+
+            void* sub = rawPtr(fieldAt<gptr<void>>(actor, 0x330u));
+            const s16 idx_a = static_cast<s16>(fieldAt<be<s16>>(this, 0xd4u));
+            const s16 idx_b = static_cast<s16>(fieldAt<be<s16>>(this, 0xd6u));
+            if (sub != nullptr && idx_a != -1 && idx_b != -1) {
+                const u32 count = static_cast<u32>(fieldAt<be<u32>>(sub, 0x1cu));
+                void* elem = nullptr;
+                if (static_cast<u32>(idx_a) < count)
+                    elem = props::readPtrArrayEntry(sub, 0x24u, static_cast<u32>(idx_a));
+                void* bone = rawPtr(fieldAt<gptr<void>>(elem, 0x0u));
+                virtualCall<void>(bone, 0x74u, 13u, mtx.ptr());
+            }
+            botw::abi::call<void>(0x029a3488u, this, mtx.ptr(), 0x08000063u, 0u);
+            const u16 f = static_cast<u16>(mField174);
+            if ((f & 1u) != 0u && (f & 0x40u) != 0u) {
+                botw::abi::call<void>(0x029a3648u, this);
+                return;
+            }
+        } else {
+            const u16 f = static_cast<u16>(mField174);
+            if ((f & 0x40u) != 0u && (f & 1u) != 0u) {
+                botw::abi::call<void>(0x029a3648u, this);
+                return;
+            }
+        }
+    }
+
+    if (props::isCurrentChild(this, open_str)) {
+        if (botw::abi::call<u32>(0x0339a0d0u, actor) == 0u) {
+            botw::GuestLocal<YunBoMatrix34> mtx;
+            *mtx.ptr() = mtx_actor->mMtx;
+            virtualCall<void>(&mReturnAnchorName_s, 0x4u, 2u);
+            botw::GuestLocal<YunBoSafeStringView> name;
+            name->mStringTop = mReturnAnchorName_s.cstr();
+            name->mVtable = props::kSafeStringVtbl;
+            botw::abi::call<void>(0x029a3678u, this, mtx.ptr(), name.ptr());
+            botw::abi::call<void>(0x029a3488u, this, mtx.ptr(), 0x08000064u, 0u);
+            if ((static_cast<u16>(mField174) & 0x20u) != 0u) {
+                botw::abi::call<void>(0x029a3720u, this);
+                return;
+            }
+        } else if (botw::abi::call<u32>(0x029a3750u, this) != 0u) {
+            botw::abi::call<void>(0x029a375cu, this);
+            return;
+        }
+    }
+
+    if (props::isCurrentChild(this, loaded_str)) {
+        if (fieldAt<u8>(this, 0x98u) != 0u && fieldAt<u8>(this, 0x99u) != 0u &&
+            (static_cast<u16>(mField174) & 0x10u) == 0u) {
+            botw::GuestLocal<YunBoMatrix34> mtx;
+            *mtx.ptr() = mtx_actor->mMtx;
+            botw::abi::call<void>(0x029a3488u, this, mtx.ptr(), 0x08000066u, 0u);
+            botw::abi::call<void>(0x029a3778u, this);
+            return;
+        }
+        if (botw::abi::call<u32>(0x029a3750u, this) == 0u ||
+            botw::abi::call<u32>(0x0339a0d0u, actor) == 0u) {
+            botw::GuestLocal<YunBoMatrix34> mtx;
+            *mtx.ptr() = mtx_actor->mMtx;
+            virtualCall<void>(&mReturnAnchorName_s, 0x4u, 2u);
+            botw::GuestLocal<YunBoSafeStringView> name;
+            name->mStringTop = mReturnAnchorName_s.cstr();
+            name->mVtable = props::kSafeStringVtbl;
+            botw::abi::call<void>(0x029a3678u, this, mtx.ptr(), name.ptr());
+            botw::abi::call<void>(0x029a3488u, this, mtx.ptr(), 0x08000064u, 0u);
+            mField174 = static_cast<u16>(static_cast<u16>(mField174) | 0x10u);
+            if ((static_cast<u16>(mField174) & 0x20u) != 0u) {
+                botw::abi::call<void>(0x029a37c4u, this);
+                return;
+            }
+        }
+    }
+
+    if (!props::isCurrentChildRodata<0x1017758cu>(this, "発射") &&
+        !props::isCurrentChildRodata<0x101775a4u>(this, "ユン坊離脱") &&
+        !props::isCurrentChildRodata<0x101775c4u>(this, "装填完了後ユン坊離脱")) {
+        return;
+    }
+
+    if (!aiIsChildFinished(child) && !aiIsChildFailed(child))
+        return;
+    botw::abi::call<void>(0x029a33e4u, this);
+}
+
 void YunBoCannon::loadParams_() {
     botw::abi::call<void>(0x02512b40u, this); // uking::ai::BigCannon::loadParams_
     getStaticParam(&mReturnAnchorName_s, "ReturnAnchorName");
@@ -154,6 +273,7 @@ bool YunBoCannon::checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Inter
 
 BOTW_EXPORT(0x029a2fd8, &YunBoCannon::construct);
 BOTW_EXPORT(0x029a3414, &YunBoCannon::enter_);
+BOTW_EXPORT(0x029a37f4, &YunBoCannon::calc_);
 BOTW_EXPORT(0x029a3d8c, &YunBoCannon::loadParams_);
 BOTW_EXPORT(0x029a3e28, &YunBoCannon::handleMessage_);
 

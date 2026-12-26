@@ -10,6 +10,7 @@ class SnowBallNormal : public ksys::act::ai::Ai {
     void loadParams_();
 
     bool init_(sead::Heap* heap);
+    void calc_();
     void leave_();
     bool handleMessage_(const ksys::Message& message);
 
@@ -28,6 +29,13 @@ class SnowBallNormal : public ksys::act::ai::Ai {
     gptr<const be<f32>> mItemDropSetScaleOffset_s{};
     gptr<const be<f32>> mItemDropDeleteScaleOffset_s{};
     gptr<const be<f32>> mMinImpulseRatio_s{};
+    be<f32> mPrevPosX{};
+    be<f32> mPrevPosY{};
+    be<f32> mPrevPosZ{};
+    be<f32> mRefScale{};
+    be<f32> mDropScaleThreshold{};
+    u8 mDropFlag{};
+    BOTW_PAD(0xd5, 0x03);
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(SnowBallNormal, mScaleRate_s, 0x8c);
@@ -43,8 +51,12 @@ class SnowBallNormal : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(SnowBallNormal, mItemDropSetScaleOffset_s, 0xb4);
         BOTW_CHECK_OFFSET(SnowBallNormal, mItemDropDeleteScaleOffset_s, 0xb8);
         BOTW_CHECK_OFFSET(SnowBallNormal, mMinImpulseRatio_s, 0xbc);
+        BOTW_CHECK_OFFSET(SnowBallNormal, mPrevPosX, 0xc0);
+        BOTW_CHECK_OFFSET(SnowBallNormal, mRefScale, 0xcc);
+        BOTW_CHECK_OFFSET(SnowBallNormal, mDropScaleThreshold, 0xd0);
+        BOTW_CHECK_OFFSET(SnowBallNormal, mDropFlag, 0xd4);
     }
 };
-BOTW_CHECK_SIZE(SnowBallNormal, 0xc0);
+BOTW_CHECK_SIZE(SnowBallNormal, 0xd8);
 
 } // namespace uking::ai
