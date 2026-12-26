@@ -8,6 +8,7 @@ namespace uking::action {
 class OpenEnduranceFloorNumber : public ksys::act::ai::Action {
   public:
     static OpenEnduranceFloorNumber* construct(OpenEnduranceFloorNumber* self, const InitArg* arg);
+    void enter_(ksys::act::ai::InlineParamPack* params);
     void calc_();
     bool init_(sead::Heap* heap);
     void leave_();

@@ -7,15 +7,25 @@ namespace uking::action {
 
 class EventPlayUiBossHpAction : public ksys::act::ai::Action {
   public:
+    void enter_(ksys::act::ai::InlineParamPack* params);
+    void calc_();
     void leave_();
     void loadParams_();
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
 
   protected:
     gptr<be<s32>> mClipIndex_d{};
+    gptr<void> mBossHpUi{};
+    be<u32> mBossGaugeId{};
+    be<s32> mPrevGaugeRate{};
 
-    static void checkOffsets_() { BOTW_CHECK_OFFSET(EventPlayUiBossHpAction, mClipIndex_d, 0x10); }
+    static void checkOffsets_() {
+        BOTW_CHECK_OFFSET(EventPlayUiBossHpAction, mClipIndex_d, 0x10);
+        BOTW_CHECK_OFFSET(EventPlayUiBossHpAction, mBossHpUi, 0x14);
+        BOTW_CHECK_OFFSET(EventPlayUiBossHpAction, mBossGaugeId, 0x18);
+        BOTW_CHECK_OFFSET(EventPlayUiBossHpAction, mPrevGaugeRate, 0x1c);
+    }
 };
-BOTW_CHECK_SIZE(EventPlayUiBossHpAction, 0x14);
+BOTW_CHECK_SIZE(EventPlayUiBossHpAction, 0x20);
 
 } // namespace uking::action

@@ -3,6 +3,7 @@
 
 #include "Game/Actor/Action/actionCommon.h"
 #include "Game/Actor/Action/actionGuestHelpers.h"
+#include "Game/Actor/Action/actionUiEventHelpers.h"
 
 namespace uking::action {
 
@@ -20,6 +21,25 @@ OpenDungeonSmallTitleSetLabel::construct(OpenDungeonSmallTitleSetLabel* self, co
         detail::writeField<u32>(self, off + 4, 0x10263910u);
     }
     return self;
+}
+
+void OpenDungeonSmallTitleSetLabel::enter_(ksys::act::ai::InlineParamPack* params) {
+    (void)params;
+    void* ui_mgr = detail::readGlobalPtr(ui_detail::kUiManagerPtrAddr);
+    if (!ui_mgr || mLabelName_d.cstr()[0] == ui_detail::nullChar()) {
+        detail::setFailed(this);
+        return;
+    }
+    botw::GuestLocal<sead::FixedSafeString<256>> label_a;
+    ui_detail::initFixedSafeString(label_a);
+    ui_detail::copySafeStringIntoFixed(label_a.ptr(), mLabelName_d, 0x1008b7dcu, 0x1008b80cu);
+
+    botw::GuestLocal<sead::FixedSafeString<256>> label_b;
+    ui_detail::initFixedSafeString(label_b);
+    ui_detail::copySafeStringIntoFixed(label_b.ptr(), mLabelName_d, 0x1008b7dcu, 0x1008b80cu);
+
+    botw::abi::call<void>(ui_detail::kOpenSmallTitleAddr, ui_mgr, &mMstxt_s, label_a.ptr(),
+                          &mSubMstxt_d, label_b.ptr());
 }
 
 void OpenDungeonSmallTitleSetLabel::calc_() {
@@ -53,6 +73,7 @@ bool OpenDungeonSmallTitleSetLabel::checkDerivedRuntimeTypeInfo(
 
 BOTW_EXPORT(0x023482c8, &OpenDungeonSmallTitleSetLabel::construct);
 BOTW_EXPORT(0x023483c4, &ksys::act::ai::ActionBase::destroyActionDefault);
+BOTW_EXPORT(0x02348420, &OpenDungeonSmallTitleSetLabel::enter_);
 BOTW_EXPORT(0x0234863c, &OpenDungeonSmallTitleSetLabel::calc_);
 BOTW_EXPORT(0x023486dc, &OpenDungeonSmallTitleSetLabel::loadParams_);
 BOTW_EXPORT(0x02348fd0, &OpenDungeonSmallTitleSetLabel::checkDerivedRuntimeTypeInfo);
