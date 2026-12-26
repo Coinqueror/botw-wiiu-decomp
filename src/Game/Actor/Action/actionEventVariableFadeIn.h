@@ -8,6 +8,7 @@ namespace uking::action {
 class EventVariableFadeIn : public ksys::act::ai::Action {
   public:
     bool init_(sead::Heap* heap);
+    void enter_(ksys::act::ai::InlineParamPack* params);
     void calc_();
     void leave_();
     void loadParams_();
@@ -15,12 +16,17 @@ class EventVariableFadeIn : public ksys::act::ai::Action {
 
   protected:
     gptr<const be<s32>> mFadeType_d{};
-    BOTW_PAD(0x14, 0x0c);
+    gptr<const be<s32>> mFadeMode_d{};
+    gptr<const be<f32>> mFadeRate_d{};
+    gptr<const be<f32>> mFadeLimit_d{};
     u8 mUseAlternateScreen{};
     BOTW_PAD(0x21, 0x03);
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(EventVariableFadeIn, mFadeType_d, 0x10);
+        BOTW_CHECK_OFFSET(EventVariableFadeIn, mFadeMode_d, 0x14);
+        BOTW_CHECK_OFFSET(EventVariableFadeIn, mFadeRate_d, 0x18);
+        BOTW_CHECK_OFFSET(EventVariableFadeIn, mFadeLimit_d, 0x1c);
         BOTW_CHECK_OFFSET(EventVariableFadeIn, mUseAlternateScreen, 0x20);
     }
 };

@@ -2,6 +2,7 @@
 #include "Game/Actor/Action/actionOpenGetDemoDialog.h"
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionUiEventHelpers.h"
 
 namespace uking::action {
 
@@ -24,8 +25,62 @@ bool OpenGetDemoDialog::checkDerivedRuntimeTypeInfo(
 
 void OpenGetDemoDialog::enter_(ksys::act::ai::InlineParamPack* params) {
     (void)params;
-    detail::writeField<u8>(this, 0x25, static_cast<u8>(0u));
-    detail::writeField<u8>(this, 0x24, static_cast<u8>(0u));
+    mHasOpenedDialog = 0u;
+    mIsWaitingClose = 0u;
+}
+
+void OpenGetDemoDialog::calc_() {
+    if (!ui_detail::isActionActive(this))
+        return;
+
+    void* ui_mgr = detail::readGlobalPtr(ui_detail::kUiManagerPtrAddr);
+    if (mIsWaitingClose != 0u) {
+        if (botw::abi::call<u32>(0x035fda08u, ui_mgr) == 0u) {
+            detail::setFinished(this);
+            mFlags.set(Flag_Changeable);
+        }
+        return;
+    }
+
+    if (mHasOpenedDialog != 0u) {
+        mIsWaitingClose = static_cast<u8>(botw::abi::call<u32>(0x035fda08u, ui_mgr));
+        return;
+    }
+
+    if (botw::abi::call<u32>(0x035fda08u, ui_mgr) != 0u) {
+        botw::abi::call<void>(0x035ff004u, ui_mgr);
+        return;
+    }
+
+    if (detail::readBool(*mIsInvalidOpenPouch_d))
+        botw::abi::call<void>(0x030786e4u);
+
+    if (detail::readBool(*mUseLastTryGetItemName_d)) {
+        if (void* porch = detail::readGlobalPtr(0x10469978u)) {
+            void* item = botw::abi::call<void*>(0x02ebf658u, porch);
+            if (detail::readField<u8>(item, 0x15) != 0u) {
+                const s32 item_type = detail::readField<s32>(item, 0x08);
+                auto* item_name = detail::fieldPtr<sead::SafeString>(item, 0x18);
+                if (item_type == 8 && detail::readBool(*mEnableMultiGet_d) &&
+                    botw::abi::call<s32>(0x02e18f34u, 0u) > 1) {
+                    botw::GuestLocal<sead::FixedSafeString<64>> multi_name;
+                    ui_detail::initFixedSafeString(multi_name, 0x1008bf50u, true);
+                    item_name->callAssureTermination();
+                    botw::abi::call<void>(ui_detail::kSafeStringFormatAddr, multi_name.ptr(),
+                                          detail::globalPtr(0x1008bf88u), item_name->cstr());
+                    botw::abi::call<void>(0x035fe7f4u, ui_mgr, multi_name.ptr());
+                    mHasOpenedDialog = 1u;
+                    return;
+                }
+                botw::abi::call<void>(0x035fe7f4u, ui_mgr, item_name);
+                mHasOpenedDialog = 1u;
+                return;
+            }
+        }
+    }
+
+    botw::abi::call<void>(0x035fe7f4u, ui_mgr, &mTargetActorName_d);
+    mHasOpenedDialog = 1u;
 }
 
 void OpenGetDemoDialog::leave_() {
@@ -39,6 +94,7 @@ void OpenGetDemoDialog::leave_() {
 }
 
 BOTW_EXPORT(0x0234bb98, &OpenGetDemoDialog::enter_);
+BOTW_EXPORT(0x0234bba8, &OpenGetDemoDialog::calc_);
 BOTW_EXPORT(0x0234be18, &OpenGetDemoDialog::leave_);
 BOTW_EXPORT(0x0234be58, &OpenGetDemoDialog::loadParams_);
 

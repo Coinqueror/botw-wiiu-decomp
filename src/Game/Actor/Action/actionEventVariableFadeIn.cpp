@@ -2,6 +2,7 @@
 #include "Game/Actor/Action/actionEventVariableFadeIn.h"
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionUiEventHelpers.h"
 
 namespace uking::action {
 
@@ -28,6 +29,39 @@ bool EventVariableFadeIn::checkDerivedRuntimeTypeInfo(
 
 bool EventVariableFadeIn::init_(sead::Heap* heap) {
     return botw::abi::tail_call<bool>(0x021c6c40u, this, heap);
+}
+
+void EventVariableFadeIn::enter_(ksys::act::ai::InlineParamPack* params) {
+    (void)params;
+    f32 start_rate = static_cast<f32>(*detail::ptrOf(mFadeLimit_d));
+    const f32 alt_rate = static_cast<f32>(*detail::ptrOf(mFadeRate_d));
+    if (start_rate > alt_rate)
+        start_rate = alt_rate;
+
+    void* main_screen = botw::abi::call<void*>(0x021c6c48u, this);
+    void* alt_screen = ui_detail::acquireUiScreen(78u, 0x10486f70u, 0x10486f74u, 0x100446e0u);
+    const bool use_alt = botw::abi::call<u32>(0x03a3e880u, main_screen) == 0u &&
+                         botw::abi::call<u32>(0x03a3e8acu, main_screen) == 0u;
+    void* target = use_alt ? alt_screen : main_screen;
+    if (use_alt) {
+        botw::abi::call<void>(0x035f3ffcu, target, 3u);
+        detail::writeField<u32>(target, 0x560, 0u);
+    } else {
+        botw::abi::call<void>(0x035f2a94u, target, 3u);
+        detail::writeField<u32>(target, 0x1ec, 0u);
+    }
+
+    const u32 mode = static_cast<u32>(static_cast<s32>(*detail::ptrOf(mFadeMode_d)));
+    if (mode > 1u) {
+        detail::setFailed(this);
+        mFlags.set(Flag_Changeable);
+        return;
+    }
+
+    const u32 dir = (mode == 0u) ? 1u : 0u;
+    botw::abi::call<void>(use_alt ? 0x035f3d7cu : 0x035f2888u, target, dir);
+    detail::vcallAt<void>(target, 0x0c, 0x24c, start_rate);
+    mUseAlternateScreen = use_alt ? 1u : 0u;
 }
 
 void EventVariableFadeIn::calc_() {
@@ -97,6 +131,7 @@ void EventVariableFadeIn::leave_() {
 void EventVariableFadeIn::loadParams_() { botw::abi::tail_call<void>(0x021c6f70u, this); }
 
 BOTW_EXPORT(0x021c8120, &EventVariableFadeIn::init_);
+BOTW_EXPORT(0x021c8124, &EventVariableFadeIn::enter_);
 BOTW_EXPORT(0x021c8408, &EventVariableFadeIn::calc_);
 BOTW_EXPORT(0x021c8570, &EventVariableFadeIn::leave_);
 BOTW_EXPORT(0x021c86a8, &EventVariableFadeIn::loadParams_);

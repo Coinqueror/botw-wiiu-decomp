@@ -9,6 +9,7 @@ class OpenDungeonSmallTitleSetLabel : public ksys::act::ai::Action {
   public:
     static OpenDungeonSmallTitleSetLabel* construct(OpenDungeonSmallTitleSetLabel* self,
                                                     const InitArg* arg);
+    void enter_(ksys::act::ai::InlineParamPack* params);
     void calc_();
     void loadParams_();
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;

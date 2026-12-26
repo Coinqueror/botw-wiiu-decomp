@@ -3,6 +3,7 @@
 
 #include "Game/Actor/Action/actionCommon.h"
 #include "Game/Actor/Action/actionGuestHelpers.h"
+#include "Game/Actor/Action/actionUiEventHelpers.h"
 
 namespace uking::action {
 
@@ -41,6 +42,42 @@ bool OpenEnduranceFloorNumber::checkDerivedRuntimeTypeInfo(
         sead::RuntimeTypeInfo::TypeNode<0x10485ed0u, 0x10486d38u, 0x1008bd04u>>(type);
 }
 
+void OpenEnduranceFloorNumber::enter_(ksys::act::ai::InlineParamPack* params) {
+    (void)params;
+    void* ui_mgr = detail::readGlobalPtr(ui_detail::kUiManagerPtrAddr);
+    if (!ui_mgr || mLabelName_d.cstr()[0] == ui_detail::nullChar()) {
+        detail::setFailed(this);
+        return;
+    }
+    void* gdt = detail::readGlobalPtr(ui_detail::kGameDataManagerPtrAddr);
+    if (!gdt) {
+        detail::setFailed(this);
+        mFlags.set(Flag_Changeable);
+        return;
+    }
+    botw::GuestLocal<be<s32>> floor_num(0);
+    botw::abi::call<void>(0x0320fadcu, detail::readPtr(detail::readPtr(gdt, 0x710), 0),
+                          floor_num.ptr(), &mGameDataIntFloorNum_d,
+                          detail::readField<u8>(gdt, 0x714), 1u);
+
+    botw::GuestLocal<sead::FixedSafeString<256>> base_label;
+    ui_detail::initFixedSafeString(base_label);
+    ui_detail::copySafeStringIntoFixed(base_label.ptr(), mLabelName_d, 0x1008bd34u, 0x1008bd64u);
+
+    botw::GuestLocal<sead::SafeString> empty_str(sead::SafeString::fromGuestAddr(0x1008bd9cu));
+    botw::GuestLocal<sead::FixedSafeString<256>> formatted_label;
+    ui_detail::initFixedSafeString(formatted_label);
+    ui_detail::copySafeStringIntoFixed(formatted_label.ptr(), *empty_str, 0x1008bd34u, 0x1008bd64u);
+
+    mLabelName_d.callAssureTermination();
+    botw::abi::call<void>(ui_detail::kSafeStringFormatAddr, formatted_label.ptr(),
+                          detail::globalPtr(0x1008bda0u), mLabelName_d.cstr(),
+                          static_cast<s32>(*floor_num));
+
+    botw::abi::call<void>(ui_detail::kOpenSmallTitleAddr, ui_mgr, &mMstxt_s, base_label.ptr(),
+                          &mSubMstxt_d, formatted_label.ptr());
+}
+
 void OpenEnduranceFloorNumber::calc_() {
     u32 res_1 = detail::vcallAt<u32>(this, 0xc, 0x2c);
     if (res_1 != 0) {
@@ -63,6 +100,7 @@ void OpenEnduranceFloorNumber::calc_() {
 }
 
 BOTW_EXPORT(0x0234aab4, &OpenEnduranceFloorNumber::construct);
+BOTW_EXPORT(0x0234ac2c, &OpenEnduranceFloorNumber::enter_);
 BOTW_EXPORT(0x0234aef0, &OpenEnduranceFloorNumber::calc_);
 BOTW_EXPORT(0x0234af90, &OpenEnduranceFloorNumber::loadParams_);
 
