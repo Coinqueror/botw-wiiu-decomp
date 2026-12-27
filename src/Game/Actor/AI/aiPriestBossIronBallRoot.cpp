@@ -6,6 +6,18 @@ namespace uking::ai {
 
 namespace {
 
+constexpr f32 kIronBallEps = 1.1920928955078125e-07f;
+constexpr f32 kIronBallDampBase = 0.949999988079071f;
+constexpr u16 kStateFlagSpawned = 0x0001u;
+constexpr u16 kStateFlagGrabbed = 0x0002u;
+constexpr u16 kStateFlagTimerInit = 0x0004u;
+constexpr u16 kStateFlagTimerArmed = 0x0008u;
+constexpr u16 kStateFlagClearOnFail = 0x0010u;
+constexpr u16 kStateFlagActive = 0x0020u;
+constexpr u16 kStateFlagUpdateMode = 0x0040u;
+constexpr u16 kStateFlagEnabled = 0x0100u;
+constexpr u16 kStateFlagAltMode = 0x0200u;
+
 struct ActorSub3b0View {
     BOTW_PAD(0x00, 0x26);
     be<u16> flags{};
@@ -61,6 +73,99 @@ BOTW_CHECK_SIZE(SpawnParamPack, 0xcc);
 using SpawnedTypeNode = sead::RuntimeTypeInfo::TypeNode<0x104864c8u, 0x104864ccu, 0x1013fb00u>;
 using IronBallActorTypeNode =
     sead::RuntimeTypeInfo::TypeNode<0x10485ce0u, 0x10485ce4u, 0x1013fa78u>;
+using LinkActorTypeNode = sead::RuntimeTypeInfo::TypeNode<0x10485cd8u, 0x10485cdcu, 0x1013fa68u>;
+
+struct IronBallActorRefLocal {
+    u8 flag0{};
+    u8 pad1[3]{};
+    be<u32> ptr4{};
+    u8 flag8{};
+    u8 pad9[3]{};
+};
+BOTW_CHECK_SIZE(IronBallActorRefLocal, 0x0c);
+
+struct IronBallActorLinkView {
+    gptr<void> mgr{};
+    be<s32> id{};
+    u8 flag{};
+    u8 pad9[3]{};
+};
+BOTW_CHECK_SIZE(IronBallActorLinkView, 0x0c);
+
+struct IronBallDeltaMgrView {
+    BOTW_PAD(0x00, 0xc0);
+    gptr<const be<f32>> deltaTimes[3]{};
+};
+BOTW_CHECK_OFFSET(IronBallDeltaMgrView, deltaTimes, 0xc0);
+
+struct IronBallPtrArrayView {
+    BOTW_PAD(0x00, 0x0c);
+    be<s32> count{};
+    BOTW_PAD(0x10, 0x04);
+    gptr<gptr<void>> buf{};
+};
+BOTW_CHECK_OFFSET(IronBallPtrArrayView, count, 0x0c);
+BOTW_CHECK_OFFSET(IronBallPtrArrayView, buf, 0x14);
+
+f32 getIronBallDeltaTime() {
+    auto* mgr =
+        reinterpret_cast<IronBallDeltaMgrView*>(rawPtr(botw::global_at<gptr<void>, 0x1047c258u>()));
+    const u32 core_id = botw::abi::call<u32>(0x04005070u);
+#if BOTW_GUEST_LAYOUT
+    const u32 slot = static_cast<u32>(*botw::guest_to_host<be<u32>>(0x1054aba0u + (core_id << 2)));
+#else
+    const u32 slot =
+        (core_id < 3u) ? static_cast<u32>(botw::global_at<be<u32>[3], 0x1054aba0u>()[core_id]) : 0u;
+#endif
+    const u32 idx = (slot < 3u) ? slot : 0u;
+    return static_cast<f32>(*rawPtr(mgr->deltaTimes[idx]));
+}
+
+sead::Vector3f stepIronBallToward(const sead::Vector3f& cur_pos, const sead::Vector3f& target_pos) {
+    const f32 damp_dt = getIronBallDeltaTime();
+    const f32 damp = 1.0f - botw::abi::call<f32>(0x0421067cu, kIronBallDampBase, damp_dt);
+    const f32 max_speed = getIronBallDeltaTime();
+    const f32 min_dist = getIronBallDeltaTime() * 0.0f;
+
+    sead::Vector3f diff;
+    diff.x = target_pos.x - cur_pos.x;
+    diff.y = target_pos.y - cur_pos.y;
+    diff.z = target_pos.z - cur_pos.z;
+
+    botw::GuestLocal<sead::Vector3f> diff_local(diff);
+    const f32 dist = botw::abi::call<f32>(0x03c6fcf0u, diff_local.ptr());
+    if (!(dist > min_dist))
+        return target_pos;
+
+    const f32 scaled = botw::abi::call<f32>(0x03c6fcf0u, diff_local.ptr()) * damp;
+    if (scaled > max_speed) {
+        const f32 sq_len = std::fma(diff.z, diff.z, std::fma(diff.x, diff.x, diff.y * diff.y));
+        if (sq_len > 0.0f) {
+            const f32 inv_len = invSqrt(sq_len) * max_speed;
+            diff.x = diff.x * inv_len;
+            diff.y = diff.y * inv_len;
+            diff.z = diff.z * inv_len;
+        }
+    } else if (scaled < min_dist) {
+        const f32 sq_len = std::fma(diff.z, diff.z, std::fma(diff.x, diff.x, diff.y * diff.y));
+        if (sq_len > 0.0f) {
+            const f32 inv_len = invSqrt(sq_len) * min_dist;
+            diff.x = diff.x * inv_len;
+            diff.y = diff.y * inv_len;
+            diff.z = diff.z * inv_len;
+        }
+    } else {
+        diff.x = diff.x * damp;
+        diff.y = diff.y * damp;
+        diff.z = diff.z * damp;
+    }
+
+    sead::Vector3f next_pos;
+    next_pos.x = cur_pos.x + diff.x;
+    next_pos.y = cur_pos.y + diff.y;
+    next_pos.z = cur_pos.z + diff.z;
+    return next_pos;
+}
 
 #if BOTW_GUEST_LAYOUT
 void initVec3(void* base, u32 offset, f32 x, f32 y, f32 z) {
@@ -210,7 +315,7 @@ void PriestBossIronBallRoot::enter_(ksys::act::ai::InlineParamPack* params) {
 
     auto* actor = reinterpret_cast<IronBallActorView*>(rawPtr(mActor));
     mFlag1b4 = 0;
-    mField48 = 0;
+    mStateFlags = 0;
     if (auto* sub = rawPtr(actor->sub3b0))
         sub->flags = static_cast<u16>(static_cast<u16>(sub->flags) & ~1u);
     botw::abi::call<void>(0x02b63234u, actor, 0, 0);
@@ -228,9 +333,9 @@ void PriestBossIronBallRoot::enter_(ksys::act::ai::InlineParamPack* params) {
     botw::abi::call<void>(0x0378da14u, &mLinkC8);
     virtualCall<void>(&mLinkC8, 0x20u, 2);
 
-    mLink58.mFlag = 0;
-    botw::abi::call<void>(0x0378da14u, &mLink58);
-    virtualCall<void>(&mLink58, 0x20u, 2);
+    mPendingLink.mFlag = 0;
+    botw::abi::call<void>(0x0378da14u, &mPendingLink);
+    virtualCall<void>(&mPendingLink, 0x20u, 2);
 
     vcallSelf<void, 0x154u>(this);
 
@@ -258,6 +363,196 @@ void PriestBossIronBallRoot::enter_(ksys::act::ai::InlineParamPack* params) {
     }
 }
 
+void PriestBossIronBallRoot::clearPendingLink_() {
+    mPendingLink.mFlag = 0u;
+    botw::abi::call<void>(0x0378da14u, &mPendingLink);
+    virtualCall<void>(&mPendingLink, 0x20u, 2u);
+}
+
+void PriestBossIronBallRoot::updateSpawnedLinkAndGrab_() {
+    if (!hasStateFlag_(kStateFlagSpawned) || botw::abi::call<u32>(0x0378da88u, &mSub3c) == 0u)
+        return;
+
+    botw::GuestLocal<IronBallActorRefLocal> ref;
+    ref->flag0 = 0u;
+    ref->ptr4 = 0u;
+    ref->flag8 = 0u;
+    const auto* link = reinterpret_cast<const IronBallActorLinkView*>(&mSub3c);
+    if (static_cast<s32>(link->id) == -1) {
+        botw::abi::call<void>(0x031f9dc0u, ref.ptr(), nullptr);
+    } else {
+        void* lock = botw::abi::call<void*>(0x0378d87cu, rawPtr(link->mgr));
+        void* obj = botw::abi::call<void*>(0x0378d8dcu, rawPtr(link->mgr),
+                                           static_cast<s32>(link->id), link->flag);
+        if (obj != nullptr) {
+            void* cast_actor = dynamicCast<LinkActorTypeNode>(obj, 0xe8u);
+            botw::abi::call<void>(0x031f9dc0u, ref.ptr(), cast_actor);
+        }
+        if (lock != nullptr)
+            botw::abi::call<void>(0x030bb69cu, lock);
+    }
+
+    if (botw::abi::call<u32>(0x030e0f04u, ref.ptr()) != 0u)
+        botw::abi::call<void>(0x0378a24cu, rawPtr(mActor), 0u);
+
+    if (!hasStateFlag_(kStateFlagGrabbed) &&
+        botw::abi::call<u32>(0x0378af4cu, rawPtr(mActor)) == 0u) {
+        void* tag = rawPtr(botw::global_at<gptr<void>, 0x1046330cu>());
+        botw::abi::call<void>(0x0383e968u, rawPtr(mActor), tag, 2u, 0u);
+        mStateFlags = static_cast<u16>(static_cast<u16>(mStateFlags) | kStateFlagGrabbed);
+        auto* actor = reinterpret_cast<IronBallActorView*>(rawPtr(mActor));
+        botw::abi::call<void>(0x02b62e68u, actor, 0u, 0u, 0u);
+        if (auto* sub = rawPtr(actor->sub3b0))
+            sub->flags = static_cast<u16>(static_cast<u16>(sub->flags) | 1u);
+        if (void* phys = rawPtr(reinterpret_cast<IronBallActorView*>(rawPtr(mActor))->physBody))
+            botw::abi::call<void>(0x03489294u, phys, 1u);
+        virtualCall<void>(this, 0x0cu, 34u);
+        virtualCall<void>(this, 0x0cu, 36u);
+    }
+
+    botw::abi::call<void>(0x031f9d70u, ref.ptr(), 2u);
+}
+
+void PriestBossIronBallRoot::handleSubState_() {
+    botw::abi::call<void>(0x02828690u, this);
+    void* sub = virtualCall<void*>(this, 0x0cu, 25u);
+    if (virtualCall<u32>(sub, 0x0cu, 4u) != 0u || virtualCall<u32>(sub, 0x0cu, 3u) != 0u) {
+        virtualCall<void>(this, 0x0cu, 41u);
+        return;
+    }
+
+    if (virtualCall<u32>(sub, 0x0cu, 5u) == 0u)
+        return;
+
+    if (aiIsCurrentChildRaw(this, rodataStr<0x1013fbb4u>("\345\276\205\346\251\237"))) {
+        if (hasStateFlag_(kStateFlagClearOnFail))
+            clearPendingLink_();
+        if (hasStateFlag_(kStateFlagActive))
+            clearPendingLink_();
+        if (mPendingLink.mFlag != 0u) {
+            botw::abi::call<void>(0x0378dc60u, mActiveLink194, mSourceLink88);
+            virtualCall<void>(this, 0x0cu, 42u, static_cast<u32>(mMoveModeBc), &mTargetOffset94,
+                              static_cast<u32>(mFieldB8));
+            clearPendingLink_();
+        }
+        return;
+    }
+
+    if (mLinkC8.mFlag != 0u || botw::abi::call<u32>(0x0378da88u, mActiveLink194) == 0u) {
+        botw::abi::call<void>(0x028284fcu, this);
+        virtualCall<void>(this, 0x0cu, 41u);
+    }
+}
+
+void PriestBossIronBallRoot::updateTargetMotion_() {
+    const sead::Vector3f target_pos = mTargetPosAc;
+    auto* actor = reinterpret_cast<IronBallActorView*>(rawPtr(mActor));
+    sead::Vector3f cur_pos;
+    cur_pos.x = actor->posX;
+    cur_pos.y = actor->posY;
+    cur_pos.z = actor->posZ;
+    botw::GuestLocal<sead::Vector3f> next_pos(stepIronBallToward(cur_pos, target_pos));
+    if (void* phys = rawPtr(reinterpret_cast<IronBallActorView*>(rawPtr(mActor))->physBody))
+        botw::abi::call<void>(0x0348a4bcu, phys, next_pos.ptr(), 1u, kIronBallEps);
+    clearPendingLink_();
+}
+
+void PriestBossIronBallRoot::updateGrabbedLinks_() {
+    if (hasStateFlag_(kStateFlagGrabbed))
+        return;
+
+    void* tag_obj = botw::abi::call<void*>(0x02c1960cu);
+    virtualCall<void>(tag_obj, 0x04u, 2u);
+    const u32 key = static_cast<u32>(fieldAt<be<u32>>(tag_obj, 0x0u));
+    auto* arr = botw::abi::call<IronBallPtrArrayView*>(0x037a7ef0u, rawPtr(mActor), key);
+    if (arr == nullptr)
+        return;
+
+    const s32 count = static_cast<s32>(arr->count);
+    for (s32 i = 0; i < count; ++i) {
+        void* elem = (static_cast<u32>(i) < static_cast<u32>(arr->count))
+                         ? rawPtr(rawPtr(arr->buf)[i])
+                         : nullptr;
+        if (elem != nullptr) {
+            botw::abi::call<void>(0x03489a80u, elem, reinterpret_cast<u8*>(rawPtr(mActor)) + 0x1f8u,
+                                  kIronBallEps);
+        }
+    }
+}
+
+void PriestBossIronBallRoot::calc_() {
+    const char* wait_name = rodataStr<0x1013fbb4u>("\345\276\205\346\251\237");
+    const char* recv_name = rodataStr<0x1013fbbcu>("\345\277\265\345\217\227\344\277\241");
+
+    botw::abi::call<void>(0x027fea34u, this);
+    if (hasStateFlag_(kStateFlagUpdateMode)) {
+        if (hasStateFlag_(kStateFlagAltMode))
+            virtualCall<void>(this, 0x0cu, 39u);
+        else
+            virtualCall<void>(this, 0x0cu, 38u);
+    }
+
+    if (hasStateFlag_(kStateFlagEnabled))
+        return;
+
+    updateSpawnedLinkAndGrab_();
+
+    bool active = false;
+    if (void* sub = virtualCall<void*>(rawPtr(mActor), 0xe8u, 127u))
+        active = virtualCall<bool>(sub, 0x0u, 2u);
+
+    if (active) {
+        if (!hasStateFlag_(kStateFlagActive))
+            botw::abi::call<void>(0x028284fcu, this);
+        mStateFlags = static_cast<u16>(static_cast<u16>(mStateFlags) | kStateFlagActive);
+        if (!aiIsCurrentChildRaw(this, wait_name)) {
+            clearPendingLink_();
+            virtualCall<void>(this, 0x0cu, 41u);
+            return;
+        }
+    }
+
+    const bool should_restore_gravity =
+        hasStateFlag_(kStateFlagActive) && aiIsCurrentChildRaw(this, wait_name) && !active;
+    if (should_restore_gravity &&
+        botw::abi::call<f32>(0x02b665a4u, rawPtr(mActor)) < 0.10000000149011612f) {
+        botw::abi::call<void>(0x02b665f8u, rawPtr(mActor), 1.0f);
+    }
+
+    if (active && hasStateFlag_(kStateFlagTimerArmed)) {
+        const f32 param_f = static_cast<f32>(static_cast<s32>(*rawPtr(mParam30)));
+        if (param_f > 0.0f) {
+            if (!hasStateFlag_(kStateFlagTimerInit)) {
+                mStateFlags = static_cast<u16>(static_cast<u16>(mStateFlags) | kStateFlagTimerInit);
+                const f32 t = static_cast<f32>(static_cast<s32>(*rawPtr(mParam30)));
+                mStateFlags =
+                    static_cast<u16>(static_cast<u16>(mStateFlags) | kStateFlagTimerArmed);
+                mTimer4c.x = t;
+                mTimer4c.y = t;
+                mTimer4c.z = -1.0f;
+            } else if (hasStateFlag_(kStateFlagSpawned)) {
+                mTimer4c.x = param_f;
+                mTimer4c.y = param_f;
+                mTimer4c.z = -1.0f;
+                mStateFlags =
+                    static_cast<u16>(static_cast<u16>(mStateFlags) | kStateFlagTimerArmed);
+            }
+        }
+    }
+
+    const bool was_active = active;
+    handleSubState_();
+    active =
+        !was_active && aiIsCurrentChildRaw(this, recv_name) && !hasStateFlag_(kStateFlagSpawned);
+
+    if (active && mPendingLink.mFlag != 0u && static_cast<u32>(mMoveModeBc) == 0u)
+        updateTargetMotion_();
+
+    updateGrabbedLinks_();
+    if (mPendingLink.mFlag != 0u)
+        clearPendingLink_();
+}
+
 bool PriestBossIronBallRoot::checkDerivedRuntimeTypeInfo(
     const sead::RuntimeTypeInfo::Interface* type) const {
     return sead::RuntimeTypeInfo::checkChain<
@@ -270,6 +565,7 @@ bool PriestBossIronBallRoot::checkDerivedRuntimeTypeInfo(
 BOTW_EXPORT(0x028275f8, &PriestBossIronBallRoot::construct);
 BOTW_EXPORT(0x02827edc, &PriestBossIronBallRoot::init_);
 BOTW_EXPORT(0x028282c8, &PriestBossIronBallRoot::enter_);
+BOTW_EXPORT(0x02828844, &PriestBossIronBallRoot::calc_);
 BOTW_EXPORT(0x0282ad20, &aiHandlePendingChildChange);
 BOTW_EXPORT(0x0282ad5c, &aiPostLeave);
 BOTW_EXPORT(0x0282ad7c, &PriestBossIronBallRoot::checkDerivedRuntimeTypeInfo);
