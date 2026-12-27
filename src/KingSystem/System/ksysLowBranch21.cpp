@@ -752,7 +752,7 @@ u8* constructCameraParamObj_0363b3dc(u8* self) {
     }
 
     callVoid(0x0363b05cu, self);
-    callVoid(0x0363b13cu);
+    callVoid(0x0363b13cu, self);
     return self;
 }
 

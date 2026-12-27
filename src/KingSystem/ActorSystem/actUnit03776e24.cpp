@@ -255,7 +255,7 @@ void initAIControllerActions(u8* actor, u8* controller, u32 actionKind, u32 heap
                 readGuestU32(elemAddr + 0x20u), heapParam, flagsParam, contextParam);
             if (item != 0u) {
                 writeGuestU32(item + 0x190u, 0x19u);
-                guestCall<void>(0x03779668u, behaviorsSec, idx);
+                guestCall<void>(0x03779668u, behaviorsSec, idx, item);
             }
             ++idx;
             elemOffset += 0x48u;

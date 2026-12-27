@@ -10,7 +10,7 @@ namespace ksys::phys {
 class RagdollInstance {
   public:
     void* getRagdollParam() const;
-    s32 getBoneIndexByModelKey() const;
+    s32 getBoneIndexByModelKey(u32 key) const;
 
     BOTW_PAD(0x00, 0x04);
     gptr<u8> mRagdollController;

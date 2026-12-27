@@ -207,7 +207,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     writeU32(self + 0x48u, vtblAddr);
     writeU32(self + 0xc0u, initVal);
     if (readPtr(self + 0xbcu) != nullptr) {
-        callVoid(0x033e2f30u, readPtr(self + 0x40u) + 0x448u);
+        callVoid(0x033e2f30u, readPtr(self + 0x40u) + 0x448u, readPtr(self + 0xbcu));
         writePtr(self + 0xbcu, nullptr);
     }
     if (readPtr(self + 0x80u) != nullptr) {

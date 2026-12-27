@@ -1013,7 +1013,7 @@ void destroyRenderResource_03a161ec(u8* self, u32 flags) {
 }
 
 void setupTextureHeaderDesc_03a7fe34(u8* self, u8* srcInfo) {
-    callVoid(0x03b4ace8u, self + 0x18u);
+    callVoid(0x03b4ace8u, self + 0x18u, srcInfo);
     writeU16(self + 0x98u, static_cast<u16>(callU32(0x03b48584u, readU32(self + 0x2cu))));
     callVoid(0x03a7e4b8u, self, readU32(self + 0x1cu), readU32(self + 0x20u),
              readU32(self + 0x24u));

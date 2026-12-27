@@ -10188,9 +10188,9 @@ ksys::act::ai::ActionBase* action_helper_0220bf94(void* param_p0) {
 }
 BOTW_EXPORT(0x0220bf94, &action_helper_0220bf94);
 
-ksys::act::ai::ActionBase* action_helper_0220c39c(void* param_p0) {
+ksys::act::ai::ActionBase* action_helper_0220c39c(void* param_p0, u32 arg_u1, u32 arg_u2) {
     u32 val_1 = detail::readField<u32>(param_p0, 0x0);
-    return botw::abi::call<ksys::act::ai::ActionBase*>(0x02b2a98cu, val_1);
+    return botw::abi::call<ksys::act::ai::ActionBase*>(0x02b2a98cu, val_1, arg_u1, arg_u2);
 }
 BOTW_EXPORT(0x0220c39c, &action_helper_0220c39c);
 

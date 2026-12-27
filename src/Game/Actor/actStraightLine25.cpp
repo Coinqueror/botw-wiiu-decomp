@@ -243,7 +243,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     return static_cast<u8>(!(readF32(self + 0x20u) > readGuestF32(0x10164d74u)));
 }
 
-[[maybe_unused]] inline bool isSubFieldAtThreshold(u32 fieldOffset) {
+[[maybe_unused]] inline bool isSubFieldAtThreshold(u8* actor, u32 fieldOffset) {
     const u8* mgr = readGuestPtr(0x1046d6d8u);
     if (mgr == nullptr) {
         return false;
@@ -252,7 +252,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     if (sub == nullptr) {
         return false;
     }
-    const f32 cur = callF32(0x02959b8cu);
+    const f32 cur = callF32(0x02959b8cu, actor);
     const f32 limit = ppcS32BiasToF32(readU32(sub + fieldOffset), 0x1016d7d0u);
     return !(cur < limit);
 }
@@ -453,11 +453,11 @@ u8 checkFlagFalseOrCalc0291ac38(u8* self) { return checkFlagOrCalcThreshold(self
 
 u8 checkFlagTrueOrCalc0291accc(u8* self) { return checkFlagOrCalcThreshold(self, false); }
 
-bool isGaugeFullA02959c2c() { return isSubFieldAtThreshold(0x8cu); }
+bool isGaugeFullA02959c2c(u8* actor) { return isSubFieldAtThreshold(actor, 0x8cu); }
 
-bool isGaugeFullB02959cc0() { return isSubFieldAtThreshold(0x9cu); }
+bool isGaugeFullB02959cc0(u8* actor) { return isSubFieldAtThreshold(actor, 0x9cu); }
 
-bool isGaugeFullC02959d54() { return isSubFieldAtThreshold(0xacu); }
+bool isGaugeFullC02959d54(u8* actor) { return isSubFieldAtThreshold(actor, 0xacu); }
 
 void loadParams029b512c(u8* self) {
     loadTypedParam(self, 0x14u, 0x1017a4d8u, 0x030ff810u);

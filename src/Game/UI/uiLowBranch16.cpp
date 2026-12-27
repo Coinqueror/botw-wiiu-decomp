@@ -1255,7 +1255,7 @@ void refreshShopTabItems_02fee910(u8* self, s32 openPopup) {
             const s32 charArg = static_cast<s32>(static_cast<s8>(baseChar + delta));
             const u32 slotVal = callU32(0x02fede9cu, self, charArg, itemIdx) & 0xffu;
             if (callS32(0x02fedca4u, self, itemIdx) != 0) {
-                callVoid(0x02fee028u, self, slotVal);
+                callVoid(0x02fee028u, self, slotVal, itemIdx);
             }
         }
         callVoid(0x0308a37cu);

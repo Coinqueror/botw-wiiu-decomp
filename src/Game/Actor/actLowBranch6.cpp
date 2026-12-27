@@ -394,7 +394,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     callVoid(0x031f9818u, packetInner);
     callVoid(0x028afce4u, self, mtxBuf, keyBuf);
     callVoid(0x0379864cu, readPtr(self), posVec);
-    callVoid(0x03c700b0u, mtxBuf, readF32(posVec + 0x00u), readF32(posVec + 0x04u),
+    callVoid(0x03c700b0u, mtxBuf, mtxBuf, readF32(posVec + 0x00u), readF32(posVec + 0x04u),
              readF32(posVec + 0x08u));
     writeSafeString(keyStrA, 0x10155474u);
     callVoid(0x031f9870u, packetInner, mtxBuf, keyStrA, 0x30u, 7u);

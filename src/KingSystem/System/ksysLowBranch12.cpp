@@ -223,7 +223,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
 }
 
 [[maybe_unused]] inline u32 evalSoundChannelWindow(f32& outThresh, u8*& outHolder, u8* self) {
-    if (callS32(0x03556b44u) != 0) {
+    if (callS32(0x03556b44u, self) != 0) {
         return 0u;
     }
     u8* const mgr = readGuestPtr(0x1047be88u);

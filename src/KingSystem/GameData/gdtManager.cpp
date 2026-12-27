@@ -428,7 +428,8 @@ void Manager::loadShopGameDataInfo(const sead::SafeString& path) {
     }
     req->data[0x1a] = 0;
 
-    void* loaded = botw::abi::call<void*>(kResHandleLoad, mShopGameDataInfoHandle, &path, &*req);
+    void* loaded =
+        botw::abi::call<void*>(kResHandleLoad, mShopGameDataInfoHandle, &path, &*req, nullptr);
 
     auto* res_rtti_guard = botw::guest_to_host<be<u32>>(0x10485f08u);
     auto* res_rtti = botw::guest_to_host<be<u32>>(0x1048b0d8u);

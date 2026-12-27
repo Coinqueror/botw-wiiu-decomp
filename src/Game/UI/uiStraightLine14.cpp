@@ -362,7 +362,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
         if (readS32(basePtr) == 10) {
             return callU32(decFn, outVal, cursor, readS32(signPtr));
         }
-        if (callS32(0x030b5950u, parsedVal, cursor) != 0) {
+        if (callS32(0x030b5950u, parsedVal, cursor, readS32(basePtr)) != 0) {
             writeS32(outVal, readS32(parsedVal) * readS32(signPtr));
             return 1u;
         }

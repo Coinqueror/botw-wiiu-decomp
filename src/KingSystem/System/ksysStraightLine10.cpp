@@ -162,7 +162,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
 }
 
 [[maybe_unused]] inline u32 queryWorldPos(u8* key, u8* outVec, u32 lookupFnAddr) {
-    if (callS32(0x032893bcu) == 0) {
+    if (callS32(0x032893bcu, key) == 0) {
         writeU32(outVec + 0x00u, readGuestU32(0x10549dd0u));
         writeU32(outVec + 0x04u, readGuestU32(0x10549dd4u));
         writeU32(outVec + 0x08u, readGuestU32(0x10549dd8u));

@@ -273,14 +273,14 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     callVoid(0x03a38d9cu, outTracks + 0x10u, span2);
 }
 
-[[maybe_unused]] inline void updateHsvChannel(u8* self, u32 colorOff, u32 targetOff,
+[[maybe_unused]] inline void updateHsvChannel(u8* self, u8* color, u32 colorOff, u32 targetOff,
                                               bool writeSecondWord, bool hasAlphaArg) {
     botw::GuestLocal<std::array<u8, 28>> workBuf;
     u8* const packedColor = workBuf.ptr()->data() + 0x00u;
     u8* const tempColor = workBuf.ptr()->data() + 0x04u;
     u8* const hsvVec = workBuf.ptr()->data() + 0x0cu;
 
-    callVoid(0x03017034u, hsvVec);
+    callVoid(0x03017034u, hsvVec, color);
     callVoid(0x03017148u, hsvVec);
 
     const f32 h = readF32(hsvVec + 0x00u);
@@ -893,8 +893,8 @@ void dispatchArchiveLoad_02ec0df4(u8* self, u32 reqA, u32 reqB) {
     callVoid(0x02ec0ae4u, self, reqA, reqB);
 }
 
-void updateHsvChannel0_0301720c(u8* self) {
-    updateHsvChannel(self, 0x1c00u, 0x1bf4u, false, false);
+void updateHsvChannel0_0301720c(u8* self, u8* color) {
+    updateHsvChannel(self, color, 0x1c00u, 0x1bf4u, false, false);
 }
 
 void formatIntoStringWriter_030b1d78(u8* writer, const u8* fmt) {
@@ -1037,11 +1037,17 @@ void syncControlPadVelX_02f7802c(u8* self) {
     callVoid(0x03625e00u, self + 0xd0u);
 }
 
-void updateHsvChannel1_030172c4(u8* self) { updateHsvChannel(self, 0x1c04u, 0x1bf4u, true, true); }
+void updateHsvChannel1_030172c4(u8* self, u8* color) {
+    updateHsvChannel(self, color, 0x1c04u, 0x1bf4u, true, true);
+}
 
-void updateHsvChannel2_03017378(u8* self) { updateHsvChannel(self, 0x1c08u, 0x1bf8u, true, true); }
+void updateHsvChannel2_03017378(u8* self, u8* color) {
+    updateHsvChannel(self, color, 0x1c08u, 0x1bf8u, true, true);
+}
 
-void updateHsvChannel3_0301742c(u8* self) { updateHsvChannel(self, 0x1c0cu, 0x1bfcu, true, true); }
+void updateHsvChannel3_0301742c(u8* self, u8* color) {
+    updateHsvChannel(self, color, 0x1c0cu, 0x1bfcu, true, true);
+}
 
 s32 lookupInterpolatedInt_030ab9a0(f32 value) {
     return lookupInterpolatedInt(value, 0x10261360u, 0x10261340u, 0x10262378u, 0x10261364u);

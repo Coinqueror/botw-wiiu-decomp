@@ -740,7 +740,7 @@ void updateLodSliceRanges_036c5258(u8* self, s32 level, u8* lodTable) {
     u8* entry = readPtr(lodTable) + level * 0x1c;
     u8* updated =
         callPtr(0x036c4f9cu, readF32(entry - 0x04), readF32(entry + 0x18), self,
-                spanOut.ptr()->data(), rangeOut.ptr()->data(), flagOut.ptr(), entry - 0x1c);
+                spanOut.ptr()->data(), rangeOut.ptr()->data(), flagOut.ptr(), entry - 0x1c, entry);
 
     u8* slot = updated + level * 0x10;
     const f32 r0 = (*rangeOut)[0];

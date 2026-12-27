@@ -21,10 +21,10 @@ void* RagdollInstance::getRagdollParam() const {
     return static_cast<void*>(mRagdollParam);
 }
 
-s32 RagdollInstance::getBoneIndexByModelKey() const {
+s32 RagdollInstance::getBoneIndexByModelKey([[maybe_unused]] u32 key) const {
 #if BOTW_GUEST_LAYOUT
     void* param = getRagdollParam();
-    const s32 bone_idx = botw::abi::call<s32>(kGetModelBoneIndex, param);
+    const s32 bone_idx = botw::abi::call<s32>(kGetModelBoneIndex, param, key);
     void* param2 = getRagdollParam();
     const char* name = botw::abi::call<const char*>(kGetBoneName, param2, bone_idx);
     if (!name)
