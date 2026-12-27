@@ -8,10 +8,16 @@ namespace uking::ai {
 class SiteBossLswordRoot : public ksys::act::ai::Ai {
   public:
     static void destroy(SiteBossLswordRoot* self, u32 flags);
+    bool init_(sead::Heap* heap);
     void leave_();
     void loadParams_();
 
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
+
+  private:
+    void spawnFlameActor_(void* parts_mgr, const char* reg_key, const char* actor_name,
+                          void* spawn_pack, sead::Heap* heap);
+    void initFlameBallInfo_(void* boss, s32 base_step);
 
   protected:
     u8 mStatePad[0x70]{};

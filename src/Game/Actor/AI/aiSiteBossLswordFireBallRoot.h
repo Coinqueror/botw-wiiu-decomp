@@ -9,10 +9,15 @@ class SiteBossLswordFireBallRoot : public ksys::act::ai::Ai {
   public:
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     void enter_(ksys::act::ai::InlineParamPack* params);
+    void calc_();
     void leave_();
     void loadParams_();
 
     bool isChangeable() const;
+
+  private:
+    void updateCreateBullet_(void* actor_phys, const sead::Vector3f& actor_pos,
+                             const sead::Vector3f& smoothed_target, const sead::Vector3f& dir);
 
   protected:
     gptr<const be<f32>> mPredictPosRate_s{};
@@ -31,7 +36,8 @@ class SiteBossLswordFireBallRoot : public ksys::act::ai::Ai {
     be<s32> mMovePattern{};
     be<f32> mTimer58{};
     be<f32> mTimer5C{};
-    BOTW_PAD(0x60, 0x30);
+    BOTW_PAD(0x60, 0x0c);
+    be<f32> mTurnMtx[3][3]{};
     sead::Vector3f mSavedTargetPos{};
 
     static void checkOffsets_() {
@@ -50,6 +56,7 @@ class SiteBossLswordFireBallRoot : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(SiteBossLswordFireBallRoot, mMovePattern, 0x54);
         BOTW_CHECK_OFFSET(SiteBossLswordFireBallRoot, mTimer58, 0x58);
         BOTW_CHECK_OFFSET(SiteBossLswordFireBallRoot, mTimer5C, 0x5c);
+        BOTW_CHECK_OFFSET(SiteBossLswordFireBallRoot, mTurnMtx, 0x6c);
         BOTW_CHECK_OFFSET(SiteBossLswordFireBallRoot, mSavedTargetPos, 0x90);
     }
 };
