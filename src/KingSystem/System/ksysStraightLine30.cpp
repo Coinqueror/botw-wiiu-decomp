@@ -312,17 +312,17 @@ void computeGridCellCenter_0312f51c(const u8* self, s32 idx, u8* outVec) {
     writeF32(outVec + 0x04u, readGuestF32(0x102846f0u));
 }
 
-void applyChannelMask_03177af8(u8* self, const u8* channelPtr, u32 mask) {
+void applyChannelMask_03177af8(u8* self, const u8* channelPtr, u32 mask, f32 f1) {
     const u32 ch = readU32(channelPtr);
     const u32 shift = ch & 0x3fu;
     const u32 bit = (shift < 32u) ? (1u << shift) : 0u;
     writeU8(self + 0x0cu, static_cast<u8>(readU8(self + 0x0cu) | (bit & 0xffu)));
     if (ch == 2u) {
-        callVoid(0x03177428u, self + 0x10u, 2u);
+        callVoid(0x03177428u, self + 0x10u, 2u, f1);
         writeU32(self + 0x44u, readU32(self + 0x44u) | mask);
         writeU32(self + 0x48u, 0xffffffffu);
     } else {
-        callVoid(0x03177428u, self + 0x10u, ch);
+        callVoid(0x03177428u, self + 0x10u, ch, f1);
         writeU16(self + 0x40u, static_cast<u16>(readU16(self + 0x40u) | (mask & 0xffu)));
         writeU32(self + 0x48u, 0xffffffffu);
     }

@@ -462,8 +462,8 @@ void updateRandomPhaseStep_02b3cca0(u8* self, u32 a1, u32 a2) {
     writeF32(self + 0x00u, readF32(self + 0x00u) + delta);
 }
 
-void drawDebugRibbonSegment_02b836cc(f32 widthA, f32 widthB, u8* ctxA, u8* ctxB,
-                                     const u8* colorVec) {
+u32 drawDebugRibbonSegment_02b836cc(f32 widthA, f32 widthB, u8* ctxA, u8* ctxB,
+                                    const u8* colorVec) {
     if (readGuestU32(0x10485d38u) == 0u) {
         writeGuestU32(0x10485d38u, 1u);
         writeGuestU32(0x10486b1cu, 0x7fc00000u);
@@ -483,7 +483,7 @@ void drawDebugRibbonSegment_02b836cc(f32 widthA, f32 widthB, u8* ctxA, u8* ctxB,
     writeF32(base + 0x2cu, widthB);
     writeU8(base + 0x30u, 0xffu);
 
-    callVoid(0x02b8352cu, ctxA, ctxB, base);
+    return callU32(0x02b8352cu, ctxA, ctxB, base);
 }
 
 void updateCoreSwayPhase_02befd94(u8* self) {

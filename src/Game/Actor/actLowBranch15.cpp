@@ -893,8 +893,8 @@ u32 checkWeaponInLinkRange_027e5e50(u8* self) {
 }
 
 // 0x028afa18
-void clearEnemyLinkedActor_028afa18(u8* self) {
-    u8* const keyName = callPtr(0x028af9f0u, self);
+void clearEnemyLinkedActor_028afa18(u8* self, u32 a1) {
+    u8* const keyName = callPtr(0x028af9f0u, self, a1);
     u8* const actor = readPtr(self);
     botw::GuestLocal<std::array<u8, 0x08>> keyStr;
     writePtr(keyStr.ptr()->data() + 0x00u, keyName);

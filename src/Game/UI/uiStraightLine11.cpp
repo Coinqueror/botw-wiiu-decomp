@@ -675,7 +675,7 @@ u8* createResourceHelper_030cea58(u8* unused, const u8* argObj, u8* heap) {
     return obj;
 }
 
-void submitUiShapeMarker_02b83600(u8* paramA, u8* paramB, const u8* vecPtr, f32 val) {
+u32 submitUiShapeMarker_02b83600(u8* paramA, u8* paramB, const u8* vecPtr, f32 val) {
     if (readGuestU32(0x10485d38u) == 0u) {
         writeGuestU32(0x10485d38u, 1u);
         writeGuestU32(0x10486b1cu, 0x7fc00000u);
@@ -699,7 +699,7 @@ void submitUiShapeMarker_02b83600(u8* paramA, u8* paramB, const u8* vecPtr, f32 
     writeU32(p + 0x28u, defaultFloat);
     writeF32(p + 0x2cu, val);
     writeU8(p + 0x30u, 0xffu);
-    callVoid(0x02b8352cu, paramA, paramB, p);
+    return callU32(0x02b8352cu, paramA, paramB, p);
 }
 
 void bindActorActionDelegates_02bc28bc(u8* self, u32 mode) {

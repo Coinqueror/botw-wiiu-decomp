@@ -473,8 +473,9 @@ u32 checkTargetInRange0284f240(u8* self) {
         writeU32(pos + 0x00u, readU32(actor + 0x204u));
         writeU32(pos + 0x04u, readU32(actor + 0x214u));
         writeU32(pos + 0x08u, readU32(actor + 0x224u));
-        callVoid(0x02850bacu, self);
-        if (callU32(0x02b67f54u, actor, pos, readU32(self + 0x2cu), 0u, 0xffffffffu) != 0u) {
+        const f32 result = callF32(0x02850bacu, self);
+        if (callU32(0x02b67f54u, actor, pos, readU32(self + 0x2cu), 0u, 0xffffffffu, result) !=
+            0u) {
             return 0u;
         }
     }

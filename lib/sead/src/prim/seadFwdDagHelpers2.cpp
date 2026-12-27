@@ -1048,12 +1048,13 @@ namespace {
     return m9;
 }
 
-[[maybe_unused]] u32 fwdHelper2_030a8440(u32 a0) {
+[[maybe_unused]] u32 fwdHelper2_030a8440(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
     [[maybe_unused]] u32 m8 = 0u;
     [[maybe_unused]] u32 m9 = 0u;
     if (static_cast<s32>(a0) != static_cast<s32>(0u)) {
 #if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c0 = botw::abi::call<u32>(0x030a949cu, a0);
+        [[maybe_unused]] const u32 c0 =
+            botw::abi::call<u32>(0x030a949cu, a0, a1, a2, a3, a4, a5, a6);
 #else
         [[maybe_unused]] const u32 c0 = 0u;
 #endif
@@ -1075,7 +1076,8 @@ namespace {
         [[maybe_unused]] u32 m7 = c3;
         if (static_cast<s32>(c3) != static_cast<s32>(0u)) {
 #if BOTW_GUEST_LAYOUT
-            [[maybe_unused]] const u32 c4 = botw::abi::call<u32>(0x030a949cu, c3);
+            [[maybe_unused]] const u32 c4 =
+                botw::abi::call<u32>(0x030a949cu, c3, a1, a2, a3, a4, a5, a6);
 #else
             [[maybe_unused]] const u32 c4 = 0u;
 #endif

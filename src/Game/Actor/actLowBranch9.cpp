@@ -704,8 +704,8 @@ u32 handleControlMessage_0265016c(u8* self, u8* msg) {
     return 0u;
 }
 
-u8* getLinkedPartnerName_0294e9e0() {
-    const u8* slot = callPtr(0x0294bf4cu);
+u8* getLinkedPartnerName_0294e9e0(u8* a0) {
+    const u8* slot = callPtr(0x0294bf4cu, a0);
     if (callU32(0x0378da88u, slot) == 0u) {
         return guestPtr(0x10549dd0u);
     }
