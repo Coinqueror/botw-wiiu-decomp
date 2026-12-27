@@ -30,6 +30,16 @@ inline f32 rsqrtFast(f32 x) {
     return nr * half_est;
 }
 
+/// scale / sqrt(x). The game multiplies the scale into the estimate before refining it.
+inline f32 scaledInvSqrt(f32 x, f32 scale) {
+    const f64 est = 1.0 / std::sqrt(static_cast<f64>(x));
+    const f32 est_sq = static_cast<f32>(est * est);
+    const f32 half_scaled = static_cast<f32>(est * static_cast<f64>(scale)) * 0.5f;
+    const f32 corr =
+        static_cast<f32>(-std::fma(static_cast<f64>(est_sq), static_cast<f64>(x), -3.0));
+    return corr * half_scaled;
+}
+
 /// Dot product of two vectors, rounded like the game's inlined version.
 inline f32 dotProduct(const void* a, const void* b) {
     const f32 x = readField<f32>(a, 0x0) * readField<f32>(b, 0x0);

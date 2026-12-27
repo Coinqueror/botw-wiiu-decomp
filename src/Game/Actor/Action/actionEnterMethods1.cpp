@@ -1,5 +1,6 @@
 // Dual-mode Wii U / native layout.
 #include "Game/Actor/Action/actionGuestHelpers.h"
+#include "Game/Actor/Action/actionMath.h"
 
 namespace uking::action {
 
@@ -262,150 +263,17 @@ void action_PriestBossBeamMove_enter__0208a3bc(ksys::act::ai::ActionBase* self,
         f32 fval_5 = detail::readField<f32>(self, 0x38);
         f32 fval_6 = detail::readField<f32>(self, 0x3c);
         f32 fval_7 = detail::readField<f32>(self, 0x40);
-        detail::writeField<f32>(
-            self, 0x38,
-            static_cast<f32>(
-                fval_5 *
-                static_cast<f32>(
-                    static_cast<f32>(-std::fma(
-                        static_cast<f64>(static_cast<f32>(
-                            static_cast<f32>(
-                                (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                           static_cast<f64>(static_cast<f32>(std::fma(
-                                               static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                               static_cast<f64>(
-                                                   static_cast<f32>(fval_3 * fval_3))))))))))) *
-                            static_cast<f32>(
-                                (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                           static_cast<f64>(static_cast<f32>(std::fma(
-                                               static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                               static_cast<f64>(
-                                                   static_cast<f32>(fval_3 * fval_3))))))))))))),
-                        static_cast<f64>(static_cast<f32>(
-                            std::fma(static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                     static_cast<f64>(static_cast<f32>(std::fma(
-                                         static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                         static_cast<f64>(static_cast<f32>(fval_3 * fval_3)))))))),
-                        -static_cast<f64>(3.0f))) *
-                    static_cast<f32>(
-                        static_cast<f32>(
-                            (1.0 /
-                             std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                 static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                 static_cast<f64>(static_cast<f32>(std::fma(
-                                     static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                     static_cast<f64>(static_cast<f32>(fval_3 * fval_3))))))))))) *
-                        0.5f))));
-        detail::writeField<f32>(
-            self, 0x3c,
-            static_cast<f32>(
-                fval_6 *
-                static_cast<f32>(
-                    static_cast<f32>(-std::fma(
-                        static_cast<f64>(static_cast<f32>(
-                            static_cast<f32>(
-                                (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                           static_cast<f64>(static_cast<f32>(std::fma(
-                                               static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                               static_cast<f64>(
-                                                   static_cast<f32>(fval_3 * fval_3))))))))))) *
-                            static_cast<f32>(
-                                (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                           static_cast<f64>(static_cast<f32>(std::fma(
-                                               static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                               static_cast<f64>(
-                                                   static_cast<f32>(fval_3 * fval_3))))))))))))),
-                        static_cast<f64>(static_cast<f32>(
-                            std::fma(static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                     static_cast<f64>(static_cast<f32>(std::fma(
-                                         static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                         static_cast<f64>(static_cast<f32>(fval_3 * fval_3)))))))),
-                        -static_cast<f64>(3.0f))) *
-                    static_cast<f32>(
-                        static_cast<f32>(
-                            (1.0 /
-                             std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                 static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                 static_cast<f64>(static_cast<f32>(std::fma(
-                                     static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                     static_cast<f64>(static_cast<f32>(fval_3 * fval_3))))))))))) *
-                        0.5f))));
-        detail::writeField<f32>(
-            self, 0x40,
-            static_cast<f32>(
-                fval_7 *
-                static_cast<f32>(
-                    static_cast<f32>(-std::fma(
-                        static_cast<f64>(static_cast<f32>(
-                            static_cast<f32>(
-                                (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                           static_cast<f64>(static_cast<f32>(std::fma(
-                                               static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                               static_cast<f64>(
-                                                   static_cast<f32>(fval_3 * fval_3))))))))))) *
-                            static_cast<f32>(
-                                (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                           static_cast<f64>(static_cast<f32>(std::fma(
-                                               static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                               static_cast<f64>(
-                                                   static_cast<f32>(fval_3 * fval_3))))))))))))),
-                        static_cast<f64>(static_cast<f32>(
-                            std::fma(static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                     static_cast<f64>(static_cast<f32>(std::fma(
-                                         static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                         static_cast<f64>(static_cast<f32>(fval_3 * fval_3)))))))),
-                        -static_cast<f64>(3.0f))) *
-                    static_cast<f32>(
-                        static_cast<f32>(
-                            (1.0 /
-                             std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                 static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                 static_cast<f64>(static_cast<f32>(std::fma(
-                                     static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                     static_cast<f64>(static_cast<f32>(fval_3 * fval_3))))))))))) *
-                        0.5f))));
+        const f32 inv_length =
+            detail::invSqrt(std::fmaf(fval_4, fval_4, std::fmaf(fval_2, fval_2, fval_3 * fval_3)));
+        detail::writeField<f32>(self, 0x38, static_cast<f32>(fval_5 * inv_length));
+        detail::writeField<f32>(self, 0x3c, static_cast<f32>(fval_6 * inv_length));
+        detail::writeField<f32>(self, 0x40, static_cast<f32>(fval_7 * inv_length));
         fmv_8 = static_cast<f32>(
             static_cast<f32>(std::fma(static_cast<f64>(fval_4), static_cast<f64>(fval_4),
                                       static_cast<f64>(static_cast<f32>(std::fma(
                                           static_cast<f64>(fval_2), static_cast<f64>(fval_2),
                                           static_cast<f64>(static_cast<f32>(fval_3 * fval_3))))))) *
-            static_cast<f32>(
-                static_cast<f32>(-std::fma(
-                    static_cast<f64>(static_cast<f32>(
-                        static_cast<f32>(
-                            (1.0 /
-                             std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                 static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                 static_cast<f64>(static_cast<f32>(std::fma(
-                                     static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                     static_cast<f64>(static_cast<f32>(fval_3 * fval_3))))))))))) *
-                        static_cast<f32>(
-                            (1.0 /
-                             std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                 static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                 static_cast<f64>(static_cast<f32>(std::fma(
-                                     static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                     static_cast<f64>(static_cast<f32>(fval_3 * fval_3))))))))))))),
-                    static_cast<f64>(static_cast<f32>(
-                        std::fma(static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                 static_cast<f64>(static_cast<f32>(std::fma(
-                                     static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                     static_cast<f64>(static_cast<f32>(fval_3 * fval_3)))))))),
-                    -static_cast<f64>(3.0f))) *
-                static_cast<f32>(
-                    static_cast<f32>((
-                        1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                  static_cast<f64>(fval_4), static_cast<f64>(fval_4),
-                                  static_cast<f64>(static_cast<f32>(std::fma(
-                                      static_cast<f64>(fval_2), static_cast<f64>(fval_2),
-                                      static_cast<f64>(static_cast<f32>(fval_3 * fval_3))))))))))) *
-                    0.5f)));
+            inv_length);
     }
     detail::writeField<u8>(self, 0x98, static_cast<u8>(0x0u));
     detail::writeField<u8>(self, 0x9a, static_cast<u8>(0x0u));
@@ -1290,160 +1158,12 @@ void action_BeeAttack_enter__02113ce4(ksys::act::ai::ActionBase* self,
         f32 fval_16 = detail::readField<f32>(stack_buf.ptr(), 0x10);
         f32 fval_17 = detail::readField<f32>(stack_buf.ptr(), 0x8);
         f32 fval_18 = detail::readField<f32>(stack_buf.ptr(), 0xc);
-        detail::writeField<f32>(
-            stack_buf.ptr(), 0x10,
-            static_cast<f32>(
-                fval_16 *
-                static_cast<f32>(
-                    static_cast<f32>(-std::fma(
-                        static_cast<f64>(static_cast<f32>(
-                            static_cast<f32>(
-                                (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                           static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                           static_cast<f64>(static_cast<f32>(std::fma(
-                                               static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                               static_cast<f64>(
-                                                   static_cast<f32>(fval_14 * fval_14))))))))))) *
-                            static_cast<f32>(
-                                (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                           static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                           static_cast<f64>(static_cast<f32>(std::fma(
-                                               static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                               static_cast<f64>(
-                                                   static_cast<f32>(fval_14 * fval_14))))))))))))),
-                        static_cast<f64>(static_cast<f32>(std::fma(
-                            static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                            static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                            static_cast<f64>(static_cast<f32>(std::fma(
-                                static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                static_cast<f64>(static_cast<f32>(fval_14 * fval_14)))))))),
-                        -static_cast<f64>(3.0f))) *
-                    static_cast<f32>(
-                        static_cast<f32>((
-                            1.0 /
-                            std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                static_cast<f64>(static_cast<f32>(std::fma(
-                                    static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                    static_cast<f64>(static_cast<f32>(fval_14 * fval_14))))))))))) *
-                        0.5f))));
-        fmv_19 = static_cast<f32>(
-            fval_17 *
-            static_cast<f32>(
-                static_cast<f32>(-std::fma(
-                    static_cast<f64>(static_cast<f32>(
-                        static_cast<f32>((
-                            1.0 /
-                            std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                static_cast<f64>(static_cast<f32>(std::fma(
-                                    static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                    static_cast<f64>(static_cast<f32>(fval_14 * fval_14))))))))))) *
-                        static_cast<f32>(
-                            (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                       static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                       static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                       static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                           static_cast<f64>(
-                                               static_cast<f32>(fval_14 * fval_14))))))))))))),
-                    static_cast<f64>(static_cast<f32>(
-                        std::fma(static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                 static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                 static_cast<f64>(static_cast<f32>(std::fma(
-                                     static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                     static_cast<f64>(static_cast<f32>(fval_14 * fval_14)))))))),
-                    -static_cast<f64>(3.0f))) *
-                static_cast<f32>(
-                    static_cast<f32>(
-                        (1.0 /
-                         std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                             static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                             static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                             static_cast<f64>(static_cast<f32>(std::fma(
-                                 static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                 static_cast<f64>(static_cast<f32>(fval_14 * fval_14))))))))))) *
-                    0.5f)));
-        fmv_20 = static_cast<f32>(
-            fval_18 *
-            static_cast<f32>(
-                static_cast<f32>(-std::fma(
-                    static_cast<f64>(static_cast<f32>(
-                        static_cast<f32>((
-                            1.0 /
-                            std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                static_cast<f64>(static_cast<f32>(std::fma(
-                                    static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                    static_cast<f64>(static_cast<f32>(fval_14 * fval_14))))))))))) *
-                        static_cast<f32>(
-                            (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                       static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                       static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                       static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                           static_cast<f64>(
-                                               static_cast<f32>(fval_14 * fval_14))))))))))))),
-                    static_cast<f64>(static_cast<f32>(
-                        std::fma(static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                 static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                 static_cast<f64>(static_cast<f32>(std::fma(
-                                     static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                     static_cast<f64>(static_cast<f32>(fval_14 * fval_14)))))))),
-                    -static_cast<f64>(3.0f))) *
-                static_cast<f32>(
-                    static_cast<f32>(
-                        (1.0 /
-                         std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                             static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                             static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                             static_cast<f64>(static_cast<f32>(std::fma(
-                                 static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                 static_cast<f64>(static_cast<f32>(fval_14 * fval_14))))))))))) *
-                    0.5f)));
-        fmv_21 = static_cast<f32>(
-            fval_16 *
-            static_cast<f32>(
-                static_cast<f32>(-std::fma(
-                    static_cast<f64>(static_cast<f32>(
-                        static_cast<f32>((
-                            1.0 /
-                            std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                static_cast<f64>(static_cast<f32>(std::fma(
-                                    static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                    static_cast<f64>(static_cast<f32>(fval_14 * fval_14))))))))))) *
-                        static_cast<f32>(
-                            (1.0 / std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                                       static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                       static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                       static_cast<f64>(static_cast<f32>(std::fma(
-                                           static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                           static_cast<f64>(
-                                               static_cast<f32>(fval_14 * fval_14))))))))))))),
-                    static_cast<f64>(static_cast<f32>(
-                        std::fma(static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                 static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                                 static_cast<f64>(static_cast<f32>(std::fma(
-                                     static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                     static_cast<f64>(static_cast<f32>(fval_14 * fval_14)))))))),
-                    -static_cast<f64>(3.0f))) *
-                static_cast<f32>(
-                    static_cast<f32>(
-                        (1.0 /
-                         std::sqrt(static_cast<f64>(static_cast<f32>(std::fma(
-                             static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                             static_cast<f64>(static_cast<f32>(fval_9 - fval_8)),
-                             static_cast<f64>(static_cast<f32>(std::fma(
-                                 static_cast<f64>(fval_15), static_cast<f64>(fval_15),
-                                 static_cast<f64>(static_cast<f32>(fval_14 * fval_14))))))))))) *
-                    0.5f)));
+        const f32 inv_length = detail::invSqrt(std::fmaf(
+            fval_9 - fval_8, fval_9 - fval_8, std::fmaf(fval_15, fval_15, fval_14 * fval_14)));
+        detail::writeField<f32>(stack_buf.ptr(), 0x10, static_cast<f32>(fval_16 * inv_length));
+        fmv_19 = static_cast<f32>(fval_17 * inv_length);
+        fmv_20 = static_cast<f32>(fval_18 * inv_length);
+        fmv_21 = static_cast<f32>(fval_16 * inv_length);
     }
     u32 val_22 = detail::readField<u32>(self, 0x8c);
     f32 fval_23 = detail::readField<f32>(stack_buf.ptr(), 0x28);
