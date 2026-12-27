@@ -82,7 +82,7 @@ inline f32 lengthSqVec3(const sead::Vector3f& v) {
 inline f32 normalizeVec3(sead::Vector3f& v) {
     const f32 len_sq = lengthSqVec3(v);
     if (len_sq > 0.0f) {
-        const f32 inv = 1.0f / std::sqrt(len_sq);
+        const f32 inv = invSqrt(len_sq);
         v.x = static_cast<f32>(v.x) * inv;
         v.y = static_cast<f32>(v.y) * inv;
         v.z = static_cast<f32>(v.z) * inv;
