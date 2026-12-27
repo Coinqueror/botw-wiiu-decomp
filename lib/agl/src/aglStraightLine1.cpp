@@ -448,6 +448,8 @@ void addUniformBlockMember(u8* blockObj, u32 type, u32 arrayCount, u32 vecSize, 
     curOff += (readU16(member + 6u) << 2) * readU32(member + 0u);
     writeU32(blockObj + 8u, curOff);
 
+    // The virtual function above may have replaced the header.
+    headerPtr = toHostPtr(readU32(blockObj + 0u));
     const u16 nextIdx = static_cast<u16>(readU16(headerPtr + 6u) + 1u);
     writeU16(headerPtr + 6u, nextIdx);
 

@@ -737,10 +737,11 @@ void updateEffectIfInRange_03700a88(u8* self, u8* target, u8* flagsPtr, u8* orig
     const f32 dz = readF32(target + 0x40u) - readF32(originVec + 0x08u);
     const f32 dx = readF32(target + 0x38u) - readF32(originVec + 0x00u);
     const f32 distSq = std::fma(dx, dx, dz * dz);
-    f32 dist = readGuestF32(0x1030a440u);
-    if (dist < distSq) {
-        dist = rsqrtFast(distSq, 0x1030a4f0u, 0x1030a4ecu) * distSq;
+    f32 invDist = readGuestF32(0x1030a440u);
+    if (invDist < distSq) {
+        invDist = rsqrtFast(distSq, 0x1030a4f0u, 0x1030a4ecu);
     }
+    const f32 dist = invDist * distSq;
     if (forceUpdate != 0 || (readF32(self + 0x10f8u) < dist && dist < readGuestF32(0x1030a5a4u))) {
         botw::GuestLocal<std::array<u8, 12>> posBuf{};
         u8* const pos = posBuf.ptr()->data();

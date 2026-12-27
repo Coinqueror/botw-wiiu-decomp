@@ -480,121 +480,57 @@ void action_helper_023b8064(void* arg_p0, f32 arg_f0, f32 arg_f1) {
 BOTW_EXPORT(0x023b8064, &action_helper_023b8064);
 
 void action_helper_0206e368(void* arg_p0) {
-    botw::GuestLocal<detail::LocalStorage<0x40u>> stack_buf{};
-    u8 flag_1 = detail::readField<u8>(arg_p0, 0x2a9);
-    if (static_cast<u32>(flag_1) == 0x0u) {
-        u8 flag_2 = detail::readField<u8>(arg_p0, 0x86f);
-        if (!(static_cast<u32>(flag_2) == 0x0u)) {
+    if (detail::readField<u8>(arg_p0, 0x2a9) == 0u) {
+        if (detail::readField<u8>(arg_p0, 0x86f) != 0u) {
             botw::abi::call<void>(0x0383f67cu, detail::addOffset(arg_p0, 0x278));
             detail::writeField<f32>(arg_p0, 0x85c, 0.0f);
-            detail::writeField<u8>(arg_p0, 0x868, static_cast<u8>(0x0u));
-            u32 val_4 = detail::readField<u32>(arg_p0, 0x0);
-            detail::writeField<u8>(arg_p0, 0x86f, static_cast<u8>(0x0u));
-            detail::writeField<u8>(arg_p0, 0x86e, static_cast<u8>(0x0u));
-            botw::abi::call<void>(0x0339a25cu, val_4);
+            detail::writeField<u8>(arg_p0, 0x868, u8(0));
+            const u32 actor = detail::readField<u32>(arg_p0, 0x0);
+            detail::writeField<u8>(arg_p0, 0x86f, u8(0));
+            detail::writeField<u8>(arg_p0, 0x86e, u8(0));
+            botw::abi::call<void>(0x0339a25cu, actor);
         }
-        u8 flag_6 = detail::readField<u8>(arg_p0, 0x86e);
-        if (!(static_cast<u32>(flag_6) == 0x0u)) {
-            u32 val_7 = detail::readField<u32>(arg_p0, 0x0);
-            detail::writeField<u8>(arg_p0, 0x86e, static_cast<u8>(0x0u));
-            botw::abi::call<void>(0x0383e968u, val_7, 0x1000b7ccu, 0x2u,
+        if (detail::readField<u8>(arg_p0, 0x86e) != 0u) {
+            const u32 actor = detail::readField<u32>(arg_p0, 0x0);
+            detail::writeField<u8>(arg_p0, 0x86e, u8(0));
+            botw::abi::call<void>(0x0383e968u, actor, 0x1000b7ccu, 0x2u,
                                   detail::addOffset(arg_p0, 0x7dc));
         }
         return;
-    } else {
-        u32 res_8 = botw::abi::call<u32>(0x0383f578u, detail::addOffset(arg_p0, 0x7dc), 0x1u);
-        u32 mval_14 = 0u;
-        if (res_8 == 0x0u) {
-            mval_14 = res_8;
-        } else {
-            u8 flag_9 = detail::readField<u8>(arg_p0, 0x86c);
-            u32 mval_13 = 0u;
-            if (static_cast<u32>(flag_9) == 0x0u) {
-                mval_13 = res_8;
-            } else {
-                u8 flag_10 = detail::readField<u8>(arg_p0, 0x86e);
-                u32 mval_12 = 0u;
-                if (static_cast<u32>(flag_10) != 0x0u) {
-                    mval_12 = res_8;
-                } else {
-                    u32 res_11 =
-                        botw::abi::call<u32>(0x0383f67cu, detail::addOffset(arg_p0, 0x7dc));
-                    detail::writeField<u8>(arg_p0, 0x86e, static_cast<u8>(0x1u));
-                    mval_12 = res_11;
-                }
-                mval_13 = mval_12;
-            }
-            mval_14 = mval_13;
+    }
+
+    if (botw::abi::call<u32>(0x0383f578u, detail::addOffset(arg_p0, 0x7dc), 0x1u) != 0u &&
+        detail::readField<u8>(arg_p0, 0x86c) != 0u && detail::readField<u8>(arg_p0, 0x86e) == 0u) {
+        botw::abi::call<void>(0x0383f67cu, detail::addOffset(arg_p0, 0x7dc));
+        detail::writeField<u8>(arg_p0, 0x86e, u8(1));
+    }
+    if (detail::readField<u32>(arg_p0, 0x1c) != 0u &&
+        botw::abi::call<u32>(0x02d3fb60u, detail::addOffset(arg_p0, 0x18)) != 0u &&
+        detail::readField<u8>(arg_p0, 0x86f) == 0u && detail::readField<u8>(arg_p0, 0x2a8) != 0u) {
+        const u8 has_effect = detail::readField<u8>(arg_p0, 0x86d);
+        detail::writeField<u8>(arg_p0, 0x868, u8(1));
+        detail::writeField<u8>(arg_p0, 0x86f, u8(1));
+        if (has_effect != 0u) {
+            botw::abi::call<void>(0x0339a25cu, detail::readField<u32>(arg_p0, 0x0));
         }
-        u32 val_15 = detail::readField<u32>(arg_p0, 0x1c);
-        u32 mval_26 = 0u;
-        if (val_15 == 0x0u) {
-            mval_26 = mval_14;
-        } else {
-            u32 res_16 = botw::abi::call<u32>(0x02d3fb60u, detail::addOffset(arg_p0, 0x18));
-            u32 mval_25 = 0u;
-            if (res_16 == 0x0u) {
-                mval_25 = res_16;
-            } else {
-                u8 flag_17 = detail::readField<u8>(arg_p0, 0x86f);
-                u32 mval_24 = 0u;
-                if (static_cast<u32>(flag_17) != 0x0u) {
-                    mval_24 = res_16;
-                } else {
-                    u8 flag_18 = detail::readField<u8>(arg_p0, 0x2a8);
-                    u32 mval_23 = 0u;
-                    if (static_cast<u32>(flag_18) == 0x0u) {
-                        mval_23 = res_16;
-                    } else {
-                        u8 flag_19 = detail::readField<u8>(arg_p0, 0x86d);
-                        detail::writeField<u8>(arg_p0, 0x868, static_cast<u8>(0x1u));
-                        detail::writeField<u8>(arg_p0, 0x86f, static_cast<u8>(0x1u));
-                        u32 mval_22 = 0u;
-                        if (static_cast<u32>(flag_19) == 0x0u) {
-                            mval_22 = res_16;
-                        } else {
-                            u32 val_20 = detail::readField<u32>(arg_p0, 0x0);
-                            u32 res_21 = botw::abi::call<u32>(0x0339a25cu, val_20);
-                            mval_22 = res_21;
-                        }
-                        detail::writeField<u8>(arg_p0, 0x86a, static_cast<u8>(0x0u));
-                        mval_23 = mval_22;
-                    }
-                    mval_24 = mval_23;
-                }
-                mval_25 = mval_24;
-            }
-            mval_26 = mval_25;
-        }
-        u8 flag_27 = detail::readField<u8>(arg_p0, 0x868);
-        if (static_cast<u32>(flag_27) == 0x0u) {
-            return;
-        } else {
-            u32 gval_28 = detail::readGlobal<u32>(0x1047c258u);
-            u32 res_29 = botw::abi::call<u32>(0x020077c4u, mval_26);
-            u32 val_30 = detail::readGuest<u32>(((res_29 << 2u) & 0xfffffffcu) + 0x1054aba0u);
-            detail::writeField<u32>(stack_buf.ptr(), 0x8, val_30);
-            u32 val_31 = detail::readField<u32>(stack_buf.ptr(), 0x8);
-            u32 mval_32 = 0u;
-            if (val_31 >= 0x3u) {
-                mval_32 = (gval_28 + 0xd8u);
-            } else {
-                mval_32 = ((gval_28 + 0xd8u) + ((val_31 << 2u) & 0xfffffffcu));
-            }
-            u32 val_33 = detail::readField<u32>(detail::globalPtr(mval_32), 0x0);
-            f32 fval_34 = detail::readField<f32>(arg_p0, 0x85c);
-            f32 fval_35 = detail::readField<f32>(detail::globalPtr(val_33), 0x0);
-            detail::writeField<f32>(arg_p0, 0x85c, static_cast<f32>(fval_34 + fval_35));
-            if (!(static_cast<f64>(static_cast<f32>(fval_34 + fval_35)) > static_cast<f64>(2.0f))) {
-                return;
-            } else {
-                u32 val_36 = detail::readField<u32>(arg_p0, 0x0);
-                detail::writeField<u8>(arg_p0, 0x868, static_cast<u8>(0x0u));
-                botw::abi::call<void>(0x0339a25cu, val_36);
-                detail::writeField<f32>(arg_p0, 0x85c, 0.0f);
-                return;
-            }
-        }
+        detail::writeField<u8>(arg_p0, 0x86a, u8(0));
+    }
+    if (detail::readField<u8>(arg_p0, 0x868) == 0u) {
+        return;
+    }
+
+    const u32 frame_times = detail::readGlobal<u32>(0x1047c258u) + 0xd8u;
+    const u32 core = botw::abi::call<u32>(0x020077c4u);
+    const u32 index = detail::readGuest<u32>(0x1054aba0u + core * 4u);
+    const u32 frame_time =
+        detail::readGuest<u32>(index < 3u ? frame_times + index * 4u : frame_times);
+    const f32 timer = detail::readField<f32>(arg_p0, 0x85c) + detail::readGuest<f32>(frame_time);
+    detail::writeField<f32>(arg_p0, 0x85c, timer);
+    if (timer > 2.0f) {
+        const u32 actor = detail::readField<u32>(arg_p0, 0x0);
+        detail::writeField<u8>(arg_p0, 0x868, u8(0));
+        botw::abi::call<void>(0x0339a25cu, actor);
+        detail::writeField<f32>(arg_p0, 0x85c, 0.0f);
     }
 }
 BOTW_EXPORT(0x0206e368, &action_helper_0206e368);

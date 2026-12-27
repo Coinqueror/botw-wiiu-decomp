@@ -228,6 +228,18 @@ template <typename R, typename... Args>
     writeU32(triple + 0x08u, 0u);
 }
 
+// Allocates the string when there is no memory for it yet.
+[[maybe_unused]] inline void constructSafeString(u8* buf, u32 cstrAddr) {
+    if (buf == nullptr) {
+        buf = callPtr(0x0308e578u, 8u);
+        if (buf == nullptr) {
+            return;
+        }
+    }
+    writeU32(buf + 0x00u, cstrAddr);
+    writeU32(buf + 0x04u, kSafeStringVtblAddr);
+}
+
 [[maybe_unused]] inline void initSafeString(u8* buf, u32 cstrAddr) {
     writeU32(buf + 0x00u, cstrAddr);
     writeU32(buf + 0x04u, kSafeStringVtblAddr);
@@ -826,7 +838,7 @@ void selectActorInteractionTag0330c4dc(u8* outStr, const u8* actorA, u8* actorB)
     if (actorB != nullptr) {
         const u8* const info = vcallAt<const u8*>(actorB, 0xe8u, 0x41cu);
         if (info != nullptr && ((readU32(info) >> 9u) & 1u) != 0u) {
-            initSafeString(outStr, 0x102adf04u);
+            constructSafeString(outStr, 0x102adf04u);
             return;
         }
         const u8* const sub = readPtr(readPtr(actorB + 0x39cu) + 0x78u);
@@ -841,12 +853,12 @@ void selectActorInteractionTag0330c4dc(u8* outStr, const u8* actorA, u8* actorB)
             const f32 dx = readF32(actorA + 0x204u) - readF32(actorB + 0x204u);
             const f32 maxR = readF32(bounds + 0x5cu);
             if (std::fmaf(dx, dx, dz * dz) < maxR * maxR) {
-                initSafeString(outStr, 0x102adf14u);
+                constructSafeString(outStr, 0x102adf14u);
                 return;
             }
         }
     }
-    initSafeString(outStr, 0x102adef4u);
+    constructSafeString(outStr, 0x102adef4u);
 }
 
 u8* createTerrainParamObj0392dd90(u16 id, const u8* desc) {
