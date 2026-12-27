@@ -245,8 +245,8 @@ bool AnimInfo::parse_(u8* data, u32, void* heap) {
             }
 
             if (botw::abi::call<u32>(kByamlIsTypeArray, &loc->entry_iter) != 0u) {
+                botw::abi::call<void>(kByamlIterCtor, &loc->sub_iter);
                 for (s32 j = 0; j < 2; ++j) {
-                    botw::abi::call<void>(kByamlIterCtor, &loc->sub_iter);
                     if (botw::abi::call<u32>(kByamlTryGetIterByIndex, &loc->entry_iter,
                                              &loc->sub_iter, j) != 0u) {
                         parseSwordBlurEntry(&loc->sub_iter, loc->key_name.get(), &loc->blur_range,
