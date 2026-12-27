@@ -23,6 +23,82 @@ struct Matrix34f {
 };
 BOTW_CHECK_SIZE(Matrix34f, 0x30);
 
+struct Quatf {
+    be<f32> x{};
+    be<f32> y{};
+    be<f32> z{};
+    be<f32> w{};
+};
+BOTW_CHECK_SIZE(Quatf, 0x10);
+
+// Starts from the largest of the four components, so that no small value is divided by.
+void matrixToQuat(Quatf& q, const be<f32> (*m)[3]) {
+    const f32 xx = m[0][0];
+    const f32 yy = m[1][1];
+    const f32 zz = m[2][2];
+    const f32 w_sq = 0.25f * (xx + yy + zz + 1.0f);
+    const f32 x_sq = detail::nmsub(0.5f, yy + zz, w_sq);
+    const f32 y_sq = detail::nmsub(0.5f, zz + xx, w_sq);
+    const f32 z_sq = detail::nmsub(0.5f, xx + yy, w_sq);
+
+    // Difference and sum of the two elements that mirror each other.
+    const auto diff = [m](s32 r, s32 c) {
+        return static_cast<f32>(m[r][c]) - static_cast<f32>(m[c][r]);
+    };
+    const auto sum = [m](s32 r, s32 c) {
+        return static_cast<f32>(m[r][c]) + static_cast<f32>(m[c][r]);
+    };
+    const auto inverse_root = [](f32 value) {
+        return value > 0.0f ? detail::invSqrt(value) : 0.0f;
+    };
+
+    enum class Largest { X, Y, Z, W };
+    Largest largest = y_sq > z_sq ? Largest::Y : Largest::Z;
+    if (w_sq > x_sq && w_sq > y_sq)
+        largest = w_sq > z_sq ? Largest::W : Largest::Z;
+    else if (!(w_sq > x_sq) && x_sq > y_sq)
+        largest = x_sq > z_sq ? Largest::X : Largest::Z;
+
+    switch (largest) {
+    case Largest::W: {
+        const f32 inv = inverse_root(w_sq);
+        const f32 scale = inv * 0.25f;
+        q.w = w_sq * inv;
+        q.x = diff(2, 1) * scale;
+        q.y = diff(0, 2) * scale;
+        q.z = diff(1, 0) * scale;
+        break;
+    }
+    case Largest::X: {
+        const f32 inv = inverse_root(x_sq);
+        const f32 scale = inv * 0.25f;
+        q.x = x_sq * inv;
+        q.w = diff(2, 1) * scale;
+        q.y = sum(0, 1) * scale;
+        q.z = sum(0, 2) * scale;
+        break;
+    }
+    case Largest::Y: {
+        const f32 inv = inverse_root(y_sq);
+        const f32 scale = inv * 0.25f;
+        q.y = y_sq * inv;
+        q.w = diff(0, 2) * scale;
+        q.z = sum(1, 2) * scale;
+        q.x = sum(1, 0) * scale;
+        break;
+    }
+    case Largest::Z: {
+        const f32 inv = inverse_root(z_sq);
+        const f32 scale = inv * 0.25f;
+        q.z = z_sq * inv;
+        q.w = diff(1, 0) * scale;
+        q.x = sum(2, 0) * scale;
+        q.y = sum(2, 1) * scale;
+        break;
+    }
+    }
+}
+
 f32 lengthSq(const sead::Vector3f& v) {
     const f32 x = static_cast<f32>(v.x);
     const f32 y = static_cast<f32>(v.y);
@@ -147,8 +223,7 @@ void DungeonRotateGyro::calc_() {
         }
 
         const f32 dt = getTimeMgrFloat(0xc0);
-        botw::abi::call<void>(0x02179578u, &mCurRotMtx, &mCurRotMtx, target_mtx33.ptr(),
-                              slerp_ratio * dt);
+        slerpRotation(mCurRotMtx, mCurRotMtx, target_mtx33->m, slerp_ratio * dt);
 
         constexpr f32 kDead = 0.0010000000474974513f;
         for (s32 col = 0; col < 3; ++col) {
@@ -263,6 +338,17 @@ void DungeonRotateGyro::calc_() {
     }
 }
 
+void slerpRotation(be<f32> (*out)[3], const be<f32> (*from)[3], const be<f32> (*to)[3], f32 ratio) {
+    botw::GuestLocal<Quatf> quat_from;
+    matrixToQuat(*quat_from, from);
+    botw::GuestLocal<Quatf> quat_to;
+    matrixToQuat(*quat_to, to);
+
+    botw::GuestLocal<Quatf> quat;
+    botw::abi::call<void>(0x03c7012cu, quat_from.ptr(), quat_to.ptr(), quat.ptr(), ratio);
+    botw::abi::call<void>(0x0203d48cu, out, quat.ptr());
+}
+
 bool DungeonRotateGyro::checkDerivedRuntimeTypeInfo(
     const sead::RuntimeTypeInfo::Interface* type) const {
     return sead::RuntimeTypeInfo::checkChain<
@@ -301,5 +387,6 @@ BOTW_EXPORT(0x0217852c, &DungeonRotateGyro::calc_);
 BOTW_EXPORT(0x021794bc, &DungeonRotateGyro::checkDerivedRuntimeTypeInfo);
 BOTW_EXPORT(0x02179114, &DungeonRotateGyro::loadParams_);
 BOTW_EXPORT(0x02179070, &DungeonRotateGyro::leave_);
+BOTW_EXPORT(0x02179578, &slerpRotation);
 
 } // namespace uking::action
