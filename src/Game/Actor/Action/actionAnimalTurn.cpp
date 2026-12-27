@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionHorseAnimalHelpers.h"
 #include "Game/Actor/Action/actionMath.h"
 
 namespace uking::action {
@@ -98,6 +99,62 @@ void AnimalTurn::enter_(ksys::act::ai::InlineParamPack* params) {
     }
 }
 
+void AnimalTurn::calc_() {
+    void* actor = detail::ptrOf(mActor);
+    void* as_list = detail::readPtr(actor, 0x394);
+    void* ctrl = botw::abi::call<void*>(0x037966a8u, actor);
+    void* unit = detail::vcallAt<void*>(actor, 0xe8, 0x424);
+    if (as_list == nullptr || ctrl == nullptr || unit == nullptr) {
+        detail::setFailed(this);
+        return;
+    }
+
+    detail::vcallAt<void>(this, 0x0c, 0x104);
+    const auto* as_name = botw::abi::call<const sead::SafeString*>(0x0370e458u, as_list, 0u, 0u);
+    const auto* my_name = static_cast<const sead::SafeString*>(detail::fieldPtr(this, 0x20));
+    const bool same_as = horse_detail::safeStringEqual(*my_name, *as_name);
+    if (same_as && botw::abi::call<u32>(0x03794838u, this, 0u, 0u) != 0u) {
+        botw::abi::call<void>(0x021e7e80u, this);
+        detail::setFinished(this);
+    }
+
+    if (detail::vcallAt<u32>(this, 0x0c, 0x2c) == 0u &&
+        detail::vcallAt<u32>(this, 0x0c, 0x24) == 0u) {
+        struct EventKey {
+            be<u32> tag;
+            be<u32> handler;
+        };
+        botw::GuestLocal<EventKey> key;
+        key->tag = detail::readGlobal<u32>(0x1001858cu);
+        key->handler = detail::readGlobal<u32>(0x10018590u);
+        if (botw::abi::call<u32>(0x0370f324u, as_list, 22u, 0u, 0u, 0u, &*key, 1u) != 0u)
+            return;
+
+        f32 angle = 0.0f;
+        f32 sign = 0.0f;
+        computeTurnAngleAndSign(ctrl, detail::ptrOf(mTargetPos_d), angle, sign);
+        const f32 finish_range = detail::readField<f32>(detail::ptrOf(mFinishAngleRange_s), 0x0);
+        if (angle > finish_range) {
+            const f32 max_rot = detail::readField<f32>(detail::ptrOf(mRotateAngleMax_s), 0x0);
+            if (angle < 0.0f)
+                angle = 0.0f;
+            else if (angle > max_rot)
+                angle = max_rot;
+            const f32 signed_rad = angle * sign;
+            botw::abi::call<void>(0x03713060u, as_list, 1u, 0u, 0.0f);
+            botw::abi::call<void>(0x03713060u, as_list, 2u, 0u, 0.0f);
+            botw::abi::call<void>(0x03713060u, as_list, 9u, 0u, -(signed_rad * kRadToDeg));
+            botw::abi::call<void>(0x03309c1cu, unit, as_list, ctrl);
+            return;
+        }
+        botw::abi::call<void>(0x021e7e80u, this);
+        detail::setFinished(this);
+        return;
+    }
+
+    botw::abi::call<void>(0x03309c1cu, unit, as_list, ctrl);
+}
+
 void AnimalTurn::loadParams_() {
     botw::abi::call<void>(0x02357398u, this); // base::loadParams_
     getStaticParam(&mAnimPlayRate_s, "AnimPlayRate");
@@ -122,6 +179,7 @@ void AnimalTurn::leave_() { botw::abi::tail_call<void>(0x02357394u, this); }
 
 BOTW_EXPORT(0x020c9284, &AnimalTurn::init_);
 BOTW_EXPORT(0x020c9288, &AnimalTurn::enter_);
+BOTW_EXPORT(0x020c9634, &AnimalTurn::calc_);
 BOTW_EXPORT(0x020c9ba0, &AnimalTurn::leave_);
 BOTW_EXPORT(0x020c9ba4, &AnimalTurn::loadParams_);
 

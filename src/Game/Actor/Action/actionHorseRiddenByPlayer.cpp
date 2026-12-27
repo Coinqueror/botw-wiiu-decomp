@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionHorseAnimalHelpers.h"
 
 namespace uking::action {
 
@@ -224,7 +225,68 @@ void HorseRiddenByPlayer::loadParams_() {
     getStaticParam(&mStressIncByDamage_s, "StressIncByDamage");
 }
 
+void HorseRiddenByPlayer::leave_() {
+    void* actor = detail::ptrOf(mActor);
+    if (void* rider = detail::vcallAt<void*>(actor, 0xe8, 0x16c)) {
+        const f32 val = detail::readField<f32>(this, 0x228);
+        if (!std::isnan(val) && std::fabs(val) <= 3.402823466e+38f &&
+            detail::readField<f32>(rider, 0x260) != val) {
+            void* lock = detail::fieldPtr(rider, 0x198);
+            botw::abi::call<void>(0x030bb668u, lock);
+            detail::writeField<f32>(rider, 0x260, val);
+            const u32 bits = detail::readField<u32>(rider, 0x1d4);
+            detail::writeField<u32>(rider, 0x1d4, bits | 0x10u);
+            botw::abi::call<void>(0x030bb69cu, lock);
+        }
+        if (void* nav = botw::abi::call<void*>(0x037966a8u, actor)) {
+            botw::abi::call<void>(0x03467cfcu, rider, detail::fieldPtr(nav, 0x34));
+        }
+    }
+
+    if (void* comp = detail::vcallAt<void*>(actor, 0xe8, 0x41c)) {
+        botw::abi::call<void>(0x032e0808u, comp);
+        botw::abi::call<void>(0x0330008cu, detail::fieldPtr(comp, 0x08));
+
+        auto* s0 = detail::globalPtr<const sead::SafeString>(0x1054d5f0u);
+        auto* s1 = detail::globalPtr<const sead::SafeString>(0x1054d5f8u);
+        auto* s2 = detail::globalPtr<const sead::SafeString>(0x1054d608u);
+        auto* s3 = detail::globalPtr<const sead::SafeString>(0x1054d610u);
+        s0->callAssureTermination();
+        s1->callAssureTermination();
+        s2->callAssureTermination();
+        s3->callAssureTermination();
+        botw::abi::call<void>(0x02294d58u, comp, s0->cstr(), s1->cstr(), s2->cstr(), s3->cstr(),
+                              0u);
+
+        if (((detail::readField<u32>(this, 0x28c) >> 13) & 1u) != 0u) {
+            botw::abi::call<void>(0x032fe034u, detail::fieldPtr(comp, 0x08),
+                                  detail::globalPtr(0x1054d620u), 0u);
+        } else if (detail::readField<u8>(comp, 0x0f) == 0u &&
+                   detail::readField<u8>(comp, 0x0d) == 0u) {
+            const f32 speed = detail::vcallAt<f32>(comp, 0xfc, 0xfc);
+            if (speed < static_cast<f32>(*detail::ptrOf(mFamiliarityThresholdOfWaitAngry_s))) {
+                const auto* cur_as = botw::abi::call<const sead::SafeString*>(
+                    0x0370e458u, detail::readPtr(actor, 0x394), 0u, 0u);
+                auto* target = detail::globalPtr<const sead::SafeString>(0x1054d670u);
+                if (!horse_detail::safeStringEqual(*cur_as, *target)) {
+                    target->callAssureTermination();
+                    if (botw::abi::call<u32>(0x02294de4u, comp, target->cstr(), 0u) == 0u) {
+                        botw::abi::call<void>(0x032fe034u, detail::fieldPtr(comp, 0x08),
+                                              detail::globalPtr(0x1054d6e0u), 0u);
+                    }
+                }
+            }
+        }
+    }
+
+    if (void* horse =
+            dynamicCastActor<void, 0x1048688cu, 0x104868f0u, 0x1006cd54u>(detail::ptrOf(mActor))) {
+        botw::abi::call<void>(0x032e6014u, horse, 1u);
+    }
+}
+
 BOTW_EXPORT(0x02286660, &HorseRiddenByPlayer::enter_);
+BOTW_EXPORT(0x02294070, &HorseRiddenByPlayer::leave_);
 BOTW_EXPORT(0x022951f8, &HorseRiddenByPlayer::checkDerivedRuntimeTypeInfo);
 BOTW_EXPORT(0x0229535c, &HorseRiddenByPlayer::init_);
 BOTW_EXPORT(0x022943d0, &HorseRiddenByPlayer::loadParams_);

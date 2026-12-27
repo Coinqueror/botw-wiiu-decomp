@@ -8,6 +8,7 @@ namespace uking::action {
 class AnimalEatAction : public ksys::act::ai::Action {
   public:
     bool init_(sead::Heap* heap);
+    void calc_();
     void leave_();
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     void loadParams_();
@@ -15,12 +16,17 @@ class AnimalEatAction : public ksys::act::ai::Action {
   protected:
     gptr<const be<f32>> mMinFramesPlayWaitAS_s{};
     gptr<ksys::act::BaseProcLink> mTargetActor_d{};
+    u8 mEatFlags{};
+    BOTW_PAD(0x19, 0x03);
+    be<f32> mWaitTimer{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(AnimalEatAction, mMinFramesPlayWaitAS_s, 0x10);
         BOTW_CHECK_OFFSET(AnimalEatAction, mTargetActor_d, 0x14);
+        BOTW_CHECK_OFFSET(AnimalEatAction, mEatFlags, 0x18);
+        BOTW_CHECK_OFFSET(AnimalEatAction, mWaitTimer, 0x1c);
     }
 };
-BOTW_CHECK_SIZE(AnimalEatAction, 0x18);
+BOTW_CHECK_SIZE(AnimalEatAction, 0x20);
 
 } // namespace uking::action

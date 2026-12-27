@@ -2,6 +2,7 @@
 #include "Game/Actor/Action/actionHorseReturnToSafePos.h"
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionHorseAnimalHelpers.h"
 #include "Game/Actor/Action/actorCastView.h"
 
 namespace uking::action {
@@ -38,6 +39,91 @@ void HorseReturnToSafePos::enter_(ksys::act::ai::InlineParamPack* params) {
     }
     mIsActive = 1;
     mTimer = detail::readGlobal<f32>(0x1006ca9cu);
+}
+
+void HorseReturnToSafePos::calc_() {
+    void* actor = detail::ptrOf(mActor);
+    auto* comp = detail::vcallAt<HorseSafePosCompView*>(actor, 0xe8, 0x41c);
+    auto* horse =
+        dynamicCastActor<HorseSafePosActorView, horse_detail::kHorseRttiGuardAddr,
+                         horse_detail::kHorseRttiSlotAddr, 0x1006ca88u>(detail::ptrOf(mActor));
+    if (!horse) {
+        detail::setFailed(this);
+        if (comp) {
+            if (void* nav = botw::abi::call<void*>(0x037966a8u, actor)) {
+                botw::abi::call<void>(0x03309c1cu, comp, detail::readPtr(actor, 0x394), nav);
+            }
+        }
+        mIsActive = 0u;
+        return;
+    }
+
+    struct RawSafeString {
+        be<u32> str;
+        be<u32> vtbl;
+    };
+    const f32 timer = static_cast<f32>(mTimer);
+    if (timer < 0.0f) {
+        if (static_cast<u8>(*mASName_s.cstr()) != horse_detail::nullByte()) {
+            if (mIsActive == 0u) {
+                const f32 start_fade = static_cast<f32>(*mStartFadeOutFrame_s);
+                void* as_list = detail::readPtr(actor, 0x394);
+                bool trigger = true;
+                if (start_fade >= 0.0f) {
+                    botw::GuestLocal<RawSafeString> desc;
+                    desc->str = detail::readGlobal<u32>(0x1006ca28u);
+                    desc->vtbl = detail::readGlobal<u32>(0x1006ca2cu);
+                    const f32 cur_frame =
+                        botw::abi::call<f32>(0x03712cfcu, as_list, 0u, 0u, desc.ptr());
+                    if (cur_frame < start_fade &&
+                        botw::abi::call<s32>(0x0370e3bcu, as_list, 0u, 0u) == 0) {
+                        trigger = false;
+                    }
+                } else {
+                    botw::GuestLocal<RawSafeString> desc_a;
+                    desc_a->str = detail::readGlobal<u32>(0x1006ca28u);
+                    desc_a->vtbl = detail::readGlobal<u32>(0x1006ca2cu);
+                    const f32 cur_frame =
+                        botw::abi::call<f32>(0x03712cfcu, as_list, 0u, 0u, desc_a.ptr());
+                    botw::GuestLocal<RawSafeString> desc_b;
+                    desc_b->str = detail::readGlobal<u32>(0x1006ca30u);
+                    desc_b->vtbl = detail::readGlobal<u32>(0x1006ca34u);
+                    const f32 end_frame =
+                        botw::abi::call<f32>(0x03712cfcu, as_list, 0u, 0u, desc_b.ptr());
+                    if (cur_frame < end_frame + start_fade)
+                        trigger = false;
+                }
+                if (trigger) {
+                    botw::abi::call<void>(0x032e552cu, horse);
+                    mIsActive = 0u;
+                }
+            }
+        } else {
+            botw::abi::call<void>(0x032e552cu, horse);
+        }
+    } else {
+        if (timer == 0.0f) {
+            botw::abi::call<void>(0x032fdfbcu, comp->mSub08, 0u);
+            horse->mFlagsC4c = static_cast<u8>(static_cast<u8>(horse->mFlagsC4c) | 8u);
+        }
+        botw::abi::call<void>(0x0379241cu, &mTimer, 1.0f);
+        const f32 hidden_frames = static_cast<f32>(*mHiddenFrames_s);
+        if (timer < hidden_frames && !(hidden_frames > static_cast<f32>(mTimer))) {
+            botw::abi::call<void>(0x032e5ae4u, horse);
+            horse->mFlagsC4c = static_cast<u8>(static_cast<u8>(horse->mFlagsC4c) & ~8u);
+            botw::abi::call<void>(0x032e5788u, horse);
+            botw::abi::call<void>(0x0331e264u, &comp->mFlags100);
+            comp->mFlags100 = static_cast<u32>(comp->mFlags100) & ~0x200u;
+            detail::setFinished(this);
+        }
+    }
+
+    if (comp) {
+        if (void* nav = botw::abi::call<void*>(0x037966a8u, actor)) {
+            botw::abi::call<void>(0x03309c1cu, comp, detail::readPtr(actor, 0x394), nav);
+        }
+    }
+    mIsActive = 0u;
 }
 
 void HorseReturnToSafePos::leave_() {
@@ -81,6 +167,7 @@ BOTW_EXPORT(0x02285e84, &HorseReturnToSafePos::checkDerivedRuntimeTypeInfo);
 BOTW_EXPORT(0x022857b4, &ksys::act::ai::ActionBase::destroyActionDefault);
 BOTW_EXPORT(0x02285808, &HorseReturnToSafePos::init_);
 BOTW_EXPORT(0x02285810, &HorseReturnToSafePos::enter_);
+BOTW_EXPORT(0x022858ac, &HorseReturnToSafePos::calc_);
 BOTW_EXPORT(0x02285ba8, &HorseReturnToSafePos::leave_);
 BOTW_EXPORT(0x02285ca0, &HorseReturnToSafePos::handleMessage_);
 BOTW_EXPORT(0x02285d18, &HorseReturnToSafePos::loadParams_);
