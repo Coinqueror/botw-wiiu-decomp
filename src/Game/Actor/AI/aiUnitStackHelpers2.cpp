@@ -2299,7 +2299,6 @@ u32 helperStack_LandHumGourmandEnemyNormal_027123fc(void* self, void* param_b) {
 void helperStack_LandingChemicalBall_027146bc(void* self) {
     botw::GuestLocal<LocalStorage<0x14u>> local_buf;
     if (!(static_cast<u32>(fieldAt<be<u32>>(self, 0x44u)) == 0)) {
-        fieldAt<be<u32>>(local_buf.ptr(), 0x0u) = 0xffffffffu;
         fieldAt<be<f32>>(local_buf.ptr(), 0x4u) =
             static_cast<f32>(fieldAt<be<f32>>(rawPtr(fieldAt<gptr<void>>(self, 0x30u)), 0x0u));
         fieldAt<be<f32>>(local_buf.ptr(), 0xcu) =
@@ -2308,7 +2307,7 @@ void helperStack_LandingChemicalBall_027146bc(void* self) {
             static_cast<f32>(fieldAt<be<f32>>(rawPtr(fieldAt<gptr<void>>(self, 0x30u)), 0x0u));
         botw::abi::call<void>(0x03798c20u, static_cast<u32>(fieldAt<be<u32>>(self, 0x44u)), 0x0u,
                               (static_cast<u32>(fieldAt<be<u32>>(self, 0x0u)) + 0x1f8u), 0x0u, 0x0u,
-                              (reinterpret_cast<u8*>(local_buf.ptr()) + 0x4u), 0x0u, 0x0u);
+                              (reinterpret_cast<u8*>(local_buf.ptr()) + 0x4u), 0x0u, 0x0u, -1);
         fieldAt<be<u32>>(self, 0x44u) = 0x0u;
     }
 }

@@ -108,13 +108,12 @@ void BeamMove::enter_(ksys::act::ai::InlineParamPack* params) {
 
         const u32 attack_type = detail::vcallAt<u32>(this, 0x0c, 0x15c);
         const u32 attack_power = detail::vcallAt<u32>(this, 0x0c, 0x14c);
-        [[maybe_unused]] const volatile u32 stack_arg = detail::vcallAt<u32>(this, 0x0c, 0x154);
+        const u32 value38 = detail::vcallAt<u32>(this, 0x0c, 0x154);
         const u32 shield_dmg = static_cast<u32>(*detail::ptrOf(mShieldDamage_s));
-        [[maybe_unused]] const volatile u32 min_dmg =
-            static_cast<u32>(*detail::ptrOf(mAtMinDamage_s));
-        botw::abi::call<void>(0x02c14f90u, atk, 4096u, attack_type, attack_power,
-                              static_cast<u32>(entry1->mField4c),
-                              static_cast<u32>(entry2->mField6c), shield_dmg, -1, timer_init);
+        const u32 min_dmg = static_cast<u32>(*detail::ptrOf(mAtMinDamage_s));
+        botw::abi::call<void>(
+            0x02c14f90u, atk, 4096u, attack_type, attack_power, static_cast<u32>(entry1->mField4c),
+            static_cast<u32>(entry2->mField6c), shield_dmg, -1, timer_init, 0u, min_dmg, value38);
     }
 
     auto* body30 = reinterpret_cast<BeamBodyView*>(detail::ptrOf(mBody30));

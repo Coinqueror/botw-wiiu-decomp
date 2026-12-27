@@ -116,7 +116,7 @@ void FallAttack::calc_() {
     if (botw::abi::call<u32>(0x02953430u, actor, str.ptr(), 0, 0) != 0u) {
         const u32 v = detail::vcallAt<u32>(this, 0x0c, 0x104);
         botw::abi::call<void>(0x0294d048u, actor, static_cast<s32>(*detail::ptrOf(mWeaponIdx_s)), v,
-                              str.ptr(), 0, 1, 1, 0, f31_init, f31_init);
+                              str.ptr(), 0, 1, 1, 0, f31_init, f31_init, 1u);
         auto* weapon = botw::abi::call<void*>(0x0294d734u, actor,
                                               static_cast<s32>(*detail::ptrOf(mWeaponIdx_s)));
         auto* atk = botw::abi::call<void*>(0x02c199c0u, actor);
@@ -131,7 +131,7 @@ void FallAttack::calc_() {
             botw::GuestLocal<be<u32>> e_in(4u);
             const u32 e = botw::abi::call<u32>(0x024a0600u, weapon, e_in.ptr());
             const u32 f = botw::abi::call<u32>(0x02c1aa44u, str.ptr());
-            botw::abi::call<void>(0x02c14f90u, atk, a, b, c, d, e, 1, f, f31);
+            botw::abi::call<void>(0x02c14f90u, atk, a, b, c, d, e, 1, f, f31, 0u, 1, -1);
             botw::abi::call<void>(0x02c19ac4u, actor, &mAtkBodyName_s, 0);
         } else {
             s32 power = botw::abi::call<s32>(0x02b71800u, actor);
@@ -147,7 +147,7 @@ void FallAttack::calc_() {
             const u32 f = botw::abi::call<u32>(0x02c1aa44u, str.ptr());
             botw::abi::call<void>(0x02c14f90u, atk, 8192u, b, power,
                                   static_cast<u32>(entry1->mField4c),
-                                  static_cast<u32>(entry2->mField6c), 1, f, f31);
+                                  static_cast<u32>(entry2->mField6c), 1, f, f31, 0u, 1, -1);
             botw::abi::call<void>(0x02c19ac4u, actor, &mAtkBodyName_s, 0);
         }
         return;

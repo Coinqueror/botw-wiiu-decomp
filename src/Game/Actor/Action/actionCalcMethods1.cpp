@@ -1132,10 +1132,9 @@ void action_AnmDrivenMoveAttack_calc__020d0b30(ksys::act::ai::ActionBase* self) 
             }
             u32 val_18 = detail::readField<u32>(self, 0x0);
             u32 val_19 = detail::readField<u32>(detail::globalPtr(val_16), 0x0);
-            detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x1u);
             botw::abi::call<void>(0x0294d048u, val_18, val_19, mval_17,
                                   detail::addOffset(stack_buf.ptr(), 0x38), 0x0u, 0x1u, 0x1u, 0x0u,
-                                  1.0f, 1.0f);
+                                  1.0f, 1.0f, 1u);
             return;
         }
     } else {
@@ -1281,10 +1280,9 @@ void action_AttackJumpToTarget_calc__020f31d4(ksys::act::ai::ActionBase* self) {
     } else {
         u32 val_52 = detail::readField<u32>(self, 0x88);
         u32 val_53 = detail::readField<u32>(detail::globalPtr(val_52), 0x0);
-        detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x1u);
         botw::abi::call<void>(0x0294d048u, val_47, val_53, 0x2u,
                               detail::addOffset(stack_buf.ptr(), 0x38), 0x0u, 0x1u, 0x1u, 0x0u,
-                              1.0f, 1.0f);
+                              1.0f, 1.0f, 1u);
         return;
     }
 }

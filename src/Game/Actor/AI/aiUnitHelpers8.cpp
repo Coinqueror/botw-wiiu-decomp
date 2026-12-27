@@ -688,7 +688,7 @@ void helper_PlayerZoraRide_02d42d08(u32 self, u32 param_b) {
 void helper_BasicStatusRoot_032711e8(u32 self, u32 param_b, u32 param_c, u32 param_d, u32 param_e,
                                      u32 param_f) {
     botw::abi::call<void>(0x03799680u, self, param_b, param_c, 0x0u, 0x0u, param_e, 0xffffffffu,
-                          param_d);
+                          param_d, param_f);
 }
 
 void helper_OptionalWeaponAI_03274cd8(void* self, u32 param_b) {

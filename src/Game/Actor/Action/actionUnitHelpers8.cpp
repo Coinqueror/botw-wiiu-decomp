@@ -2151,9 +2151,8 @@ void action_helper_0225ceb4(void* arg_p0, u32 arg_u1) {
     u32 val_1 = detail::readField<u32>(arg_p0, 0xd4);
     u32 val_2 = detail::readField<u32>(arg_p0, 0x0);
     u32 val_3 = detail::readField<u32>(detail::globalPtr(val_1), 0x0);
-    detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x1u);
     botw::abi::call<void>(0x0294d048u, val_2, val_3, 0xcu, arg_u1, 0x0u, 0x1u, 0x1u, 0x0u, 1.0f,
-                          1.0f);
+                          1.0f, 1u);
     (void)detail::readField<u32>(stack_buf.ptr(), 0x14);
 }
 BOTW_EXPORT(0x0225ceb4, &action_helper_0225ceb4);

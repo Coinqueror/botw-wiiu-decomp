@@ -258,10 +258,10 @@ void dispatchAttack02442420(u8* self, u32 val_1, u32 val_2, u32 val_3, u32 val_4
     }
     const u32 param = readU32(readPtr(self + 0x28u));
     if (*readPtr(self + 0x20u) == 0u) {
-        callVoid(0x0294d048u, val_1, val_2, val_3, val_4, flagsBuf, val_6, 1u, param, f1, f2);
+        callVoid(0x0294d048u, val_1, val_2, val_3, val_4, flagsBuf, val_6, 1u, param, f1, f2, 1u);
         return;
     }
-    callVoid(0x0294d18cu, val_1, val_2, val_3, val_4, flagsBuf, val_6, 1u, param, f1, f2);
+    callVoid(0x0294d18cu, val_1, val_2, val_3, val_4, flagsBuf, val_6, 1u, param, f1, f2, 1u);
 }
 
 void selectStepAnim0297233c(u8* self, u32 param) {

@@ -1351,7 +1351,8 @@ void createAndAttachSubProjectile_022bf96c(u8* self) {
     }
 
     callVoid(0x02c14f90u, boneHandle, 0x2000u, 0x4001u, readU32(readPtr(slotA) + 0x2cu),
-             readU32(readPtr(slotB) + 0x3cu), readGuestF32(0x1007438cu), 0x0u, 0x1u, 0xffffffffu);
+             readU32(readPtr(slotB) + 0x3cu), readGuestF32(0x1007438cu), 0x0u, 0x1u, 0xffffffffu,
+             0u, 1u, 0xffffffffu);
 
     u8* const curActor = readPtr(self + 0x00u);
     u8* const subObj = callPtr(readU32(readPtr(curActor + 0x0e8u) + 0x30cu), curActor);

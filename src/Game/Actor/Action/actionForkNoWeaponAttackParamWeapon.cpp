@@ -52,7 +52,7 @@ void ForkNoWeaponAttackParamWeapon::calc_() {
         const u32 at_imp = botw::abi::call<u32>(0x024a0600u, weapon, intensity.ptr());
         const u32 at_dir = botw::abi::call<u32>(0x02c1aa44u, event_name.ptr());
         botw::abi::call<void>(0x02c14f90u, sensor, at_type, at_attr, at_dmg, at_pwr, at_imp, 1u,
-                              at_dir, detail::readGlobal<f32>(0x10057530u));
+                              at_dir, detail::readGlobal<f32>(0x10057530u), 0u, 1, -1);
 
         auto* actor2 = detail::ptrOf(mActor);
         auto* group_key = botw::abi::call<sead::SafeString*>(0x02c1960cu);

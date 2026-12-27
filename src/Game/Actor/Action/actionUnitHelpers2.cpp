@@ -2445,13 +2445,10 @@ void action_helper_023d1c94(void* arg_p0, void* arg_p1) {
         u32 val_9 = detail::readField<u32>(arg_p0, 0x0);
         u32 res_10 = botw::abi::call<u32>(0x02c199c0u, val_9);
         u32 res_11 = botw::abi::call<u32>(0x02c1aa44u, detail::addOffset(stack_buf.ptr(), 0x14));
-        detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x0u);
         u32 val_12 = detail::readField<u32>(arg_p0, 0x10);
         u32 val_13 = detail::readField<u32>(detail::globalPtr(val_12), 0x0);
-        detail::writeField<u32>(stack_buf.ptr(), 0x10, 0xffffffffu);
-        detail::writeField<u32>(stack_buf.ptr(), 0xc, val_13);
         botw::abi::call<void>(0x02c14f90u, res_10, 0x1u, 0x101u, 0x0u, 0x0u, 0x3u, 0x1u, res_11,
-                              0.0f);
+                              0.0f, 0x0u, val_13, 0xffffffffu);
         u32 gval_15 = detail::readGlobal<u32>(0x10487aa4u);
         u32 val_16 = detail::readField<u32>(arg_p0, 0x0);
         if (!(gval_15 != 0x0u)) {

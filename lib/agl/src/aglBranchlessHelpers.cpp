@@ -129,7 +129,7 @@ namespace {
     [[maybe_unused]] const u32 v0 = static_cast<u32>(static_cast<s32>(a4) * 6);
 #if BOTW_GUEST_LAYOUT
     [[maybe_unused]] const u32 c1 =
-        botw::abi::call<u32>(0x03a7e618u, a0, 0x3u, a1, a2, a3, (a4 * 0x6u), a5, a6);
+        botw::abi::call<u32>(0x03a7e618u, a0, 0x3u, a1, a2, a3, (a4 * 0x6u), a5, a6, 0u, 1u);
 #else
     [[maybe_unused]] const u32 c1 = 0u;
 #endif

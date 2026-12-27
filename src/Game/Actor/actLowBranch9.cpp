@@ -1002,7 +1002,8 @@ void triggerBoneAttack_025f6af4(u8* self) {
         entriesB += 8u * 4u;
     }
     callVoid(0x02c14f90u, atkMgr, 0x2000u, 0x4000u, readU32(readPtr(entriesA) + 0x2cu),
-             readU32(readPtr(entriesB) + 0x3cu), 0u, 1u, 0xffffffffu, readGuestF32(0x100f2c40u));
+             readU32(readPtr(entriesB) + 0x3cu), 0u, 1u, 0xffffffffu, readGuestF32(0x100f2c40u), 0u,
+             1u, 0xffffffffu);
 }
 
 } // namespace uking

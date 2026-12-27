@@ -1373,11 +1373,8 @@ void action_GraveAttack_enter__0226a684(ksys::act::ai::ActionBase* self,
     u32 res_9 = botw::abi::call<u32>(0x02c199c0u, val_8);
     u32 val_10 = detail::readField<u32>(self, 0x10);
     u32 val_11 = detail::readField<u32>(detail::globalPtr(val_10), 0x0);
-    detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x0u);
-    detail::writeField<u32>(stack_buf.ptr(), 0xc, 0x1u);
-    detail::writeField<u32>(stack_buf.ptr(), 0x10, 0xffffffffu);
     botw::abi::call<void>(0x02c14f90u, res_9, 0x2000u, 0x400cu, val_11, 0x3e8u, 0x270fu, 0x1u, 0x5u,
-                          0.0f);
+                          0.0f, 0x0u, 0x1u, 0xffffffffu);
     u32 val_13 = detail::readField<u32>(self, 0x0);
     detail::writeField<u32>(stack_buf.ptr(), 0x18, 0x10263910u);
     detail::writeField<u32>(stack_buf.ptr(), 0x14, 0x10067490u);

@@ -1578,10 +1578,9 @@ void helper_ai_02695230(void* self) {
             const u32 tmp_3 = static_cast<u32>(fieldAt<be<u32>>(self, 0x0u));
             fieldAt<gptr<const char>>(local_buf.ptr(), 0x8u) = rodataStr<0x10263910u>("");
             fieldAt<gptr<const char>>(local_buf.ptr(), 0x4u) = rodataStr<0x1010b5b8u>("Right");
-            fieldAt<be<u32>>(local_buf.ptr(), 0x0u) = 1u;
             botw::abi::call<void>(0x0294d048u, tmp_3, loop_val_2, 1u,
                                   (reinterpret_cast<u8*>(local_buf.ptr()) + 0x4u), 0u, 1u, 1u, 0u,
-                                  static_cast<f32>(1.0f), static_cast<f32>(1.0f));
+                                  static_cast<f32>(1.0f), static_cast<f32>(1.0f), 1u);
             if ((loop_val_1 + 0xffffffffu) != 0u) {
                 loop_val_1 = (loop_val_1 + 0xffffffffu);
                 loop_val_2 = (loop_val_2 + 0x1u);

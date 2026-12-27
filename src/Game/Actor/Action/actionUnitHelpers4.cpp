@@ -16,9 +16,8 @@ void action_helper_023d6e08(void* arg_p0, u32 arg_u1) {
     f64 dval_3 = detail::readField<f64>(stack_buf.ptr(), 0x10);
     u32 res_4 = detail::vcallAt<u32>(arg_p0, 0xc, 0x114);
     u32 val_5 = detail::readField<u32>(arg_p0, 0x0);
-    detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x1u);
     botw::abi::call<void>(0x0294d048u, val_5, 0x0u, res_1, arg_u1, 0x0u, res_4, 0x1u, 0x0u,
-                          static_cast<f32>((dval_3 - 4503601774854144.0)), 1.0f);
+                          static_cast<f32>((dval_3 - 4503601774854144.0)), 1.0f, 1u);
 }
 BOTW_EXPORT(0x023d6e08, &action_helper_023d6e08);
 
@@ -31,9 +30,8 @@ void action_helper_023dadb4(void* arg_p0, u32 arg_u1) {
     f64 dval_3 = detail::readField<f64>(stack_buf.ptr(), 0x10);
     u32 res_4 = detail::vcallAt<u32>(arg_p0, 0xc, 0x11c);
     u32 val_5 = detail::readField<u32>(arg_p0, 0x0);
-    detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x1u);
     botw::abi::call<void>(0x0294d048u, val_5, 0x0u, res_1, arg_u1, 0x0u, res_4, 0x1u, 0x0u,
-                          static_cast<f32>((dval_3 - 4503601774854144.0)), 1.0f);
+                          static_cast<f32>((dval_3 - 4503601774854144.0)), 1.0f, 1u);
 }
 BOTW_EXPORT(0x023dadb4, &action_helper_023dadb4);
 
@@ -182,15 +180,13 @@ void action_helper_023fa9cc(void* arg_p0, u32 arg_u1, u32 arg_u2, u32 arg_u3, f3
     if (arg_u3 == 0x0u) {
         u32 res_1 = detail::vcallAt<u32>(arg_p0, 0xc, 0x104);
         u32 val_2 = detail::readField<u32>(arg_p0, 0x0);
-        detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x1u);
         botw::abi::call<void>(0x0294d048u, val_2, arg_u1, res_1, arg_u2, 0x0u, 0x1u, 0x1u, 0x0u,
-                              arg_f0, 1.0f);
+                              arg_f0, 1.0f, 1u);
     } else {
         u32 res_3 = detail::vcallAt<u32>(arg_p0, 0xc, 0x104);
         u32 val_4 = detail::readField<u32>(arg_p0, 0x0);
-        detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x1u);
         botw::abi::call<void>(0x0294d048u, val_4, arg_u1, (res_3 | 0x40u), arg_u2, 0x0u, 0x1u, 0x1u,
-                              0x0u, arg_f0, 1.0f);
+                              0x0u, arg_f0, 1.0f, 1u);
     }
 }
 BOTW_EXPORT(0x023fa9cc, &action_helper_023fa9cc);
