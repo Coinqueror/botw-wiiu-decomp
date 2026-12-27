@@ -172,7 +172,10 @@ void addGeneratedUint256Offset(u8* value, u32 a1, u32 a2) {
     addUint256Words(value, value, offset.ptr()->data());
 }
 
-void addUint256(u8* out, const u8* lhs, const u8* rhs) { addUint256Words(out, lhs, rhs); }
+u8* addUint256(u8* out, const u8* lhs, const u8* rhs) {
+    addUint256Words(out, lhs, rhs);
+    return out;
+}
 
 void initReflectedClassTypeInfo() {
     const u32 val0 = readGuestU32(0x10450b3cu);

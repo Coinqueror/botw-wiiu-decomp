@@ -1441,7 +1441,7 @@ template <s32 Offset, u32 Mask> [[maybe_unused]] void clearFieldBits32(u8* self)
                                        {FieldOpKind::StoreConst32, 0, 0, 32, 0, 0x0u}};
     applyFieldOps(self, nullptr, 0u, 0u, 0.0f, 0.0f, kOps, 3);
 }
-[[maybe_unused]] void updateFields_038dbdcc(u8* self, u32 a1) {
+[[maybe_unused]] u8* updateFields_038dbdcc(u8* self, u32 a1) {
     static constexpr FieldOp kOps[] = {{FieldOpKind::StoreArg32, 0, 1, 4, 0, 0u},
                                        {FieldOpKind::StoreConst32, 0, 0, 20, 0, 0x0u},
                                        {FieldOpKind::StoreConst32, 0, 0, 8, 0, 0x0u},
@@ -1449,6 +1449,7 @@ template <s32 Offset, u32 Mask> [[maybe_unused]] void clearFieldBits32(u8* self)
                                        {FieldOpKind::StoreConst32, 0, 0, 0, 0, 0x103338b0u},
                                        {FieldOpKind::StoreConst32, 0, 0, 12, 0, 0x0u}};
     applyFieldOps(self, nullptr, a1, 0u, 0.0f, 0.0f, kOps, 6);
+    return self;
 }
 [[maybe_unused]] void updateFields_038e0fe4(u8* dst, u8* src) {
     static constexpr FieldOp kOps[] = {{FieldOpKind::StoreConst32, 1, 0, 20, 0, 0x0u},

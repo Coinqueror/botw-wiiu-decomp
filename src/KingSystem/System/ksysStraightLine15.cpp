@@ -474,8 +474,8 @@ void bindEffectEmitterTextures_039ad148(u8* sys, const u8* argPair) {
 }
 
 void buildAndSubmitTagMismatchLog_0313deac(u8* self, u8* argA, u8* outTarget) {
-    const u64 pair = callU64(0x0313dea8u, argA, outTarget, self + 0x10u, 1u);
-    callVoid(0x0313dea8u, static_cast<u32>(pair >> 32), static_cast<u32>(pair), self + 0x20u, 0u);
+    callVoid(0x0313dea8u, argA, outTarget, self + 0x10u, 1u);
+    callVoid(0x0313dea8u, argA, outTarget, self + 0x20u, 0u);
 
     if (callS32(0x0313dde0u, self, 0xeu) != 0 && callS32(0x0313dc30u, self + 0x20u, 0x13u) == 0) {
         botw::GuestLocal<std::array<u8, 140>> fixedStr;

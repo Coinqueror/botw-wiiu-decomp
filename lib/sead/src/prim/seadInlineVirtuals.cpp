@@ -31,6 +31,8 @@ template <u32 BaseDtorAddr> [[maybe_unused]] void destroyDerivedObject(void* sel
 }
 
 [[maybe_unused]] void noopVirtual(void* self) { (void)self; }
+[[maybe_unused]] void* returnSelf(void* self) { return self; }
+[[maybe_unused]] u32 returnArgument(u32 value) { return value; }
 
 template <s32 Value> [[maybe_unused]] s32 returnConstant(const void* self) {
     (void)self;
@@ -244,8 +246,8 @@ BOTW_EXPORT(0x030bc100, &noopVirtual);
 BOTW_EXPORT(0x030bc104, &noopVirtual);
 BOTW_EXPORT(0x030bc108, &noopVirtual);
 BOTW_EXPORT(0x030bc10c, &noopVirtual);
-BOTW_EXPORT(0x030bcb98, &noopVirtual);
-BOTW_EXPORT(0x030bcb9c, &noopVirtual);
+BOTW_EXPORT(0x030bcb98, &returnArgument);
+BOTW_EXPORT(0x030bcb9c, &returnArgument);
 BOTW_EXPORT(0x030c3eec, &noopVirtual);
 BOTW_EXPORT(0x030c3ef0, &noopVirtual);
 BOTW_EXPORT(0x030c3ef4, &noopVirtual);
@@ -940,15 +942,15 @@ BOTW_EXPORT(0x03bf6b20, &noopVirtual);
 BOTW_EXPORT(0x03bf6b24, &noopVirtual);
 BOTW_EXPORT(0x03bf6b28, &noopVirtual);
 BOTW_EXPORT(0x03bf6b2c, &noopVirtual);
-BOTW_EXPORT(0x03bf6bf4, &noopVirtual);
-BOTW_EXPORT(0x03c07520, &noopVirtual);
+BOTW_EXPORT(0x03bf6bf4, &returnSelf);
+BOTW_EXPORT(0x03c07520, &returnSelf);
 BOTW_EXPORT(0x03c0aa80, &noopVirtual);
 BOTW_EXPORT(0x03c0f280, &noopVirtual);
 BOTW_EXPORT(0x03c1009c, &noopVirtual);
 BOTW_EXPORT(0x03c100a0, &noopVirtual);
 BOTW_EXPORT(0x03c100a4, &noopVirtual);
 BOTW_EXPORT(0x03c100a8, &noopVirtual);
-BOTW_EXPORT(0x03c1d7d4, &noopVirtual);
+BOTW_EXPORT(0x03c1d7d4, &returnSelf);
 BOTW_EXPORT(0x042155d0, &noopVirtual);
 
 BOTW_EXPORT(0x030801d0, &returnConstant<0>);

@@ -1060,7 +1060,7 @@ namespace {
     return v2;
 }
 
-[[maybe_unused]] void leafFn_042985d4(u8* a0, u8* a1, u8* a2) {
+[[maybe_unused]] u8* leafFn_042985d4(u8* a0, u8* a1, u8* a2) {
     const u32 v0 = readU32(a2 + 24u);
     const u32 v1 = readU32(a1 + 24u);
     const u32 v2 = readU32(a1 + 28u);
@@ -1093,6 +1093,7 @@ namespace {
     const u32 v23 = (v22 & v20);
     writeU32(a0, v21);
     writeU32(a0 + 4u, v23);
+    return a0;
 }
 
 [[maybe_unused]] u32 leafFn_042db254(u8* a0) {

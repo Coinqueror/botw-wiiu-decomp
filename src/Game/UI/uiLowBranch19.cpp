@@ -610,9 +610,9 @@ u32 invokeLinkedActorSubAction_030e7324(u8* query, u32 subKey, u32 argA, u32 arg
         if (vcallAt<s32>(actor, 0xe8u, 0x0cu, guestPtr(0x10485cdcu)) != 0 && actor != nullptr) {
             botw::GuestLocal<std::array<u8, 8>> safeStr;
             initSafeString(safeStr.ptr()->data(), 0x1027d640u);
-            u8* const nextQuery = callPtr(0x030e3a98u, query, 1u, safeStr.ptr()->data());
+            callVoid(0x030e3a98u, query, 1u, safeStr.ptr()->data());
             initSafeString(safeStr.ptr()->data(), 0x1027d640u);
-            callVoid(0x030e3a98u, nextQuery, 2u, safeStr.ptr()->data());
+            callVoid(0x030e3a98u, query, 2u, safeStr.ptr()->data());
             u8* const subObj = callPtr(0x0339bf18u, actor, subKey);
             if (subObj != nullptr) {
                 return callU32(0x03170994u, subObj, argA, argB, argC);
