@@ -688,10 +688,11 @@ u32 checkTargetDistanceAndAction_027f49e4(u8* self) {
     f32 invDist = readGuestF32(0x10138d58u);
     const f32 maxDist = readGuestF32(0x10138ebcu);
     if (invDist < distSq) {
-        const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(distSq)));
+        const f64 est = 1.0 / std::sqrt(static_cast<f64>(distSq));
         const f32 three = readGuestF32(0x10138d94u);
         const f32 half = readGuestF32(0x10138d90u);
-        invDist = -std::fma(est * est, distSq, -three) * (est * half);
+        invDist =
+            -std::fma(static_cast<f32>(est * est), distSq, -three) * static_cast<f32>(est * half);
     }
     const bool inRange = !((invDist * distSq) > maxDist);
 

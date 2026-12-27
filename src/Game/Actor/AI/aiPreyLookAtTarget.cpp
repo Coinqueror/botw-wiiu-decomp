@@ -75,8 +75,9 @@ void PreyLookAtTarget::enter_(ksys::act::ai::InlineParamPack* params) {
         const f32 dist_sq = std::fmaf(diff_x, diff_x, diff_z * diff_z);
         f32 dist = dist_sq;
         if (dist_sq > 0.0f) {
-            const f32 r0 = static_cast<f32>(1.0 / std::sqrt(static_cast<double>(dist_sq)));
-            const f32 inv = std::fmaf(-(r0 * r0), dist_sq, 3.0f) * (r0 * 0.5f);
+            const f64 est = 1.0 / std::sqrt(static_cast<f64>(dist_sq));
+            const f32 inv = -std::fmaf(static_cast<f32>(est * est), dist_sq, -3.0f) *
+                            static_cast<f32>(est * 0.5);
             dist = dist_sq * inv;
             diff_x *= inv;
             diff_y *= inv;
@@ -109,8 +110,9 @@ void PreyLookAtTarget::enter_(ksys::act::ai::InlineParamPack* params) {
 
             const f32 r_sq = std::fmaf(rz, rz, std::fmaf(rx, rx, ry * ry));
             if (r_sq > 0.0f) {
-                const f32 r0 = static_cast<f32>(1.0 / std::sqrt(static_cast<double>(r_sq)));
-                const f32 scale = std::fmaf(-(r0 * r0), r_sq, 3.0f) * ((r0 * dist) * 0.5f);
+                const f64 est = 1.0 / std::sqrt(static_cast<f64>(r_sq));
+                const f32 scale = -std::fmaf(static_cast<f32>(est * est), r_sq, -3.0f) *
+                                  (static_cast<f32>(est * dist) * 0.5f);
                 rx *= scale;
                 ry *= scale;
                 rz *= scale;

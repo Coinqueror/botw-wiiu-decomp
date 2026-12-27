@@ -323,8 +323,8 @@ template <typename R, typename... Args>
 
 [[maybe_unused]] inline f32 rsqrtStepF32(f32 val, f32 eps, f32 half, f32 three) {
     if (eps < val) {
-        const f32 est = 1.0f / std::sqrt(val);
-        return std::fmaf(-(est * est), val, three) * (est * half);
+        const f64 est = 1.0 / std::sqrt(static_cast<f64>(val));
+        return -std::fmaf(static_cast<f32>(est * est), val, -three) * static_cast<f32>(est * half);
     }
     return eps;
 }

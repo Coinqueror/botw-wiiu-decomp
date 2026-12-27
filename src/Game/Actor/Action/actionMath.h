@@ -22,13 +22,7 @@ inline f32 invSqrt(f32 x) {
 // b - a * c like the CPU's fnmsubs, which negates last: a result of zero is negative.
 inline f32 nmsub(f32 a, f32 c, f32 b) { return -std::fmaf(a, c, -b); }
 
-inline f32 rsqrtFast(f32 x) {
-    const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(x)));
-    const f32 half_est = est * 0.5f;
-    const f32 sq = est * est;
-    const f32 nr = nmsub(sq, x, 3.0f);
-    return nr * half_est;
-}
+inline f32 rsqrtFast(f32 x) { return invSqrt(x); }
 
 /// scale / sqrt(x). The game multiplies the scale into the estimate before refining it.
 inline f32 scaledInvSqrt(f32 x, f32 scale) {

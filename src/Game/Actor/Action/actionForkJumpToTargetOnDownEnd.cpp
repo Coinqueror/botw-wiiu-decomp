@@ -15,10 +15,10 @@ struct Matrix34Buf {
 BOTW_CHECK_SIZE(Matrix34Buf, 0x30);
 
 [[maybe_unused]] f32 rsqrtFast(f32 x) {
-    const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(x)));
-    const f32 half_est = est * 0.5f;
-    const f32 sq = est * est;
-    const f32 nr = std::fmaf(-sq, x, 3.0f);
+    const f64 est = 1.0 / std::sqrt(static_cast<f64>(x));
+    const f32 half_est = static_cast<f32>(est * 0.5);
+    const f32 sq = static_cast<f32>(est * est);
+    const f32 nr = -std::fmaf(sq, x, -3.0f);
     return nr * half_est;
 }
 

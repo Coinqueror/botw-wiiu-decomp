@@ -499,9 +499,9 @@ void initEnvFilterTable03910708() {
     const f32 baseVal = readGuestF32(0x103380c4u);
     const f32 cThree = readGuestF32(0x10338090u);
     const f32 cHalf = readGuestF32(0x10338080u);
-    const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(baseVal)));
-    const f32 nr = static_cast<f32>(-((est * est) * baseVal - cThree));
-    const f32 sqrtVal = (nr * (est * cHalf)) * baseVal;
+    const f64 est = 1.0 / std::sqrt(static_cast<f64>(baseVal));
+    const f32 nr = -std::fma(static_cast<f32>(est * est), baseVal, -cThree);
+    const f32 sqrtVal = (nr * static_cast<f32>(est * cHalf)) * baseVal;
     writeGuestF32(0x1059526cu, sqrtVal);
 
     const f32 scale = readGuestF32(0x103380a0u);

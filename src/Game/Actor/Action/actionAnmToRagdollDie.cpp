@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionMath.h"
 
 namespace uking::action {
 
@@ -53,7 +54,7 @@ void AnmToRagdollDie::calc_() {
     void* as_list = detail::readPtr(actor, 0x394);
 
     f32 xz_sq = std::fmaf(fx, fx, fz * fz);
-    f32 xz_len = (xz_sq > 0.0f) ? std::sqrt(xz_sq) : (0.0f * xz_sq);
+    f32 xz_len = (xz_sq > 0.0f) ? xz_sq * detail::invSqrt(xz_sq) : (0.0f * xz_sq);
     f32 pitch_deg = botw::abi::call<f32>(0x02022574u, fy, xz_len) * 57.2957763671875f;
     botw::abi::call<void>(0x03713060u, detail::readPtr(actor, 0x394), 9u, 0u, pitch_deg);
 

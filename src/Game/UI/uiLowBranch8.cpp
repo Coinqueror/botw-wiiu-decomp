@@ -1465,10 +1465,11 @@ bool isActorWithinRange_02b85d00(const u8* actorLink, const u8* targetPos) {
 
     f32 invScale = readGuestF32(0x101b0e08u);
     if (invScale < distSq) {
-        const f32 est = 1.0f / std::sqrt(distSq);
+        const f64 est = 1.0 / std::sqrt(static_cast<f64>(distSq));
         const f32 half = readGuestF32(0x101b0e0cu);
         const f32 three = readGuestF32(0x101b0e10u);
-        invScale = std::fmaf(-(est * est), distSq, three) * (est * half);
+        invScale =
+            -std::fmaf(static_cast<f32>(est * est), distSq, -three) * static_cast<f32>(est * half);
     }
     const bool within = (invScale * distSq) < readGuestF32(0x10463d2cu);
     callVoid(0x031f9d70u, actorHandle.ptr()->data(), 2u);

@@ -3,6 +3,8 @@
 
 #include <cmath>
 
+#include "Game/Actor/Action/actionMath.h"
+
 namespace uking::behavior {
 
 namespace {
@@ -33,7 +35,7 @@ void PlayerMoveNoise::calc() {
         const f32 sq = std::fma(vx, vx, vz * vz);
         const f32 eps = static_cast<f32>(*botw::guest_to_host<be<f32>>(0x1017f590u));
         if (sq > eps) {
-            speed = std::sqrt(sq);
+            speed = sq * action::detail::invSqrt(sq);
         } else {
             speed = eps * sq;
         }

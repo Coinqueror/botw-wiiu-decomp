@@ -51,8 +51,8 @@ void AssassinBossBattle::enter_(ksys::act::ai::InlineParamPack* params) {
     const f32 az = static_cast<f32>(static_cast<f64>(static_cast<f32>(actor->mPosZ)));
     const f32 dx = static_cast<f32>(anchorPos->x) - ax;
     const f32 dz = static_cast<f32>(anchorPos->z) - az;
-    const f32 distSq = dx * dx + dz * dz;
-    const f32 dist = (distSq > 0.0f) ? std::sqrt(distSq) : 0.0f;
+    const f32 distSq = std::fma(dx, dx, dz * dz);
+    const f32 dist = (distSq > 0.0f) ? distSq * invSqrt(distSq) : 0.0f;
 
     if (dist > static_cast<f32>(*mHomeDist_s))
         botw::abi::call<void>(0x024eac90u, this, anchorPos.ptr());

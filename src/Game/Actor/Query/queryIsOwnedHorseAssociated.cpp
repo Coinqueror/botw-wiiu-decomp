@@ -3,6 +3,8 @@
 
 #include <cmath>
 
+#include "Game/Actor/Action/actionMath.h"
+
 namespace uking::query {
 
 namespace {
@@ -113,7 +115,7 @@ s32 IsOwnedHorseAssociated::doQuery() {
     const f32 dz = az - mz;
     const f32 sq = std::fma(dx, dx, dz * dz);
     const f32 eps = static_cast<f32>(*botw::guest_to_host<const be<f32>>(0x1019eb00u));
-    const f32 dist = (sq > eps) ? std::sqrt(sq) : (eps * sq);
+    const f32 dist = (sq > eps) ? sq * action::detail::invSqrt(sq) : (eps * sq);
     const f32 max_dist = static_cast<f32>(*botw::guest_to_host<const be<f32>>(0x1019eb0cu));
     if (!(dist < max_dist)) {
         botw::abi::call<void>(0x031f9d70u, link.ptr(), 2);

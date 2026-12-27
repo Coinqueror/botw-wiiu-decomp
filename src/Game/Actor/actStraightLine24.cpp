@@ -122,10 +122,10 @@ namespace {
 }
 
 [[maybe_unused]] inline f32 rsqrtFast(f32 x, u32 threeAddr, u32 halfAddr) {
-    const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(x)));
-    const f32 halfEst = est * readGuestF32(halfAddr);
-    const f32 sq = est * est;
-    const f32 nr = std::fmaf(-sq, x, readGuestF32(threeAddr));
+    const f64 est = 1.0 / std::sqrt(static_cast<f64>(x));
+    const f32 halfEst = static_cast<f32>(est * readGuestF32(halfAddr));
+    const f32 sq = static_cast<f32>(est * est);
+    const f32 nr = -std::fmaf(sq, x, -readGuestF32(threeAddr));
     return nr * halfEst;
 }
 

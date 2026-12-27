@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionMath.h"
 #include "Game/Actor/Action/actionSkeleton.h"
 #include "botw/globals.h"
 
@@ -108,7 +109,7 @@ bool NPCCheckHorseAssociated::oneShot_() {
             const f32 dz = static_cast<f32>(actor->mPosZ) - mz;
             const f32 sq = std::fma(dx, dx, dz * dz);
             const f32 eps = static_cast<f32>(*botw::global_ptr_at<const be<f32>, 0x10082324u>());
-            const f32 dist = (sq > eps) ? std::sqrt(sq) : (eps * sq);
+            const f32 dist = (sq > eps) ? sq * detail::invSqrt(sq) : (eps * sq);
             const f32 max_dist =
                 static_cast<f32>(*botw::global_ptr_at<const be<f32>, 0x10082330u>());
             if (dist < max_dist) {
