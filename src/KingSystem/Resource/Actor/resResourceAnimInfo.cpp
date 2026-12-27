@@ -39,12 +39,16 @@ inline bool guestStringsEqual(const char* a, const char* b) {
     }
 }
 
+// An entry without one of these values uses the value of the entry before it.
+struct SwordBlurRange {
+    be<s32> frame_num;
+    be<s32> start;
+    be<s32> end;
+};
+
 inline void parseSwordBlurEntry(ByamlIterBuf* entry_iter, const char* entry_name,
-                                AnimInfo::SwordBlur* out, void* heap) {
+                                SwordBlurRange* range, AnimInfo::SwordBlur* out, void* heap) {
     struct EntryLocals {
-        be<s32> frame_num;
-        be<s32> start;
-        be<s32> end;
         ByamlIterBuf mtx_iter;
         ByamlIterBuf frame_iter;
         ByamlIterBuf pair_iter;
@@ -55,14 +59,14 @@ inline void parseSwordBlurEntry(ByamlIterBuf* entry_iter, const char* entry_name
         be<f32> row[4];
     };
     botw::GuestLocal<EntryLocals> loc;
-    botw::abi::call<void>(kByamlTryGetIntByKey, entry_iter, &loc->frame_num,
+    botw::abi::call<void>(kByamlTryGetIntByKey, entry_iter, &range->frame_num,
                           detail::rodataStr<0x10339f48u>("frame_num"));
-    botw::abi::call<void>(kByamlTryGetIntByKey, entry_iter, &loc->start,
+    botw::abi::call<void>(kByamlTryGetIntByKey, entry_iter, &range->start,
                           detail::rodataStr<0x10339f00u>("start"));
-    botw::abi::call<void>(kByamlTryGetIntByKey, entry_iter, &loc->end,
+    botw::abi::call<void>(kByamlTryGetIntByKey, entry_iter, &range->end,
                           detail::rodataStr<0x10339ef8u>("end"));
 
-    const s32 frame_num = static_cast<s32>(loc->frame_num);
+    const s32 frame_num = static_cast<s32>(range->frame_num);
     out->frame_num = frame_num;
     const u32 frames_bytes =
         static_cast<u32>(frame_num) * static_cast<u32>(sizeof(AnimInfo::Matrix34f));
@@ -74,8 +78,8 @@ inline void parseSwordBlurEntry(ByamlIterBuf* entry_iter, const char* entry_name
     detail::initSafeString(&loc->name_ss, entry_name, sead::SafeString::kWiiUVtable);
     botw::abi::call<void>(kSafeStringAssign, &out->name, &loc->name_ss);
 
-    out->start = loc->start;
-    out->end = loc->end;
+    out->start = range->start;
+    out->end = range->end;
 
     botw::abi::call<void>(kByamlIterCtor, &loc->mtx_iter);
     if (botw::abi::call<u32>(kByamlTryGetIterByKey, entry_iter, &loc->mtx_iter,
@@ -136,6 +140,7 @@ bool AnimInfo::parse_(u8* data, u32, void* heap) {
         ByamlIterBuf sub_iter;
         ByamlIterBuf data_tmp;
         be<s32> double_attack_anm_num;
+        SwordBlurRange blur_range;
         gptr<const char> key_name;
         sead::SafeString name_ss;
     };
@@ -243,20 +248,17 @@ bool AnimInfo::parse_(u8* data, u32, void* heap) {
                 for (s32 j = 0; j < 2; ++j) {
                     botw::abi::call<void>(kByamlIterCtor, &loc->sub_iter);
                     if (botw::abi::call<u32>(kByamlTryGetIterByIndex, &loc->entry_iter,
-                                             &loc->sub_iter, j) == 0u) {
-                        break;
+                                             &loc->sub_iter, j) != 0u) {
+                        parseSwordBlurEntry(&loc->sub_iter, loc->key_name.get(), &loc->blur_range,
+                                            &mSwordBlurInfo->entries[static_cast<u32>(slot)], heap);
                     }
-                    parseSwordBlurEntry(&loc->sub_iter, loc->key_name.get(),
-                                        &mSwordBlurInfo->entries[static_cast<u32>(slot)], heap);
-                    if (j == 1)
-                        break;
                     ++slot;
                 }
             } else {
-                parseSwordBlurEntry(&loc->entry_iter, loc->key_name.get(),
+                parseSwordBlurEntry(&loc->entry_iter, loc->key_name.get(), &loc->blur_range,
                                     &mSwordBlurInfo->entries[static_cast<u32>(slot)], heap);
+                ++slot;
             }
-            ++slot;
         }
     }
 

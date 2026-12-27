@@ -251,22 +251,21 @@ inline void bufferedStrAppend(sead::BufferedSafeString* dst, const sead::SafeStr
 #endif
     const s32 orig_len = safeStrLen(dst);
     const s32 cap = static_cast<s32>(dst->mBufferSize);
-    const s32 start = (orig_len >= cap) ? 0 : orig_len;
     const s32 src_len = safeStrLen(src);
-    const s32 rem = cap - start;
+    const s32 rem = cap - orig_len;
     const s32 copy_len = (src_len >= rem) ? (rem - 1) : src_len;
     if (copy_len > 0) {
         src->callAssureTermination();
         const char* dst_ptr = dst->cstr();
         const char* src_ptr = src->cstr();
 #if BOTW_GUEST_LAYOUT
-        botw::abi::call<void>(kMemMove, const_cast<char*>(dst_ptr) + start, src_ptr,
+        botw::abi::call<void>(kMemMove, const_cast<char*>(dst_ptr) + orig_len, src_ptr,
                               static_cast<u32>(copy_len), 0u);
 #else
-        std::memmove(const_cast<char*>(dst_ptr) + start, src_ptr, static_cast<size_t>(copy_len));
+        std::memmove(const_cast<char*>(dst_ptr) + orig_len, src_ptr, static_cast<size_t>(copy_len));
 #endif
-        const s32 end = start + copy_len;
-        if (end <= orig_len) {
+        const s32 end = orig_len + copy_len;
+        if (end > orig_len) {
             const_cast<char*>(dst_ptr)[end] = static_cast<char>(nul);
         }
     }
@@ -279,8 +278,8 @@ inline void bufferedStrTrim(sead::BufferedSafeString* dst, s32 len) {
     const u8 nul = 0;
 #endif
     const s32 cap = static_cast<s32>(dst->mBufferSize);
-    if (len >= cap) {
-        if (len >= 0)
+    if (len < cap) {
+        if (len < 0)
             len = 0;
         const_cast<char*>(dst->cstr())[len] = static_cast<char>(nul);
     } else {
