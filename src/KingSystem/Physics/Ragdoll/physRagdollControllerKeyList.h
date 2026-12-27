@@ -3,7 +3,12 @@
 
 #include <new>
 
+#include "container/seadBuffer.h"
 #include "utility/aglParameter.h"
+
+namespace sead {
+class Heap;
+}
 
 namespace ksys::phys {
 
@@ -38,5 +43,17 @@ struct RagdollControllerKey : public RagdollControllerKeyParamObj {
     agl::utl::Parameter<f32> snap_max_angular_distance;
 };
 BOTW_CHECK_SIZE(RagdollControllerKey, 0xf0);
+
+class RagdollControllerKeyList {
+  public:
+    static constexpr u32 kResParameterArchiveCtor = 0x03adf318u;
+    static constexpr u32 kSearchListIndexFn = 0x03adf278u;
+
+    bool parse_(u8* data, u32 actual_file_size, sead::Heap* heap);
+
+    BOTW_PAD(0x00, 0x20);
+    sead::Buffer<RagdollControllerKey> mKeys;
+};
+BOTW_CHECK_OFFSET(RagdollControllerKeyList, mKeys, 0x20);
 
 } // namespace ksys::phys
