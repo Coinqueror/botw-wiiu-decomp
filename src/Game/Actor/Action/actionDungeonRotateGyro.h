@@ -48,4 +48,7 @@ class DungeonRotateGyro : public ksys::act::ai::Action {
 };
 BOTW_CHECK_SIZE(DungeonRotateGyro, 0xfc);
 
+/// Rotates from one rotation matrix towards another by a ratio from 0 to 1. `out` can be `from`.
+void slerpRotation(be<f32> (*out)[3], const be<f32> (*from)[3], const be<f32> (*to)[3], f32 ratio);
+
 } // namespace uking::action
