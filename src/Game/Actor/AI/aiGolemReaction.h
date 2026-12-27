@@ -10,6 +10,8 @@ class GolemReaction : public ksys::act::ai::Ai {
     static GolemReaction* construct(GolemReaction* self, const InitArg* arg);
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     bool init_(sead::Heap* heap);
+    void enter_(ksys::act::ai::InlineParamPack* params);
+    void calc_();
     void loadParams_();
 
   protected:
