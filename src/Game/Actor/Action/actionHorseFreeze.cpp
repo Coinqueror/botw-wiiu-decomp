@@ -2,10 +2,30 @@
 #include "Game/Actor/Action/actionHorseFreeze.h"
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionHorseAnimalHelpers.h"
 #include "botw/globals.h"
 #include "prim/seadRuntimeTypeInfo.h"
 
 namespace uking::action {
+
+void HorseFreeze::enter_(ksys::act::ai::InlineParamPack* params) {
+    (void)params;
+    horse_detail::enterHorseStop(this, mASName_s, detail::ptrOf(mIsEnableThrowOffAttack_d),
+                                 mThrowOffAttackRigidBodyName_s, 0x1006c5e8u, &mTimer, &mBody);
+    if (void* sub398 = detail::readPtr(detail::ptrOf(mActor), 0x398)) {
+        const u32 flags = detail::readField<u32>(sub398, 0x90);
+        detail::writeField<u32>(sub398, 0x90, flags | 0x800u);
+    }
+}
+
+void HorseFreeze::leave_() {
+    horse_detail::leaveHorseStop(this, detail::ptrOf(mCanRiddenWhenLeave_s), 0x1006c5e8u,
+                                 0x1006c560u, detail::ptrOf(mBody), true);
+    if (void* sub398 = detail::readPtr(detail::ptrOf(mActor), 0x398)) {
+        const u32 flags = detail::readField<u32>(sub398, 0x90);
+        detail::writeField<u32>(sub398, 0x90, flags & ~0x800u);
+    }
+}
 
 void HorseFreeze::calc_() {
     botw::abi::call<void>(0x023fe96cu, this);
@@ -82,7 +102,9 @@ void HorseFreeze::loadParams_() {
     getDynamicParam(&mIsEnableThrowOffAttack_d, "IsEnableThrowOffAttack");
 }
 
+BOTW_EXPORT(0x02283b4c, &HorseFreeze::enter_);
 BOTW_EXPORT(0x02283d1c, &HorseFreeze::calc_);
+BOTW_EXPORT(0x02283f0c, &HorseFreeze::leave_);
 BOTW_EXPORT(0x022840fc, &HorseFreeze::loadParams_);
 BOTW_EXPORT(0x02283af0, &ksys::act::ai::ActionBase::destroyActionDefault);
 BOTW_EXPORT(0x0228459c, &HorseFreeze::checkDerivedRuntimeTypeInfo);

@@ -8,6 +8,7 @@ namespace uking::action {
 class HorseWaitEx : public ksys::act::ai::Action {
   public:
     void enter_(ksys::act::ai::InlineParamPack* params);
+    void calc_();
     void leave_();
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     bool init_(sead::Heap* heap);
@@ -16,9 +17,17 @@ class HorseWaitEx : public ksys::act::ai::Action {
   protected:
     u8 mStatePad[0x24]{};
     gptr<const be<f32>> mKeepFrame_s{};
+    be<f32> mTurnTimer{};
+    be<s32> mTurnState{};
+    sead::Vector3f mTurnDir{};
 
-    static void checkOffsets_() { BOTW_CHECK_OFFSET(HorseWaitEx, mKeepFrame_s, 0x34); }
+    static void checkOffsets_() {
+        BOTW_CHECK_OFFSET(HorseWaitEx, mKeepFrame_s, 0x34);
+        BOTW_CHECK_OFFSET(HorseWaitEx, mTurnTimer, 0x38);
+        BOTW_CHECK_OFFSET(HorseWaitEx, mTurnState, 0x3c);
+        BOTW_CHECK_OFFSET(HorseWaitEx, mTurnDir, 0x40);
+    }
 };
-BOTW_CHECK_SIZE(HorseWaitEx, 0x38);
+BOTW_CHECK_SIZE(HorseWaitEx, 0x4c);
 
 } // namespace uking::action

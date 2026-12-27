@@ -4,6 +4,8 @@
 #include <cmath>
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionHorseAnimalHelpers.h"
+#include "Game/Actor/Action/actionMath.h"
 #include "Game/Actor/Action/actionSkeleton.h"
 
 namespace uking::action {
@@ -100,7 +102,73 @@ void HorseTurnAction::leave_() {
     botw::abi::call<void>(0x032fdfbcu, (res_1 + 8u), 0u);
 }
 
+void HorseTurnAction::calc_() {
+    constexpr f32 kRadToDeg = 57.2957763671875f;
+    void* actor = detail::ptrOf(mActor);
+    void* nav = botw::abi::call<void*>(0x037966a8u, actor);
+    void* comp = detail::vcallAt<void*>(actor, 0xe8, 0x424);
+    if (!nav || !comp) {
+        detail::setFailed(this);
+        return;
+    }
+
+    void* as_list = detail::readPtr(actor, 0x394);
+    if (detail::vcallAt<u32>(this, 0x0c, 0x2c) != 0u ||
+        detail::vcallAt<u32>(this, 0x0c, 0x24) != 0u) {
+        botw::abi::call<void>(0x032fdfbcu, detail::fieldPtr(comp, 0x08), 0u);
+        botw::abi::call<void>(0x03309c1cu, comp, as_list, nav);
+        return;
+    }
+
+    struct RawSafeString {
+        be<u32> str;
+        be<u32> vtbl;
+    };
+    botw::GuestLocal<RawSafeString> desc;
+    desc->str = detail::readGlobal<u32>(0x102a9434u);
+    desc->vtbl = detail::readGlobal<u32>(0x102a9438u);
+    if (botw::abi::call<u32>(0x0370f324u, as_list, 22u, 0u, 0u, 0u, desc.ptr(), 1u) != 0u) {
+        botw::abi::call<void>(0x03309c1cu, comp, as_list, nav);
+        return;
+    }
+
+    f32 dx = static_cast<f32>(mTargetDirection_d->x);
+    f32 dz = static_cast<f32>(mTargetDirection_d->z);
+    const f32 len_sq = std::fma(dx, dx, dz * dz);
+    if (len_sq > 0.0f) {
+        const f32 inv = detail::invSqrt(len_sq);
+        dx *= inv;
+        dz *= inv;
+    }
+
+    const f32 fx = detail::readField<f32>(nav, 0x34);
+    const f32 fz = detail::readField<f32>(nav, 0x3c);
+    f32 dot = std::fma(fz, dz, fx * dx);
+    if (dot < -1.0f)
+        dot = -1.0f;
+    else if (dot > 1.0f)
+        dot = 1.0f;
+
+    const f32 angle_deg = botw::abi::call<f32>(0x04211114u, dot) * kRadToDeg;
+    const f32 cross_y = std::fma(fx, dz, -(fz * dx));
+    const bool turn_left = cross_y >= 0.0f;
+    const f32 tol = static_cast<f32>(*detail::ptrOf(mGoalDegTolerance_s));
+    if (!(angle_deg > tol)) {
+        detail::setFinished(this);
+        return;
+    }
+
+    const auto* cur_as = botw::abi::call<const sead::SafeString*>(0x0370e458u, as_list, 0u, 0u);
+    const u32 target_addr = turn_left ? 0x1054d5f8u : 0x1054d5f0u;
+    auto* target = detail::globalPtr<const sead::SafeString>(target_addr);
+    if (!horse_detail::safeStringEqual(*cur_as, *target)) {
+        botw::abi::call<void>(0x032fe034u, detail::fieldPtr(comp, 0x08), target, 0u);
+    }
+    botw::abi::call<void>(0x03309c1cu, comp, as_list, nav);
+}
+
 BOTW_EXPORT(0x032d27ac, &HorseTurnAction::enter_);
+BOTW_EXPORT(0x032d2ae0, &HorseTurnAction::calc_);
 BOTW_EXPORT(0x032d3000, &HorseTurnAction::leave_);
 BOTW_EXPORT(0x032d349c, &HorseTurnAction::checkDerivedRuntimeTypeInfo);
 BOTW_EXPORT(0x032d2750, &ksys::act::ai::ActionBase::destroyActionDefault);
