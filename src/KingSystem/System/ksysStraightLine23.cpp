@@ -836,9 +836,9 @@ void updateBlinkTimer_0361bc80(u8* self) {
     if (prev != 0) {
         const s32 count = prev + 1;
         writeS32(self + 0x74u, count);
-        const u32 visible = ((count % 30) < 15 && count <= 60) ? 1u : 0u;
+        const u32 visible = ((count % 30) < 15 && count < 60) ? 1u : 0u;
         callVoid(0x0361bbdcu, self, visible);
-        if (count > 60) {
+        if (count >= 60) {
             writeU32(self + 0x64u, 0u);
             writeU32(self + 0x74u, 0u);
             writeU32(self + 0x58u, 0u);

@@ -295,9 +295,10 @@ s32 submitVideoDecodePacket03cc8024(u8* decoder, const u8* packetData, u32 packe
     u8* const ringBuf = decoder + 0x209fcu;
     const s32 hdrLen = callS32(0x03cc7ea8u, readU16(decoder + 0x27cc8u),
                                readU16(decoder + 0x27ccau), packetSize, buf + 0x18u, ringBuf);
-    callVoid(kCafeOsMemcpyAddr, ringBuf + static_cast<u32>(hdrLen), packetData, packetSize);
-    writeU8(ringBuf + static_cast<u32>(hdrLen) + packetSize, 0xffu);
-    writeU8(ringBuf + static_cast<u32>(hdrLen) + packetSize + 1u, 0xffu);
+    u8* const payload = ringBuf + hdrLen;
+    callVoid(kCafeOsMemcpyAddr, payload, packetData, packetSize);
+    writeU8(payload + packetSize, 0xffu);
+    writeU8(payload + packetSize + 1u, 0xffu);
     callVoid(0x03cca148u, decoder, ringBuf);
     s32 res = callS32(0x03cc916cu, decoder, decoder + 0x21cc8u, buf + 0x0cu, buf + 0x00u);
     if (res > 0) {

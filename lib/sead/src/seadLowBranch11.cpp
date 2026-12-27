@@ -742,8 +742,8 @@ u64 resolveFrameByteOffset_03cc0b4c(u8* self, u32 frameIdx, u8* outTrack) {
         if (track != readU32(self + 0x40u)) {
             if (outTrack != nullptr) {
                 writeU32(outTrack, track);
+                writeU32(self + 0x44u, track);
             }
-            writeU32(self + 0x44u, track);
             return 0xffffffffffffffffull;
         }
         const u32 baseFrame =
