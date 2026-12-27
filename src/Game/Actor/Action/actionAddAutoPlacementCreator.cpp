@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionMath.h"
 #include "Game/Actor/Action/actionUiEventHelpers.h"
 
 namespace uking::action {
@@ -72,8 +73,9 @@ void AddAutoPlacementCreator::enter_(ksys::act::ai::InlineParamPack* params) {
     f32 draw_dist_sq = detail::readField<f32>(actor, 0x284);
     if (draw_dist_sq < 0.0f)
         draw_dist_sq = 0.0f;
-    const f32 draw_dist =
-        (draw_dist_sq > 0.0f) ? (std::sqrt(draw_dist_sq) + kExtraRange) : kExtraRange;
+    const f32 draw_dist = (draw_dist_sq > 0.0f)
+                              ? std::fma(detail::invSqrt(draw_dist_sq), draw_dist_sq, kExtraRange)
+                              : kExtraRange;
     detail::writeField<f32>(actor, 0x284, draw_dist * draw_dist);
     mIsAdded = 1u;
 }

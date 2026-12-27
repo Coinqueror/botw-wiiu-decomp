@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionMath.h"
 
 namespace uking::action {
 
@@ -62,7 +63,7 @@ void GrabAndShoot::calc_() {
         f32 sq = std::fmaf(nz, nz, std::fmaf(nx, nx, ny * ny));
         f32 len = sq;
         if (sq > 0.0f) {
-            f32 inv = 1.0f / std::sqrt(sq);
+            f32 inv = detail::invSqrt(sq);
             nx *= inv;
             ny *= inv;
             nz *= inv;
@@ -91,7 +92,7 @@ void GrabAndShoot::calc_() {
         f32 tz = static_cast<f32>(to_target->z);
         f32 tsq = std::fmaf(tz, tz, std::fmaf(tx, tx, ty * ty));
         if (tsq > 0.0f) {
-            f32 inv = 1.0f / std::sqrt(tsq);
+            f32 inv = detail::invSqrt(tsq);
             to_target->x = tx * inv;
             to_target->y = ty * inv;
             to_target->z = tz * inv;

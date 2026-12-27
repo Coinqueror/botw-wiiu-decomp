@@ -445,9 +445,9 @@ void updateDistanceFlag_0201da00(u8* self) {
     const f32 threshold = readGuestF32(0x100040f4u);
     f32 invLen = threshold;
     if (threshold < lenSq) {
-        const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(lenSq)));
-        const f32 estSq = est * est;
-        const f32 halfEst = est * readGuestF32(0x10004100u);
+        const f64 est = 1.0 / std::sqrt(static_cast<f64>(lenSq));
+        const f32 estSq = static_cast<f32>(est * est);
+        const f32 halfEst = static_cast<f32>(est * readGuestF32(0x10004100u));
         const f32 corr = -std::fma(estSq, lenSq, -readGuestF32(0x10004110u));
         invLen = corr * halfEst;
     }

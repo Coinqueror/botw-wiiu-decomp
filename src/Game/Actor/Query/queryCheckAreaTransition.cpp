@@ -3,6 +3,8 @@
 
 #include <cmath>
 
+#include "Game/Actor/Action/actionMath.h"
+
 namespace uking::query {
 
 namespace {
@@ -140,7 +142,7 @@ s32 CheckAreaTransition::doQuery() {
     const f32 eps = static_cast<f32>(*botw::guest_to_host<const be<f32>>(0x1018b4fcu));
     const f32 dist = static_cast<f32>(*mCheckDistFront);
     if (sq > eps) {
-        const f32 inv_len = 1.0f / std::sqrt(sq);
+        const f32 inv_len = action::detail::invSqrt(sq);
         dir_x *= inv_len;
         dir_y *= inv_len;
         dir_z *= inv_len;

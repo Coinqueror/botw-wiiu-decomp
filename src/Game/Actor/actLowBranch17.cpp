@@ -757,10 +757,11 @@ s32 calcPlayerDistanceBand_02a05770(const u8* handleSlot) {
     const f32 distSq = std::fma(dx, dx, dz * dz);
     f32 invDist = readGuestF32(0x10186904u);
     if (invDist < distSq) {
-        const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(distSq)));
+        const f64 est = 1.0 / std::sqrt(static_cast<f64>(distSq));
         const f32 three = readGuestF32(0x1018690cu);
         const f32 half = readGuestF32(0x10186908u);
-        invDist = -std::fma(est * est, distSq, -three) * (est * half);
+        invDist =
+            -std::fma(static_cast<f32>(est * est), distSq, -three) * static_cast<f32>(est * half);
     }
     const f32 dist = invDist * distSq;
     const f32 dy = std::fabs(ay - py);

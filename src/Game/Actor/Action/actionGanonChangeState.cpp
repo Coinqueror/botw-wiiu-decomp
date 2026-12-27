@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionMath.h"
 
 namespace uking::action {
 
@@ -38,7 +39,7 @@ struct EventStringParam {
     f32 z = static_cast<f32>(v.z);
     f32 sq = std::fmaf(z, z, std::fmaf(x, x, y * y));
     if (sq > 0.0f) {
-        f32 inv = 1.0f / std::sqrt(sq);
+        f32 inv = detail::invSqrt(sq);
         v.x = x * inv;
         v.y = y * inv;
         v.z = z * inv;
@@ -51,7 +52,7 @@ struct EventStringParam {
     f32 z = detail::readField<f32>(base, offset + 8);
     f32 sq = std::fmaf(z, z, std::fmaf(x, x, y * y));
     if (sq > 0.0f) {
-        f32 inv = 1.0f / std::sqrt(sq);
+        f32 inv = detail::invSqrt(sq);
         detail::writeField<f32>(base, offset, x * inv);
         detail::writeField<f32>(base, offset + 4, y * inv);
         detail::writeField<f32>(base, offset + 8, z * inv);
@@ -121,7 +122,7 @@ void GanonChangeState::calc_() {
         f32 vz = static_cast<f32>(pos_copy->z) - static_cast<f32>(pos->z);
         f32 sq = std::fmaf(vz, vz, std::fmaf(vx, vx, vy * vy));
         if (sq > 0.0f) {
-            f32 inv = 1.0f / std::sqrt(sq);
+            f32 inv = detail::invSqrt(sq);
             vx = (vx * inv) * diff_dist;
             vy = (vy * inv) * diff_dist;
             vz = (vz * inv) * diff_dist;

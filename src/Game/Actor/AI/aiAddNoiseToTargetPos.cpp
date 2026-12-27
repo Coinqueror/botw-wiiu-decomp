@@ -14,8 +14,8 @@ struct NoiseParamPackStorage {
 };
 
 [[maybe_unused]] f32 ppcInvSqrt(f32 x) {
-    const f32 r0 = static_cast<f32>(1.0 / std::sqrt(static_cast<double>(x)));
-    return std::fmaf(-(r0 * r0), x, 3.0f) * (r0 * 0.5f);
+    const f64 est = 1.0 / std::sqrt(static_cast<f64>(x));
+    return -std::fmaf(static_cast<f32>(est * est), x, -3.0f) * static_cast<f32>(est * 0.5);
 }
 
 } // namespace

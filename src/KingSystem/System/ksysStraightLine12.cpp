@@ -161,10 +161,10 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
 }
 
 [[maybe_unused]] inline f32 rsqrtFast(f32 x, u32 threeAddr, u32 halfAddr) {
-    const f32 est = static_cast<f32>(1.0 / std::sqrt(static_cast<f64>(x)));
-    const f32 halfEst = est * readGuestF32(halfAddr);
-    const f32 sq = est * est;
-    const f32 nr = std::fmaf(-sq, x, readGuestF32(threeAddr));
+    const f64 est = 1.0 / std::sqrt(static_cast<f64>(x));
+    const f32 halfEst = static_cast<f32>(est * readGuestF32(halfAddr));
+    const f32 sq = static_cast<f32>(est * est);
+    const f32 nr = -std::fmaf(sq, x, -readGuestF32(threeAddr));
     return nr * halfEst;
 }
 
@@ -320,7 +320,7 @@ u32 submitBoxBounds03701dfc(u8* unusedCtx, u8* entry) {
         const f32 dx = (readF32(entry + 0x5cu) - readF32(entry + 0x50u)) * halfScale;
         const f32 dy = (readF32(entry + 0x60u) - readF32(entry + 0x54u)) * halfScale;
         const f32 dz = (readF32(entry + 0x64u) - readF32(entry + 0x58u)) * halfScale;
-        const f32 radius = callF32(0x04210488u, std::fmaf(dy, dy, std::fmaf(dx, dx, dz * dz)));
+        const f32 radius = callF32(0x04210488u, std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
 
         botw::GuestLocal<std::array<be<f32>, 3>> scaleVec{};
         (*scaleVec)[0] = radius;
