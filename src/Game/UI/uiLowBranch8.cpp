@@ -1278,8 +1278,8 @@ void cancelCurrentActionState_02e41848(u8* self) {
     }
 }
 
-u32 resolveMapActorLink_02b7d3f0(u8* self) {
-    if (callS32(0x02b38decu, self + 0x04u) == 0) {
+u32 resolveMapActorLink_02b7d3f0(u8* self, u32 a1) {
+    if (callS32(0x02b38decu, self + 0x04u, a1) == 0) {
         return 0u;
     }
     if (readU8(self + 0x0cu) == 0u) {

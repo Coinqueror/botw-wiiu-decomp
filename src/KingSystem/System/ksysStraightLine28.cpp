@@ -623,8 +623,8 @@ void finalizeState_037dc574(u8* self) {
         callVoid(0x037dc16cu, self);
         callVoid(0x037dc3e8u, self);
         callVoid(0x03586a74u, readPtr(self + 0x48u));
-        callVoid(0x03573a28u, readPtr(self + 0x4cu));
-        callVoid(0x0355dc88u, readPtr(self + 0x1cu));
+        const f32 result = callF32(0x03573a28u, readPtr(self + 0x4cu));
+        callVoid(0x0355dc88u, readPtr(self + 0x1cu), result);
         callVoid(0x0359a6b0u, readPtr(self + 0x20u));
         callVoid(0x0358896cu, readPtr(self + 0x28u));
         callVoid(0x0358e04cu, readPtr(self + 0x2cu));
