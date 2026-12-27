@@ -8,6 +8,7 @@ namespace uking::ai {
 class GuardianMiniGroggy : public ksys::act::ai::Ai {
   public:
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
+    void calc_();
     void leave_();
     void loadParams_();
 
@@ -16,14 +17,16 @@ class GuardianMiniGroggy : public ksys::act::ai::Ai {
     sead::SafeString mRestartASName_s{};
     sead::SafeString mDefaultASName_s{};
     gptr<sead::Vector3f> mTargetPos_d{};
+    be<f32> mChanceTimer{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(GuardianMiniGroggy, mChanceTime_s, 0x20);
         BOTW_CHECK_OFFSET(GuardianMiniGroggy, mRestartASName_s, 0x24);
         BOTW_CHECK_OFFSET(GuardianMiniGroggy, mDefaultASName_s, 0x2c);
         BOTW_CHECK_OFFSET(GuardianMiniGroggy, mTargetPos_d, 0x34);
+        BOTW_CHECK_OFFSET(GuardianMiniGroggy, mChanceTimer, 0x38);
     }
 };
-BOTW_CHECK_SIZE(GuardianMiniGroggy, 0x38);
+BOTW_CHECK_SIZE(GuardianMiniGroggy, 0x3c);
 
 } // namespace uking::ai

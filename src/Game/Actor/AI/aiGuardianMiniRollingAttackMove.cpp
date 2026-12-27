@@ -191,9 +191,55 @@ bool GuardianMiniRollingAttackMove::checkDerivedRuntimeTypeInfo(
         sead::RuntimeTypeInfo::TypeNode<0x10485ed0u, 0x10486d38u, 0x1010b2f8u>>(type);
 }
 
+bool GuardianMiniRollingAttackMove::handleMessage_(const ksys::Message& msg) {
+    if (botw::abi::call<u32>(0x02b333e8u, mSub180, &msg) == 0u || mFlag1B4 == 0u)
+        return false;
+
+    mFlag19C = 0u;
+    botw::abi::call<void>(0x0378da14u, mSub180);
+    virtualCallThis<void>(this, 0x1a0u, 2u, mSub180);
+
+    const bool is_other_child =
+        !aiIsCurrentChildRaw(this, rodataStr<0x1010b910u>("回転終了")) &&
+        !aiIsCurrentChildRaw(this, rodataStr<0x1010b920u>("回転後退終了")) &&
+        !aiIsCurrentChildRaw(this, rodataStr<0x1010b934u>("チャンス"));
+    if (!is_other_child)
+        return true;
+
+    if (aiIsCurrentChildRaw(this, rodataStr<0x1010b944u>("戦闘待機")) &&
+        static_cast<s32>(*rawPtr(mAttackType_s)) == 1) {
+        if (mHasRollingChance != 0u) {
+            botw::abi::call<void>(0x02698290u, this);
+            return true;
+        }
+        if (static_cast<bool>(*rawPtr(mIsValidChanceTime_s)))
+            botw::abi::call<void>(0x0269830cu, this);
+        else
+            botw::abi::call<void>(0x02698290u, this);
+        return true;
+    }
+
+    if (mSub1BC[0x11] != 0u) {
+        mSub1BC[0x11] = 0u;
+        botw::abi::call<void>(0x026983e8u, this);
+        return true;
+    }
+    if (mRollTarget < mRollCount) {
+        const f32 interval = static_cast<f32>(static_cast<s32>(*rawPtr(mRollingIntervalTime_s)));
+        mRollTimerCur = interval;
+        mRollTimerPrev = interval;
+        mRollTimerStep = -1.0f;
+        botw::abi::call<void>(0x02693d1cu, this);
+        return true;
+    }
+    botw::abi::call<void>(0x02698290u, this);
+    return true;
+}
+
 BOTW_EXPORT(0x026931ac, &GuardianMiniRollingAttackMove::construct);
 BOTW_EXPORT(0x02697bb0, &GuardianMiniRollingAttackMove::leave_);
 BOTW_EXPORT(0x02697d08, &GuardianMiniRollingAttackMove::loadParams_);
+BOTW_EXPORT(0x0269847c, &GuardianMiniRollingAttackMove::handleMessage_);
 
 BOTW_EXPORT(0x02699abc, &aiHandlePendingChildChange);
 BOTW_EXPORT(0x02699c00, &GuardianMiniRollingAttackMove::checkDerivedRuntimeTypeInfo);

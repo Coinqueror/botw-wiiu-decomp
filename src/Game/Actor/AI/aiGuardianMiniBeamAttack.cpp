@@ -1,9 +1,63 @@
 // Adapted from zeldaret/botw (see CREDITS.md) and verified against Wii U v208.
 #include "Game/Actor/AI/aiGuardianMiniBeamAttack.h"
+
+#include "Game/Actor/AI/aiBossCommon.h"
 #include "Game/Actor/AI/aiSkeleton.h"
 #include "Game/Actor/Action/actionGuestHelpers.h"
 
 namespace uking::ai {
+
+void GuardianMiniBeamAttack::calc_() {
+    constexpr f32 kTimerEpsilon = 1.1920929e-07f;
+
+    if (aiIsCurrentChildRaw(this, rodataStr<0x10108c50u>("ビーム準備"))) {
+        botw::GuestLocal<sead::Vector3f> aim_pos(mTargetPos);
+        botw::abi::call<void>(0x02950718u, rawPtr(mActor), aim_pos.ptr());
+        auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+        boss::propagateVec3Param<0x10108c60u, 0x02684a9cu, 0x02684c5cu>(child, "TargetPos",
+                                                                        &mTargetPos);
+        botw::GuestLocal<sead::Vector3f> next_pos{};
+        virtualCall<void>(this, 0x0cu, 45u, next_pos.ptr());
+        if (botw::abi::call<u32>(0x02683100u, this, next_pos.ptr()) != 0u) {
+            mTargetPos = *next_pos.ptr();
+        } else if (botw::abi::call<u32>(0x02683440u, this) == 0u) {
+            return;
+        }
+        mAttackAngle = botw::abi::call<f32>(0x02950a18u, rawPtr(mActor));
+        botw::abi::call<void>(0x026833d8u, this);
+        botw::abi::call<void>(0x026a5538u, this);
+        return;
+    }
+
+    auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+    if (!aiIsChildFinished(child) && !aiIsChildFailed(child) &&
+        aiIsCurrentChildRaw(this, rodataStr<0x10108c6cu>("戦闘攻撃"))) {
+        if (static_cast<bool>(*rawPtr(mIsFinalBattle_s))) {
+            botw::abi::call<void>(0x02683700u, this);
+            return;
+        }
+        auto* tgt = botw::abi::call<const sead::Vector3f*>(0x0294e940u, rawPtr(mActor));
+        botw::GuestLocal<sead::Vector3f> target_pos(*tgt);
+        auto* cur = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+        boss::propagateVec3Param<0x10108c60u, 0x02684a9cu, 0x02684c5cu>(cur, "TargetPos",
+                                                                        target_pos.ptr());
+        botw::abi::call<void>(0x02683ab0u, this, target_pos.ptr());
+        return;
+    }
+
+    if (aiIsCurrentChildRaw(this, rodataStr<0x10108c7cu>("戦闘準備"))) {
+        auto* cur = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+        if (aiIsChildFailed(cur) && !static_cast<bool>(*rawPtr(mIsChangeable_s))) {
+            botw::abi::call<void>(0x0252e16cu, this);
+            return;
+        }
+        if (static_cast<f32>(mDelayTimer) > kTimerEpsilon)
+            botw::abi::call<void>(0x037924b4u, &mDelayTimer);
+        if (botw::abi::call<u32>(0x02683e6cu, this) != 0u)
+            botw::abi::call<void>(0x02683fb0u, this);
+    }
+    botw::abi::call<void>(0x026a5084u, this);
+}
 
 GuardianMiniBeamAttack* GuardianMiniBeamAttack::construct(GuardianMiniBeamAttack* self,
                                                           const InitArg* arg) {
@@ -51,6 +105,7 @@ void GuardianMiniBeamAttack::loadParams_() {
 }
 
 BOTW_EXPORT(0x02682d48, &GuardianMiniBeamAttack::construct);
+BOTW_EXPORT(0x02684054, &GuardianMiniBeamAttack::calc_);
 BOTW_EXPORT(0x02684580, &GuardianMiniBeamAttack::loadParams_);
 
 BOTW_EXPORT(0x02682ef0, &ksys::act::ai::ActionBase::destroyBaseDefault<0x026a4a38u>);

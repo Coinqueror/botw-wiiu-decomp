@@ -11,6 +11,7 @@ class GuardianMiniRollingAttackMove : public ksys::act::ai::Ai {
                                                     const InitArg* arg);
     void leave_();
     void loadParams_();
+    bool handleMessage_(const ksys::Message& msg);
 
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
 
@@ -39,7 +40,22 @@ class GuardianMiniRollingAttackMove : public ksys::act::ai::Ai {
     gptr<const be<bool>> mIsValidChanceTime_s{};
     gptr<const be<s32>> mCrashDamage_s{};
     gptr<const be<s32>> mBreakPillarTime_s{};
-    BOTW_PAD(0x10c, 0xb0);
+    BOTW_PAD(0x10c, 0x24);
+    be<f32> mRollTimerCur{};
+    be<f32> mRollTimerPrev{};
+    be<f32> mRollTimerStep{};
+    BOTW_PAD(0x13c, 0x18);
+    u8 mRollCount{};
+    u8 mRollTarget{};
+    u8 mHasRollingChance{};
+    BOTW_PAD(0x157, 0x29);
+    u8 mSub180[0x1c]{};
+    u8 mFlag19C{};
+    BOTW_PAD(0x19d, 0x03);
+    be<u32> mSub1A0Vtbl{};
+    BOTW_PAD(0x1a4, 0x10);
+    u8 mFlag1B4{};
+    BOTW_PAD(0x1b5, 0x07);
     u8 mSub1BC[0x14]{};
     u8 mSub1D0[0x4]{};
     BOTW_PAD(0x1d4, 0x48);

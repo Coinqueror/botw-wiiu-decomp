@@ -10,19 +10,23 @@ class GuardianMini2ndBattleAttack : public ksys::act::ai::Ai {
     static GuardianMini2ndBattleAttack* construct(GuardianMini2ndBattleAttack* self,
                                                   const InitArg* arg);
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
+    void calc_();
     void loadParams_();
 
   protected:
     sead::SafeString mAscendingCurrentName_s{};
     gptr<const be<s32>> mAscendingCurrentTime_s{};
     gptr<be<s32>> mGuardianMiniChanceTimeState_a{};
+    BOTW_PAD(0x30, 0x18);
+    be<f32> mAttackTimer{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(GuardianMini2ndBattleAttack, mAscendingCurrentName_s, 0x20);
         BOTW_CHECK_OFFSET(GuardianMini2ndBattleAttack, mAscendingCurrentTime_s, 0x28);
         BOTW_CHECK_OFFSET(GuardianMini2ndBattleAttack, mGuardianMiniChanceTimeState_a, 0x2c);
+        BOTW_CHECK_OFFSET(GuardianMini2ndBattleAttack, mAttackTimer, 0x48);
     }
 };
-BOTW_CHECK_SIZE(GuardianMini2ndBattleAttack, 0x30);
+BOTW_CHECK_SIZE(GuardianMini2ndBattleAttack, 0x4c);
 
 } // namespace uking::ai

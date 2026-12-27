@@ -9,6 +9,7 @@ class GuardianMiniRoot : public ksys::act::ai::Ai {
   public:
     bool init_(sead::Heap* heap);
     void enter_(ksys::act::ai::InlineParamPack* params);
+    void calc_();
     void leave_();
     void loadParams_();
     bool handleMessage_(const ksys::Message& message);
@@ -23,7 +24,13 @@ class GuardianMiniRoot : public ksys::act::ai::Ai {
     gptr<be<s32>> mDamagedCount_a{};
     gptr<be<bool>> mIsTransformedGuardianMini_a{};
     gptr<be<s32>> mGuardianMiniChanceTimeState_a{};
-    BOTW_PAD(0x148, 0x58);
+    u8 mFlag148{};
+    u8 mFlag149{};
+    u8 mFlag14A{};
+    BOTW_PAD(0x14b, 0x05);
+    be<f32> mVal150{};
+    be<f32> mVal154{};
+    BOTW_PAD(0x158, 0x48);
     gptr<void> mObj1A0{};
     gptr<void> mObj1A4{};
     BOTW_PAD(0x1a8, 0xa4);

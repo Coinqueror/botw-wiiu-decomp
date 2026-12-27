@@ -2,6 +2,8 @@
 #include "Game/Actor/AI/aiGuardianMiniGroggy.h"
 
 #include "Game/Actor/AI/aiGuest.h"
+#include "Game/Actor/Action/actionMath.h"
+#include <cmath>
 
 namespace uking::ai {
 
@@ -84,6 +86,55 @@ void GuardianMiniGroggy::loadParams_() {
 
 BOTW_EXPORT(0x0268c990, &GuardianMiniGroggy::checkDerivedRuntimeTypeInfo);
 BOTW_EXPORT(0x0268ba18, &ksys::act::ai::ActionBase::destroyBaseDefault<0x037b7d90u>);
+void GuardianMiniGroggy::calc_() {
+    constexpr f32 kTimerEpsilon = 1.1920929e-07f;
+    constexpr f32 kLookAheadDist = 5.0f;
+
+    auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+    if ((aiIsChildFinished(child) || aiIsChildFailed(child)) &&
+        aiIsCurrentChildRaw(this, rodataStr<0x1010a0ccu>("終了"))) {
+        aiSetFinished(this);
+        return;
+    }
+
+    if (aiIsCurrentChildRaw(this, rodataStr<0x1010a0d4u>("チャンス"))) {
+        auto* actor = rawPtr(mActor);
+        if (static_cast<f32>(mChanceTimer) > kTimerEpsilon) {
+            botw::GuestLocal<sead::Vector3f> pos{};
+            pos->x = fieldAt<be<f32>>(actor, 0x204u);
+            pos->y = fieldAt<be<f32>>(actor, 0x214u);
+            pos->z = fieldAt<be<f32>>(actor, 0x224u);
+            f32 fx = fieldAt<be<f32>>(actor, 0x200u);
+            f32 fy = fieldAt<be<f32>>(actor, 0x210u);
+            f32 fz = fieldAt<be<f32>>(actor, 0x220u);
+            const f32 len_sq = std::fma(fz, fz, std::fma(fx, fx, fy * fy));
+            if (len_sq > 0.0f) {
+                const f32 inv = action::detail::invSqrt(len_sq);
+                fx *= inv;
+                fy *= inv;
+                fz *= inv;
+            }
+            pos->x = static_cast<f32>(pos->x) + fx * kLookAheadDist;
+            pos->y = static_cast<f32>(pos->y) + fy * kLookAheadDist;
+            pos->z = static_cast<f32>(pos->z) + fz * kLookAheadDist;
+            botw::abi::call<void>(0x029505e4u, actor, pos.ptr());
+            botw::abi::call<void>(0x037924b4u, &mChanceTimer);
+            if (!(static_cast<f32>(mChanceTimer) > kTimerEpsilon)) {
+                mRestartASName_s.callAssureTermination();
+                botw::GuestLocal<sead::SafeString> as_name(mRestartASName_s.cstr());
+                void* as_ctrl = rawPtr(fieldAt<gptr<void>>(rawPtr(mActor), 0x394u));
+                botw::abi::call<void>(0x0370dcfcu, as_ctrl, as_name.ptr(), 0u, 0u, 1u, 1u);
+            }
+        } else {
+            void* as_ctrl = rawPtr(fieldAt<gptr<void>>(actor, 0x394u));
+            if (botw::abi::call<u32>(0x0370e3bcu, as_ctrl, 0u, 1u) != 0u)
+                botw::abi::call<void>(0x0268bb54u, this);
+        }
+    }
+    botw::abi::call<void>(0x0268bd30u, this, 0u);
+}
+
+BOTW_EXPORT(0x0268be60, &GuardianMiniGroggy::calc_);
 BOTW_EXPORT(0x0268c17c, &GuardianMiniGroggy::leave_);
 BOTW_EXPORT(0x0268c334, &GuardianMiniGroggy::loadParams_);
 

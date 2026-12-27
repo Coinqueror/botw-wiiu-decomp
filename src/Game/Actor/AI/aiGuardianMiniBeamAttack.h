@@ -9,6 +9,7 @@ class GuardianMiniBeamAttack : public ksys::act::ai::Ai {
   public:
     static GuardianMiniBeamAttack* construct(GuardianMiniBeamAttack* self, const InitArg* arg);
 
+    void calc_();
     void loadParams_();
 
   protected:
@@ -22,6 +23,10 @@ class GuardianMiniBeamAttack : public ksys::act::ai::Ai {
     gptr<const be<bool>> mIsChangeable_s{};
     gptr<const be<bool>> mIsFinalBattle_s{};
     gptr<const be<f32>> mInDirAngle_s{};
+    sead::Vector3f mTargetPos{};
+    be<f32> mDelayTimer{};
+    BOTW_PAD(0x1a4, 0x08);
+    be<f32> mAttackAngle{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(GuardianMiniBeamAttack, mHeadNodeName_s, 0x160);
@@ -33,8 +38,11 @@ class GuardianMiniBeamAttack : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(GuardianMiniBeamAttack, mIsChangeable_s, 0x188);
         BOTW_CHECK_OFFSET(GuardianMiniBeamAttack, mIsFinalBattle_s, 0x18c);
         BOTW_CHECK_OFFSET(GuardianMiniBeamAttack, mInDirAngle_s, 0x190);
+        BOTW_CHECK_OFFSET(GuardianMiniBeamAttack, mTargetPos, 0x194);
+        BOTW_CHECK_OFFSET(GuardianMiniBeamAttack, mDelayTimer, 0x1a0);
+        BOTW_CHECK_OFFSET(GuardianMiniBeamAttack, mAttackAngle, 0x1ac);
     }
 };
-BOTW_CHECK_SIZE(GuardianMiniBeamAttack, 0x194);
+BOTW_CHECK_SIZE(GuardianMiniBeamAttack, 0x1b0);
 
 } // namespace uking::ai

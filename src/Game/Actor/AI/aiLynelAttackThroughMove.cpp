@@ -1,6 +1,7 @@
 // Adapted from zeldaret/botw (see CREDITS.md) and verified against Wii U v208.
 #include "Game/Actor/AI/aiLynelAttackThroughMove.h"
 
+#include "Game/Actor/AI/aiBossCommon.h"
 #include "Game/Actor/AI/aiGuest.h"
 
 namespace uking::ai {
@@ -74,8 +75,8 @@ void LynelAttackThroughMove::enter_(ksys::act::ai::InlineParamPack* params) {
     }
 
     const s32 fail_time = static_cast<s32>(*rawPtr(mCliffFailTime_s));
-    mCliffTimerMax = fail_time;
-    mCliffTimer = fail_time;
+    mCliffTimerMax = static_cast<u32>(fail_time);
+    mCliffTimerMin = static_cast<u32>(fail_time);
     mStartPosX = static_cast<f32>(actor->posX);
     mStartPosY = static_cast<f32>(actor->posY);
     mStartPosZ = static_cast<f32>(actor->posZ);
@@ -106,7 +107,55 @@ void LynelAttackThroughMove::loadParams_() {
 BOTW_EXPORT(0x0273bbf4, &LynelAttackThroughMove::checkDerivedRuntimeTypeInfo);
 BOTW_EXPORT(0x0273a410, &ksys::act::ai::ActionBase::destroyBaseDefault<0x037b7d90u>);
 BOTW_EXPORT(0x0273a464, &LynelAttackThroughMove::init_);
+void LynelAttackThroughMove::calc_() {
+    const char* approach_name = rodataStr<0x101211fcu>("近づき");
+    auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+
+    if (aiIsChildFinished(child) || aiIsChildFailed(child)) {
+        if (aiIsChildFailed(child)) {
+            aiSetFailed(this);
+            return;
+        }
+        if (aiIsCurrentChildRaw(this, approach_name))
+            botw::abi::call<void>(0x0273aad4u, this);
+        else
+            aiSetFinished(this);
+    } else if (aiIsChildChangeable(child)) {
+        if (aiIsCurrentChildRaw(this, rodataStr<0x10121214u>("通り過ぎ"))) {
+            auto* actor = rawPtr(mActor);
+            botw::GuestLocal<sead::Vector3f> pos{};
+            pos->x = fieldAt<be<f32>>(actor, 0x204u);
+            pos->y = fieldAt<be<f32>>(actor, 0x214u);
+            pos->z = fieldAt<be<f32>>(actor, 0x224u);
+            if (botw::abi::call<u32>(0x0273ab84u, this, pos.ptr()) != 0u ||
+                botw::abi::call<u32>(0x0273abf8u, this, pos.ptr()) != 0u) {
+                aiSetFinished(this);
+                return;
+            }
+        } else if (aiIsCurrentChildRaw(this, approach_name) &&
+                   static_cast<s32>(*rawPtr(mCliffFailTime_s)) > 0 &&
+                   !(static_cast<f32>(mCliffTimer) > 0.0f)) {
+            aiSetFailed(this);
+        }
+    }
+
+    if (!aiIsCurrentChildRaw(this, approach_name))
+        return;
+
+    botw::GuestLocal<sead::Vector3f> pos{};
+    botw::abi::call<void>(0x0273a46cu, this, pos.ptr());
+    auto* cur = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+    boss::propagateVec3Param<0x10121208u, 0x0273b728u, 0x0273ba60u>(cur, "TargetPos", pos.ptr());
+    if (static_cast<s32>(*rawPtr(mCliffFailTime_s)) > 0) {
+        if (botw::abi::call<u32>(0x0273ac7cu, this, pos.ptr()) != 0u)
+            botw::abi::call<void>(0x0379241cu, &mCliffTimer, -1.0f);
+        else
+            mCliffTimer = boss::chooseRandomRangeF32(mCliffTimerMin, mCliffTimerMax);
+    }
+}
+
 BOTW_EXPORT(0x0273a6a8, &LynelAttackThroughMove::enter_);
+BOTW_EXPORT(0x0273aeec, &LynelAttackThroughMove::calc_);
 BOTW_EXPORT(0x0273b340, &LynelAttackThroughMove::loadParams_);
 
 } // namespace uking::ai

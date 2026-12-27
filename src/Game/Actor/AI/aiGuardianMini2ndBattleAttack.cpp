@@ -1,9 +1,44 @@
 // Adapted from zeldaret/botw (see CREDITS.md) and verified against Wii U v208.
 #include "Game/Actor/AI/aiGuardianMini2ndBattleAttack.h"
 
+#include "Game/Actor/AI/aiGuest.h"
 #include "Game/Actor/Action/actionGuestHelpers.h"
 
 namespace uking::ai {
+
+void GuardianMini2ndBattleAttack::calc_() {
+    constexpr f32 kTimerEpsilon = 1.1920929e-07f;
+
+    auto is_child_done = [this]() {
+        auto* child = virtualCall<ksys::act::ai::ActionBase*>(this, 0x0cu, 25u);
+        return aiIsChildFinished(child) || aiIsChildFailed(child);
+    };
+
+    if (aiIsCurrentChildRaw(this, rodataStr<0x10107fe0u>("戦闘予兆"))) {
+        if (is_child_done())
+            botw::abi::call<void>(0x0267d3f8u, this);
+        return;
+    }
+    if (aiIsCurrentChildRaw(this, rodataStr<0x10107ff0u>("戦闘予兆終了"))) {
+        const f32 angle = botw::abi::call<f32>(0x02950a18u, rawPtr(mActor));
+        botw::abi::call<void>(0x02950958u, rawPtr(mActor), angle, 0.0f);
+        if (is_child_done())
+            botw::abi::call<void>(0x0267d408u, this);
+        return;
+    }
+    if (aiIsCurrentChildRaw(this, rodataStr<0x10108004u>("戦闘攻撃"))) {
+        if (static_cast<f32>(mAttackTimer) > kTimerEpsilon) {
+            botw::abi::call<void>(0x037924b4u, &mAttackTimer);
+            if (!(static_cast<f32>(mAttackTimer) > kTimerEpsilon))
+                botw::abi::call<void>(0x0267d474u, this);
+        }
+        if (is_child_done())
+            botw::abi::call<void>(0x0267d704u, this);
+        return;
+    }
+    if (is_child_done() && aiIsCurrentChildRaw(this, rodataStr<0x10108014u>("戦闘攻撃終了")))
+        aiSetFinished(this);
+}
 
 namespace detail = uking::action::detail;
 
@@ -61,6 +96,7 @@ void GuardianMini2ndBattleAttack::loadParams_() {
 }
 
 BOTW_EXPORT(0x0267ccf0, &GuardianMini2ndBattleAttack::construct);
+BOTW_EXPORT(0x0267d744, &GuardianMini2ndBattleAttack::calc_);
 BOTW_EXPORT(0x0267dfa0, &GuardianMini2ndBattleAttack::checkDerivedRuntimeTypeInfo);
 BOTW_EXPORT(0x0267db2c, &GuardianMini2ndBattleAttack::loadParams_);
 
