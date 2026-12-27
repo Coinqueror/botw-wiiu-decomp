@@ -172,8 +172,7 @@ ResourceUnitView* ResourceMgrTask::clearCachesAndGetUnit(const void* arg) {
             req->mName.mVtable = gptr<const void>::from_raw(0x10263910u);
             req->mVtable = gptr<const void>::from_raw(0x1031f6b4u);
             {
-                botw::GuestLocal<sead::SafeString> name(
-                    botw::guest_rodata_cstr("ClearCaches(GetUnit)"));
+                botw::GuestLocal<sead::SafeString> name(botw::guest_rodata_cstr("ClearCaches"));
                 botw::abi::call<void>(kSafeStringCopy, &req->mName, &*name);
             }
             botw::abi::call<void>(kTaskSubmitRequest, static_cast<void*>(mClearCachesTask), &*req);

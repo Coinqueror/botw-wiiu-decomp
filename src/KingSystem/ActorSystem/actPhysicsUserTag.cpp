@@ -17,7 +17,7 @@ Actor* PhysicsUserTag::getActor(BaseProcAccessor* accessor, Actor* other_actor) 
         }
     }
 
-    botw::GuestLocal<sead::SafeString> tag(sead::SafeString::fromGuestAddr(0x1027443cu));
+    botw::GuestLocal<sead::SafeString> tag(sead::SafeString::fromGuestAddr(0x1028443cu));
     if (botw::abi::call<u32>(0x031f9e20u, accessor, mActor.get(), tag.ptr(), 2u) != 1u)
         return nullptr;
     return mActor;
