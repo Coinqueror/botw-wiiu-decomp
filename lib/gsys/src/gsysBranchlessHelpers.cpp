@@ -1,4 +1,6 @@
 // Verified against Wii U v208.
+#include <iterator>
+
 #include "basis/seadTypes.h"
 #include "botw/abi.h"
 
@@ -135,188 +137,21 @@ namespace {
     [[maybe_unused]] const u32 v0 = readU32(a1);
 }
 
-[[maybe_unused]] u32 branchlessFn_03a0c918(u32 a0, u32 a1) {
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c0 = botw::abi::call<u32>(0x03a837f4u, a0, 0x23u, a1);
-#else
-    [[maybe_unused]] const u32 c0 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c1 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x3u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c1 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c2 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x4u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c2 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c3 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x4u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c3 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c4 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x3u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c4 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c5 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c5 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c6 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c6 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c7 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c7 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c8 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c8 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c9 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c9 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c10 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c10 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c11 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c11 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c12 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x3u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c12 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c13 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x4u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c13 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c14 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x4u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c14 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c15 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x3u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c15 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c16 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x6u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c16 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c17 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c17 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c18 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x10u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c18 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c19 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c19 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c20 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c20 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c21 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x4u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c21 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c22 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c22 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c23 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c23 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c24 = botw::abi::call<u32>(0x03a83d34u, a0, 0x7u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c24 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c25 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c25 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c26 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x38u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c26 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c27 = botw::abi::call<u32>(0x03a83d34u, a0, 0x2u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c27 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c28 = botw::abi::call<u32>(0x03a83d34u, a0, 0x2u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c28 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c29 = botw::abi::call<u32>(0x03a83d34u, a0, 0x1u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c29 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c30 = botw::abi::call<u32>(0x03a83d34u, a0, 0x1u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c30 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c31 = botw::abi::call<u32>(0x03a83d34u, a0, 0x3u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c31 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c32 = botw::abi::call<u32>(0x03a83d34u, a0, 0x3u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c32 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c33 = botw::abi::call<u32>(0x03a83d34u, a0, 0x3u, 0x1u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c33 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c34 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x3u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c34 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c35 = botw::abi::call<u32>(0x03a83d34u, a0, 0x6u, 0x10u, 0x0u, 0x1u);
-#else
-    [[maybe_unused]] const u32 c35 = 0u;
-#endif
-    return c35;
+// Declares the members of a uniform block.
+[[maybe_unused]] void branchlessFn_03a0c918(u32 a0, u32 a1) {
+    struct Member {
+        u32 type;
+        u32 count;
+    };
+    static constexpr Member kMembers[] = {
+        {6, 3}, {6, 4}, {6, 4}, {6, 3}, {6, 1}, {6, 1}, {6, 1}, {6, 1},  {6, 1},
+        {6, 1}, {6, 1}, {6, 3}, {6, 4}, {6, 4}, {6, 3}, {6, 6}, {6, 1},  {6, 16},
+        {6, 1}, {6, 1}, {6, 4}, {6, 1}, {6, 1}, {7, 1}, {6, 1}, {6, 56}, {2, 1},
+        {2, 1}, {1, 1}, {1, 1}, {3, 1}, {3, 1}, {3, 1}, {6, 3}, {6, 16}};
+    botw::abi::call<void>(0x03a837f4u, a0, u32(std::size(kMembers)), a1);
+    for (const auto& member : kMembers) {
+        botw::abi::call<void>(0x03a83d34u, a0, member.type, member.count, 0u, 1u);
+    }
 }
 
 [[maybe_unused]] u32 branchlessFn_03a16b28(u8* a0) {
