@@ -35,10 +35,9 @@ void SwitchTorch::enter_(ksys::act::ai::InlineParamPack* params) {
     (void)params;
     auto* chem = virtualCall<SwitchTorchChemView*>(rawPtr(mActor), 0xe8u, 96u);
     if (static_cast<s32>(*mSwitchTorchSpType_m) == 1) {
-        if (chem) {
+        if (chem)
             botw::abi::call<void>(0x031968e4u, chem);
-            botw::abi::call<void>(0x02916424u, this);
-        }
+        botw::abi::call<void>(0x02916424u, this);
         return;
     }
     if (!botw::abi::call<bool>(0x0339a0d8u, rawPtr(mActor)) &&
