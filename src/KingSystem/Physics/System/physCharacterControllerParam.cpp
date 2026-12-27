@@ -94,8 +94,8 @@ bool CharacterControllerParam::Form::parse(const agl::utl::ResParameterList* res
 
     const s32 num_shapes = static_cast<s32>(shape_num.mValue);
     if (num_shapes > 0) {
-        heap = detail::heapOrCurrent(heap);
-        auto* buf = detail::tryAllocArray<ShapeParamObj>(heap, num_shapes);
+        sead::Heap* alloc_heap = detail::heapOrCurrent(heap);
+        auto* buf = detail::tryAllocArray<ShapeParamObj>(alloc_heap, num_shapes);
         if (buf) {
             for (s32 i = 0; i < num_shapes; ++i)
                 ShapeParamObj::construct(&buf[i]);
@@ -144,8 +144,8 @@ bool CharacterControllerParam::parse(const agl::utl::ResParameterList* res_list,
         return false;
 
     if (num_forms > 0) {
-        heap = detail::heapOrCurrent(heap);
-        auto* buf = detail::tryAllocArray<Form>(heap, num_forms);
+        sead::Heap* alloc_heap = detail::heapOrCurrent(heap);
+        auto* buf = detail::tryAllocArray<Form>(alloc_heap, num_forms);
         if (buf) {
             for (s32 i = 0; i < num_forms; ++i)
                 Form::construct(&buf[i]);
