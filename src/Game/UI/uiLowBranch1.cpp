@@ -489,12 +489,12 @@ void updateUiRideMountState(u8* self) {
     callVoid(0x031f9d70u, handle.ptr()->data(), 2u);
 }
 
-void playerWakeBoardEnter(u8* self) {
+void playerWakeBoardEnter(u8* self, u8* params) {
     u8* player = readPtr(self);
     const u32 savedFlagsA = readU32(player + 0x8dcu);
     const u32 savedFlagsB = readU32(player + 0x8e0u);
 
-    callVoid(0x02c64378u, self);
+    callVoid(0x02c64378u, self, params);
 
     if (((savedFlagsA >> 17) & 1u) != 0u) {
         player = readPtr(self);

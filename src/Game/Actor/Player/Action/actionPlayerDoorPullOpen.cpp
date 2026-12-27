@@ -18,8 +18,7 @@ bool PlayerDoorPullOpen::checkDerivedRuntimeTypeInfo(
 }
 
 void PlayerDoorPullOpen::enter_(ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, this);
+    botw::abi::call<void>(0x02c64378u, this, params);
     botw::abi::call<void>(0x02d4ad40u, detail::ptrOf(mActor), detail::globalPtr(0x101cda20u), 1u,
                           -1.0f);
     detail::writeField<f32>(detail::ptrOf(mActor), 0x1ae8, 0.0f);

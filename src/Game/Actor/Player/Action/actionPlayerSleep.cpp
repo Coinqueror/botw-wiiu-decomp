@@ -17,8 +17,7 @@ bool PlayerSleep::checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Inter
 }
 
 void PlayerSleep::enter_(ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, this);
+    botw::abi::call<void>(0x02c64378u, this, params);
     detail::writeField<f32>(detail::ptrOf(mActor), 0x1ae4, 0.0f);
     detail::writeField<f32>(detail::ptrOf(mActor), 0x1ae8, 0.0f);
 }

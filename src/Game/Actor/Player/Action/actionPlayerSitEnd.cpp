@@ -17,8 +17,7 @@ bool PlayerSitEnd::checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Inte
 }
 
 void PlayerSitEnd::enter_(ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, this);
+    botw::abi::call<void>(0x02c64378u, this, params);
     botw::abi::call<void>(0x02d4ad40u, detail::ptrOf(mActor), detail::globalPtr(0x101d7f20u), 1u,
                           -1.0f);
     u32 res_1 = botw::abi::call<u32>(0x037966a8u, detail::ptrOf(mActor));

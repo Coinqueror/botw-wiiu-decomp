@@ -4,20 +4,21 @@
 #include "Game/Actor/Player/Action/playerActorView.h"
 
 #include "Game/Actor/Action/actionCommon.h"
+#include "Game/Actor/Action/actionMath.h"
 
 #include "Game/Actor/Action/actionSkeleton.h"
 
 namespace uking::action {
 
-void PlayerLadderUpEnd::enter_(ksys::act::ai::InlineParamPack* /*params*/) {
-    botw::abi::call<void>(0x02c64378u, this); // uking::action::PlayerAction::enter_
+void PlayerLadderUpEnd::enter_(ksys::act::ai::InlineParamPack* params) {
+    botw::abi::call<void>(0x02c64378u, this, params); // uking::action::PlayerAction::enter_
     auto* player = playerView(this);
     player->mFlagsB = static_cast<u32>(player->mFlagsB) | 0x00200000u;
     player->mFlagsB = static_cast<u32>(player->mFlagsB) | 0x200u;
     botw::abi::call<void>(0x02d69d08u, detail::ptrOf(mActor));
     botw::abi::call<void>(0x02d4ad40u, detail::ptrOf(mActor), -1.0f, 0x101d2be0u, 1);
     player = playerView(this);
-    player->mLadderOffset = static_cast<f32>(player->mBaseHeight) - 0.5f * 4.0f;
+    player->mLadderOffset = detail::nmsub(0.5f, 4.0f, static_cast<f32>(player->mBaseHeight));
 }
 
 bool PlayerLadderUpEnd::checkDerivedRuntimeTypeInfo(

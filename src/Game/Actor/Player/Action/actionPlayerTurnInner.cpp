@@ -16,8 +16,7 @@ bool PlayerTurnInner::checkDerivedRuntimeTypeInfo(
 }
 
 void PlayerTurnInner::enter_(ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, this);
+    botw::abi::call<void>(0x02c64378u, this, params);
     detail::vcallAt<void>(this, 0xc, 0x10c);
     detail::vcallAt<void>(this, 0xc, 0x114);
 }

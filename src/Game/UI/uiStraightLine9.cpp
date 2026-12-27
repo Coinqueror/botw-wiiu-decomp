@@ -621,8 +621,8 @@ u32 execPlayerMasterSwordEquip(u8* action) {
     return 1u;
 }
 
-void enterPlayerEquipHaveMasterSword(u8* action) {
-    callVoid(0x02c64378u, action);
+void enterPlayerEquipHaveMasterSword(u8* action, u8* params) {
+    callVoid(0x02c64378u, action, params);
     applyMasterSwordEquip(action, 0x101ce36cu);
     callVoid(0x030ea2ccu, action);
 }
