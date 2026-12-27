@@ -1,10 +1,14 @@
 // Adapted from zeldaret/botw (see CREDITS.md) for dual-mode Wii U / native layout.
 #pragma once
 
-#include "KingSystem/ActorSystem/actInfoData.h"
+#include "KingSystem/Utils/Byaml/Byaml.h"
 #include "basis/seadTypes.h"
 #include "botw/abi.h"
 #include "prim/seadSafeString.h"
+
+namespace sead {
+class Heap;
+}
 
 namespace uking {
 
@@ -68,13 +72,13 @@ class CookingMgr {
         be<s32> max;
         be<s32> min;
         be<f32> multiplier;
-        be<s32> ssa;
+        be<s32> super_success_amount;
     };
     BOTW_CHECK_SIZE(CookingEffectEntry, 0x14);
     BOTW_CHECK_OFFSET(CookingEffectEntry, max, 0x04);
     BOTW_CHECK_OFFSET(CookingEffectEntry, min, 0x08);
     BOTW_CHECK_OFFSET(CookingEffectEntry, multiplier, 0x0c);
-    BOTW_CHECK_OFFSET(CookingEffectEntry, ssa, 0x10);
+    BOTW_CHECK_OFFSET(CookingEffectEntry, super_success_amount, 0x10);
 
     struct Ingredient {
         be<u32> name_hash;
@@ -98,11 +102,14 @@ class CookingMgr {
     };
     BOTW_CHECK_SIZE(BoostArg, 0x02);
 
+    void init(sead::Heap* heap);
+    bool cook(const CookArg& arg, CookItem& out, const BoostArg* boost_arg);
     void cookFail(CookItem& cook_item);
     void cookHandleMonsterExtract(const IngredientArray& ingredients, CookItem& cook_item) const;
     void cookHandleCrit(const IngredientArray& ingredients, CookItem& cook_item) const;
     void cookCalcCritBoost(const IngredientArray& ingredients, CookItem& cook_item,
                            const BoostArg* boost_arg) const;
+    void cookCalcSpiceBoost(const IngredientArray& ingredients, CookItem& cook_item) const;
     void cookCalcItemPrice(const IngredientArray& ingredients, CookItem& cook_item) const;
     void cookCalcIngredientsBoost(const IngredientArray& ingredients, CookItem& cook_item) const;
     void cookCalcRecipeBoost(const al::ByamlIter& recipe_iter, CookItem& cook_item) const;
@@ -126,18 +133,35 @@ class CookingMgr {
     }
 
     struct EffectTreeMapNode {
-        BOTW_PAD(0x00, 0x14);
+        gptr<EffectTreeMapNode> left;
+        gptr<EffectTreeMapNode> right;
+        gptr<EffectTreeMapNode> parent_and_color;
+        be<u32> key;
+        gptr<const void> vtable;
         be<CookEffectId> value;
+        gptr<void> owner;
     };
+    BOTW_CHECK_SIZE(EffectTreeMapNode, 0x1c);
     BOTW_CHECK_OFFSET(EffectTreeMapNode, value, 0x14);
 
     struct EffectTreeMap {
         gptr<EffectTreeMapNode> root;
+        gptr<EffectTreeMapNode> free_list;
+        be<u32> reserved;
+        be<s32> size;
+        be<s32> capacity;
     };
+    BOTW_CHECK_SIZE(EffectTreeMap, 0x14);
+
+    struct EffectNameIdEntry {
+        sead::SafeString name;
+        be<CookEffectId> id;
+    };
+    BOTW_CHECK_SIZE(EffectNameIdEntry, 0x0c);
 
     BOTW_PAD(0x00, 0x10);
     gptr<al::ByamlIter> mConfig;
-    BOTW_PAD(0x14, 0x30);
+    u8 mResHandle[0x30];
     sead::FixedSafeString<64> mFailActorName;
     sead::FixedSafeString<64> mFairyTonicName;
     sead::FixedSafeString<64> mMonsterExtractName;
