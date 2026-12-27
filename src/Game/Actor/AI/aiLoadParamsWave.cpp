@@ -122,7 +122,7 @@ void loadParams_SeqFirstPointTwo_02890578(ksys::act::ai::Ai* self) {
 
 void loadParams_SeqTargetTwoAction_02895bcc(ksys::act::ai::Ai* self) {
     self->getStaticParam(&fieldAt<gptr<const be<bool>>>(self, 0x20u), "IsFinishedByFailAction");
-    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x24u), "IsFinishedByFailAction");
+    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x24u), "TargetPos");
 }
 
 void loadParams_SiteBossBlowOff_028ac290(ksys::act::ai::Ai* self) {
