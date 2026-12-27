@@ -1078,10 +1078,9 @@ void helper_ai_0286200c(void* self) {
     if (!(res_1 == 0u)) {
         const u32 res_2 = botw::abi::call<u32>(0x02d419e0u, local_buf.ptr());
         if (!(res_2 == 0u)) {
-            fieldAt<be<u32>>(self, 0x40u) =
-                (static_cast<u32>(fieldAt<be<u32>>(self, 0x40u)) + 0x1u);
-            if (!(static_cast<s32>((static_cast<u32>(fieldAt<be<u32>>(self, 0x40u)) + 0x1u)) <=
-                  static_cast<s32>(static_cast<u32>(botw::global_at<be<u32>, 0x10463388u>())))) {
+            const s32 count = static_cast<s32>(fieldAt<be<s32>>(self, 0x40u)) + 1;
+            fieldAt<be<s32>>(self, 0x40u) = count;
+            if (count > static_cast<s32>(botw::global_at<be<s32>, 0x10463388u>())) {
                 fieldAt<be<u32>>(local_buf.ptr(), 0xcu) = 0x3000007u;
                 auto* receiver = botw::abi::call<void*>(0x030e0414u, local_buf.ptr());
                 botw::abi::call<void>(0x03799f3cu, static_cast<u32>(fieldAt<be<u32>>(self, 0x0u)),
