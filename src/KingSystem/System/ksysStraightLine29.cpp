@@ -993,6 +993,29 @@ void resolveMaterialHandleB_03a10a44(u8* self, u8* table, u32 key) {
     resolveMeshMaterialHandle(self, table, key, 0x10357c40u);
 }
 
+void setComponentSelectors_03a7e824(u8* self, u8 r, u8 g, u8 b, u8 a) {
+    u8* const selectors = self + 0x94u;
+    selectors[0] = r;
+    selectors[1] = g;
+    selectors[2] = b;
+    selectors[3] = a;
+}
+
+// The image and its mipmaps: the address from the header, or a cleared block without one.
+void initTextureBlocks_03a7fd28(u8* self) {
+    const auto init = [](u8* block, u32 address) {
+        if (address == 0u) {
+            callVoid(0x03a4d6c8u, block);
+            return;
+        }
+        writeU32(block + 0x08u, 0u);
+        writeU32(block + 0x04u, 0u);
+        writeU32(block + 0x00u, address);
+    };
+    init(self, readU32(self + 0x3cu));
+    init(self + 0x0cu, readU32(self + 0x44u));
+}
+
 void destroyRenderResource_03a161ec(u8* self, u32 flags) {
     if (self == nullptr) {
         return;
@@ -1023,8 +1046,9 @@ void setupTextureHeaderDesc_03a7fe34(u8* self, u8* srcInfo) {
     const u32 s1 = callU32(0x03b485ccu, (swizzle >> 16u) & 0xffu);
     const u32 s2 = callU32(0x03b485ccu, (swizzle >> 8u) & 0xffu);
     const u32 s3 = callU32(0x03b485ccu, swizzle & 0xffu);
-    callVoid(0x03a7e824u, self, s0, s1, s2, s3);
-    callVoid(0x03a7fd28u);
+    setComponentSelectors_03a7e824(self, static_cast<u8>(s0), static_cast<u8>(s1),
+                                   static_cast<u8>(s2), static_cast<u8>(s3));
+    initTextureBlocks_03a7fd28(self);
 }
 
 void configureVertexStride_03a84a34(u8* self, const u8* vec3Ptr, u32 stride, u32 totalSize) {
@@ -1139,6 +1163,8 @@ BOTW_EXPORT(0x039d6d98, &ksys::bindEffectObjectNode_039d6d98);
 BOTW_EXPORT(0x03a04108, &ksys::resolveMaterialHandleA_03a04108);
 BOTW_EXPORT(0x03a10a44, &ksys::resolveMaterialHandleB_03a10a44);
 BOTW_EXPORT(0x03a161ec, &ksys::destroyRenderResource_03a161ec);
+BOTW_EXPORT(0x03a7e824, &ksys::setComponentSelectors_03a7e824);
+BOTW_EXPORT(0x03a7fd28, &ksys::initTextureBlocks_03a7fd28);
 BOTW_EXPORT(0x03a7fe34, &ksys::setupTextureHeaderDesc_03a7fe34);
 BOTW_EXPORT(0x03a84a34, &ksys::configureVertexStride_03a84a34);
 BOTW_EXPORT(0x03a84f14, &ksys::uploadMeshBuffers_03a84f14);

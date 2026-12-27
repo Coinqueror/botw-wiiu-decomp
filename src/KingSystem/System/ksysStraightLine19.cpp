@@ -3,6 +3,7 @@
 #include "botw/globals.h"
 #include "botw/mem.h"
 #include "botw/types.h"
+#include "utility/aglParameter.h"
 
 #include <array>
 #include <bit>
@@ -215,31 +216,6 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     return obj;
 }
 
-[[maybe_unused]] inline f32 evalClampedCurve(u8* self, u8* paramObj, u32 slotIdx, u32 flagOff,
-                                             u32 overrideOff, u32 targetOff) {
-    const f64 bias = readGuestF64(0x102c6e78u);
-    u8* minPtr = callPtr(0x034418fcu, self, slotIdx, 2u);
-    const f32 minVal = static_cast<f32>(s32ToF64Sub(readU32(minPtr), bias));
-    u8* maxPtr = callPtr(0x03441928u, self);
-    const f32 maxVal = static_cast<f32>(s32ToF64Sub(readU32(maxPtr), bias));
-    const f32 baseVal = readF32(callPtr(0x034418a4u, self));
-    const f32 scaleVal = readF32(callPtr(0x034418d0u, self));
-
-    f32 clampedVal = 0.0f;
-    if (readU8(self + flagOff) != 0u) {
-        clampedVal = readF32(self + overrideOff);
-    } else {
-        clampedVal = readF32(paramObj + targetOff);
-        if (clampedVal < maxVal) {
-            clampedVal = maxVal;
-        } else if (clampedVal > minVal) {
-            clampedVal = minVal;
-        }
-    }
-    return static_cast<f32>(std::fma(static_cast<f64>(clampedVal), static_cast<f64>(scaleVal),
-                                     static_cast<f64>(baseVal)));
-}
-
 [[maybe_unused]] inline u32 dispatchScopedLookup(u8* self, u8* scopedHandle, u32 lookupArg,
                                                  u8* strObj, u32 innerFnAddr) {
     if (callU32(0x0378c788u, scopedHandle) == 0u) {
@@ -278,12 +254,77 @@ u8* createNodeTypeA_0341d210(u8* unusedCtx, u8* heapArg, u8* allocCtx) {
     return createWrappedNode(heapArg, allocCtx, 0x28u, 0x102c175cu, 0x102c1244u, true);
 }
 
+// How a raw value is limited and scaled, and the value to use instead of it.
+struct CurveSettings {
+    u8 has_override;
+    be<f32> override_value;
+    agl::utl::Parameter<f32> offset;
+    agl::utl::Parameter<f32> scale;
+    agl::utl::Parameter<s32> min;
+    agl::utl::Parameter<s32> max;
+};
+BOTW_CHECK_SIZE(CurveSettings, 0x48);
+BOTW_CHECK_OFFSET(CurveSettings, offset, 0x08);
+BOTW_CHECK_OFFSET(CurveSettings, max, 0x38);
+
+constexpr u32 kNumCurveSlots = 6;
+constexpr u32 kNumCurvesPerSlot = 5;
+
+// Like the element access of sead's arrays: an index that is out of range gives the first element.
+CurveSettings* getCurveSettings(u8* self, u32 slot, u32 curve) {
+    auto* settings = reinterpret_cast<CurveSettings*>(self + 0x238);
+    if (slot < kNumCurveSlots)
+        settings += slot * kNumCurvesPerSlot;
+    if (curve < kNumCurvesPerSlot)
+        settings += curve;
+    return settings;
+}
+
+be<f32>* getCurveOffset(u8* self, u32 slot, u32 curve) {
+    return &getCurveSettings(self, slot, curve)->offset.mValue;
+}
+
+be<f32>* getCurveScale(u8* self, u32 slot, u32 curve) {
+    return &getCurveSettings(self, slot, curve)->scale.mValue;
+}
+
+be<s32>* getCurveMin(u8* self, u32 slot, u32 curve) {
+    return &getCurveSettings(self, slot, curve)->min.mValue;
+}
+
+be<s32>* getCurveMax(u8* self, u32 slot, u32 curve) {
+    return &getCurveSettings(self, slot, curve)->max.mValue;
+}
+
+// The third curve of a slot, with the raw value limited to the range from the settings.
+f32 evalClampedCurve(u8* self, u32 slot, const u8* raw_value) {
+    constexpr u32 kCurve = 2;
+    const f32 max = static_cast<f32>(*getCurveMax(self, slot, kCurve));
+    const f32 min = static_cast<f32>(*getCurveMin(self, slot, kCurve));
+    const f32 offset = *getCurveOffset(self, slot, kCurve);
+    const f32 scale = *getCurveScale(self, slot, kCurve);
+
+    const CurveSettings* settings = getCurveSettings(self, slot, kCurve);
+    f32 value;
+    if (settings->has_override != 0) {
+        value = settings->override_value;
+    } else {
+        value = readF32(raw_value);
+        if (value < min)
+            value = min;
+        else if (value > max)
+            value = max;
+    }
+    return static_cast<f32>(
+        std::fma(static_cast<f64>(value), static_cast<f64>(scale), static_cast<f64>(offset)));
+}
+
 f32 evalCurveSlot0_03441b00(u8* self, u8* paramObj) {
-    return evalClampedCurve(self, paramObj, 0u, 0x2c8u, 0x2ccu, 0x668u);
+    return evalClampedCurve(self, 0u, paramObj + 0x668u);
 }
 
 f32 evalCurveSlot1_03441bd8(u8* self, u8* paramObj) {
-    return evalClampedCurve(self, paramObj, 1u, 0x430u, 0x434u, 0x514u);
+    return evalClampedCurve(self, 1u, paramObj + 0x514u);
 }
 
 u32 initSubObject_034e94e4(u8* self, u32 unusedVal, u8* logOut) {
@@ -981,6 +1022,10 @@ void updateVoiceMode_030d7bec(u8* self) {
 } // namespace ksys
 
 BOTW_EXPORT(0x0341d210, &ksys::createNodeTypeA_0341d210);
+BOTW_EXPORT(0x034418a4, &ksys::getCurveOffset);
+BOTW_EXPORT(0x034418d0, &ksys::getCurveScale);
+BOTW_EXPORT(0x034418fc, &ksys::getCurveMax);
+BOTW_EXPORT(0x03441928, &ksys::getCurveMin);
 BOTW_EXPORT(0x03441b00, &ksys::evalCurveSlot0_03441b00);
 BOTW_EXPORT(0x03441bd8, &ksys::evalCurveSlot1_03441bd8);
 BOTW_EXPORT(0x034e94e4, &ksys::initSubObject_034e94e4);

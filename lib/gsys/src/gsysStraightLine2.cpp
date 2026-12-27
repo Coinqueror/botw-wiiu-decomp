@@ -603,8 +603,8 @@ u32 finalizeDynamicVertexBuffer_03a74b3c(u8* bufObj, u8* heap) {
     writeBe<u32>(passBuf, 0u, readBe<u32>(finalBuf, 0u));
     writeBe<u32>(passBuf, 8u, readBe<u32>(finalBuf, 8u));
     writeBe<u32>(passBuf, 4u, readBe<u32>(finalBuf, 4u));
-    const u32 retObj = callU32(0x03a74610u, bufObj, passBuf, result);
-    callVoid(0x03a745e0u, toHostPtr(retObj), result);
+    callVoid(0x03a74610u, bufObj, passBuf, result);
+    callVoid(0x03a745e0u, bufObj, result);
     return result;
 }
 

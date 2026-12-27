@@ -867,6 +867,21 @@ void resetCameraMasks03783bfc(const u8* self, u32 resetPrimary) {
     callVoid(0x039a8878u, getCamSlot1(), 0x3eu, 0xffffffffu);
 }
 
+// Both take the indices of two bodies.
+bool hasPairInfo034d824c(const u8* self, u32 a, u32 b) {
+    return readU8(guestPtr(readU32(self + 0x24u) + a * readU32(self + 0x2cu) + b)) != 0u;
+}
+
+u32 getPairInfo034d7044(const u8* self, u32 a, u32 b) {
+    u32 row = readU32(self + 0x20u);
+    if (a < readU32(self + 0x1cu))
+        row += a * 8u;
+    u32 entry = readU32(guestPtr(row + 0x04u));
+    if (b < readU32(guestPtr(row)))
+        entry += b * 4u;
+    return readU32(guestPtr(entry));
+}
+
 void handlePhysicsOverlap034d826c(u8* self, u32 overlapCtx, u8* bodyA, u8* bodyB) {
     callVoid(0x0406bfd8u, self, overlapCtx, bodyA, bodyB);
     const u32 idA = callU32(0x03487148u, bodyA);
@@ -896,8 +911,8 @@ void handlePhysicsOverlap034d826c(u8* self, u32 overlapCtx, u8* bodyA, u8* bodyB
     notifyIfMasked(bodyB, bodyA, idA);
 
     const u32 baseId = readU32(self + 0x10u);
-    if (callS32(0x034d824cu, self, idA - baseId, idB - baseId) != 0) {
-        u8* hitObj = callPtr(0x034d7044u, self);
+    if (hasPairInfo034d824c(self, idA - baseId, idB - baseId)) {
+        u8* hitObj = guestPtr(getPairInfo034d7044(self, idA - baseId, idB - baseId));
         if (callS32(0x03485c18u, bodyA) != 0 && callS32(0x03485c18u, bodyB) != 0) {
             const bool aIsFirst = (idA == readU32(hitObj + 0x48u));
             u8* first = aIsFirst ? bodyA : bodyB;
@@ -930,4 +945,6 @@ BOTW_EXPORT(0x036eae28, &ksys::initShaderUniformHandles036eae28);
 BOTW_EXPORT(0x0397164c, &ksys::lookupShaderParamState0397164c);
 BOTW_EXPORT(0x037dea6c, &ksys::allocateLockedResource037dea6c);
 BOTW_EXPORT(0x03783bfc, &ksys::resetCameraMasks03783bfc);
+BOTW_EXPORT(0x034d824c, &ksys::hasPairInfo034d824c);
+BOTW_EXPORT(0x034d7044, &ksys::getPairInfo034d7044);
 BOTW_EXPORT(0x034d826c, &ksys::handlePhysicsOverlap034d826c);

@@ -298,9 +298,30 @@ u32 computeParticleMotionSample(f32 timeStep, u8* outVel, u8* outDir, u8* emitte
     return 1u;
 }
 
+// Switches to the other uniform buffer when the volume uses two of them, and to the other history
+// buffer after a request.
+void swapFogVolumeBuffers(u8* volumeObj) {
+    u32 current = readU32(volumeObj + 0xe00u);
+    if ((readU32(volumeObj + 0x19cu) >> 5u & 1u) != 0u) {
+        writeU32(volumeObj + 0xe04u, current);
+        current = 1u - current;
+        writeU32(volumeObj + 0xe00u, current);
+    }
+    const u32 index = current & 0xffu;
+    writeU8(volumeObj + 0x1c1u, static_cast<u8>(index));
+    writeU32(volumeObj + 0x1a4u,
+             readU32(volumeObj + 0x1b4u) + readU32(volumeObj + 0x1b8u) +
+                 readU32(volumeObj + 0x1acu) * index * readU16(volumeObj + 0x1c4u));
+
+    if (readU8(volumeObj + 0x200u) != 0u) {
+        writeU8(volumeObj + 0x200u, 0u);
+        writeU32(volumeObj + 0x204u, 1u - readU32(volumeObj + 0x204u));
+    }
+}
+
 void updateFogVolumeUniforms(u8* volumeObj) {
     writeU32(volumeObj + 0x1fcu, 0u);
-    callVoid(0x03b4af4cu, volumeObj, 0u);
+    swapFogVolumeBuffers(volumeObj);
 
     const u32 stride = readU32(volumeObj + 0x218u);
     const u32 val208 = readU32(volumeObj + 0x208u);
@@ -318,7 +339,7 @@ void updateFogVolumeUniforms(u8* volumeObj) {
     writeF32(volumeObj + 0x1f4u, f214Diff);
     writeF32(volumeObj + 0x1f8u, readGuestF32(0x103a3fc0u));
 
-    callVoid(0x03a83cbcu, volumeObj + 0x1a0u);
+    callVoid(0x03a83cbcu, volumeObj + 0x1a0u, 0u);
     u8* uboCtx = toHostPtr(readU32(volumeObj + 0x1a4u));
     callVoid(0x03a83f6cu, volumeObj + 0x1a0u, uboCtx, 0u, volumeObj + 0x1ccu, 0u, 1u);
     callVoid(0x03a83f6cu, volumeObj + 0x1a0u, uboCtx, 1u, volumeObj + 0x1ecu, 0u, 1u);
@@ -952,6 +973,7 @@ void drawRadialBlurPass(u8* self, u8* drawCtx, const u8* viewportRect, u8* sampl
 
 BOTW_EXPORT(0x03a99f54, &initShaderArchiveRegistry);
 BOTW_EXPORT(0x03b6f390, &computeParticleMotionSample);
+BOTW_EXPORT(0x03b4af4c, &swapFogVolumeBuffers);
 BOTW_EXPORT(0x03b4afbc, &updateFogVolumeUniforms);
 BOTW_EXPORT(0x03ab4f4c, &initDepthOfFieldParams);
 BOTW_EXPORT(0x03b38718, &initShaderDebugBuffers);

@@ -1094,6 +1094,20 @@ u8* createTaskSlotTypeC_03911b88(u8* self, u8* objArg, u8* parent) {
     return self;
 }
 
+void clearEmitterSlots_0397f344(u8* self) {
+    for (u32 i = 0; i < 16; ++i)
+        writeU32(self + 0x28u + i * 4u, 0xffffffffu);
+}
+
+void clearEmitterTables_0397f384(u8* self) {
+    u8* const indices = self + 0x148u;
+    u8* const values = self + 0x4148u;
+    for (u32 i = 0; i < 16 * 256; ++i) {
+        writeU32(indices + i * 4u, 0xffffffffu);
+        writeU32(values + i * 4u, 0u);
+    }
+}
+
 void prepareParticleEmitterStream_0397f428(u8* self) {
     u8* cfg = readPtr(self + 0x08u);
     const u32 count = readU32(cfg + 0x1d0u);
@@ -1112,8 +1126,8 @@ void prepareParticleEmitterStream_0397f428(u8* self) {
 
     writeU32(self + 0x134u, static_cast<u32>(iVal + 1));
     callVoid(0x0397f068u, self, lo, readU32(self + 0x04u));
-    callVoid(0x0397f344u, self);
-    callVoid(0x0397f384u);
+    clearEmitterSlots_0397f344(self);
+    clearEmitterTables_0397f384(self);
     writeU8(self + 0x10u, 1u);
 }
 
@@ -1219,6 +1233,8 @@ bool allocActorPackHeap_031cad88(u8* self, u8* parentHeap, u8* param) {
 
 } // namespace ksys
 
+BOTW_EXPORT(0x0397f344, &ksys::clearEmitterSlots_0397f344);
+BOTW_EXPORT(0x0397f384, &ksys::clearEmitterTables_0397f384);
 BOTW_EXPORT(0x0313ae60, &ksys::checkObjectInViewBounds_0313ae60);
 BOTW_EXPORT(0x035f8a20, &ksys::allocAndRegisterResourceEntry_035f8a20);
 BOTW_EXPORT(0x03926824, &ksys::buildTerrainQuadGrid_03926824);
