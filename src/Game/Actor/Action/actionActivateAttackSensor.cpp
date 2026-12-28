@@ -52,7 +52,7 @@ void ActivateAttackSensor::enter_(ksys::act::ai::InlineParamPack* params) {
                           static_cast<s32>(*detail::ptrOf(mAtPower_s)),
                           static_cast<s32>(*detail::ptrOf(mAtImpact_s)),
                           static_cast<s32>(*detail::ptrOf(mAtShieldBreakPower_s)),
-                          static_cast<s32>(*detail::ptrOf(mAtDirType_s)), power_reduce);
+                          static_cast<s32>(*detail::ptrOf(mAtDirType_s)), power_reduce, 0u, 1, -1);
     botw::abi::call<void>(0x02c19ac4u, detail::ptrOf(mActor), &mAtkSensorName_s, 0u);
     botw::abi::call<void>(0x02c19ee0u, detail::ptrOf(mActor), &mAtkSensorName_s, 0u);
 }

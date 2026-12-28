@@ -7111,9 +7111,6 @@ void enter_GuideBeamAttackEnemyBattle_026a4be4(ksys::act::ai::Ai* self,
                  static_cast<f64>(4503601774854144.0));
             const f32 ftmp_15 = static_cast<f32>(fieldAt<be<f32>>(tmp_7, 0x0u));
             const f32 ftmp_17 = static_cast<f32>(fieldAt<be<f32>>(tmp_8, 0x0u));
-            fieldAt<be<u32>>(local_buf.ptr(), 0x0u) = res_6;
-            fieldAt<gptr<void>>(local_buf.ptr(), 0x4u) = (reinterpret_cast<u8*>(self) + 0x6cu);
-            fieldAt<be<u32>>(local_buf.ptr(), 0x8u) = 0x10549dd0u;
             botw::abi::call<void>(0x02b12268u, (reinterpret_cast<u8*>(self) + 0x88u), tmp_5,
                                   (reinterpret_cast<u8*>(local_buf.ptr()) + 0x14u),
                                   (reinterpret_cast<u8*>(local_buf.ptr()) + 0x1cu),
@@ -7123,7 +7120,8 @@ void enter_GuideBeamAttackEnemyBattle_026a4be4(ksys::act::ai::Ai* self,
                                   (reinterpret_cast<u8*>(local_buf.ptr()) + 0x3cu),
                                   static_cast<f32>(ftmp_15), static_cast<f32>(ftmp_9),
                                   static_cast<f32>(static_cast<f32>(ftmp_11)),
-                                  static_cast<f32>(ftmp_17));
+                                  static_cast<f32>(ftmp_17), res_6,
+                                  (reinterpret_cast<u8*>(self) + 0x6cu), 0x10549dd0u);
         }
         botw::abi::call<void>(0x026a4af0u, self);
     }

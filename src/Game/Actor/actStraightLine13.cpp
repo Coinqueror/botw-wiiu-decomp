@@ -401,7 +401,8 @@ void triggerNamedAttack_0243fa5c(u8* self, u8* targetName) {
     const s32 atkPower = static_cast<s32>(callF32(readU32(vtbl + 0x10cu), self));
     const u32 atkBodyId = callU32(0x02c1aa44u, buf);
     callVoid(0x02c14f90u, atkMgr, 0x2000u, atkType, static_cast<u32>(atkPower),
-             readU32(entry + 0x3cu), 0u, 1u, atkBodyId, readGuestF32(0x100b5c00u));
+             readU32(entry + 0x3cu), 0u, 1u, atkBodyId, readGuestF32(0x100b5c00u), 0u, 1u,
+             0xffffffffu);
 }
 
 void emitRandomChaseTimeAndVec_025d3f30(u8* self) {

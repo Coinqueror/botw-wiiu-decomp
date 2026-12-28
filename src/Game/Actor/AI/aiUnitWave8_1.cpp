@@ -11594,13 +11594,10 @@ void helper_ai_0263e44c(void* self, u32 param_b) {
         const u32 res_23 = botw::abi::call<u32>(0x02c199c0u, tmp_1);
         const u32 tmp_25 =
             static_cast<u32>(fieldAt<be<u32>>(rawPtr(fieldAt<gptr<void>>(self, 0x48u)), 0x0u));
-        fieldAt<be<u32>>(local_buf.ptr(), 0x0u) = 0u;
         const u32 tmp_27 =
             static_cast<u32>(fieldAt<be<u32>>(rawPtr(fieldAt<gptr<void>>(self, 0x4cu)), 0x0u));
-        fieldAt<be<u32>>(local_buf.ptr(), 0x8u) = 0xffffffffu;
-        fieldAt<be<u32>>(local_buf.ptr(), 0x4u) = tmp_27;
         botw::abi::call<void>(0x02c14f90u, res_23, res_8, val_12, tmp_25, 0u, 0u, 1u, 0xffffffffu,
-                              static_cast<f32>(0.0f));
+                              static_cast<f32>(0.0f), 0u, tmp_27, 0xffffffffu);
     }
     return;
 }

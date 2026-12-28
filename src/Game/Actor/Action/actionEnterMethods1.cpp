@@ -342,15 +342,12 @@ void action_PriestBossBeamMove_enter__0208a3bc(ksys::act::ai::ActionBase* self,
         u32 val_42 = detail::readField<u32>(detail::globalPtr(val_39), 0x0);
         u32 val_43 = detail::readField<u32>(detail::globalPtr(val_41), 0x0);
         u32 val_44 = detail::readField<u32>(detail::globalPtr((val_34 + 0x4cu)), 0x0);
-        detail::writeField<u32>(stack_buf.ptr(), 0x8, 0x0u);
         u32 val_45 = detail::readField<u32>(self, 0x10);
         u32 val_46 = detail::readField<u32>(detail::globalPtr(val_45), 0x0);
-        detail::writeField<u32>(stack_buf.ptr(), 0xc, val_46);
         u32 val_47 = detail::readField<u32>(self, 0x24);
         u32 val_48 = detail::readField<u32>(detail::globalPtr(val_47), 0x0);
-        detail::writeField<u32>(stack_buf.ptr(), 0x10, val_48);
         botw::abi::call<void>(0x02c14f90u, res_28, 0x1000u, 0x2u, val_42, val_44, val_40, val_43,
-                              0xffffffffu, 0.0f);
+                              0xffffffffu, 0.0f, 0x0u, val_46, val_48);
     }
     u32 val_50 = detail::readField<u32>(self, 0x8c);
     u32 val_51 = detail::readField<u32>(detail::globalPtr(val_50), 0x64);

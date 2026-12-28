@@ -403,80 +403,36 @@ namespace {
     return c1;
 }
 
-[[maybe_unused]] u32 fwdHelper3_03a7e894(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
-    botw::GuestLocal<std::array<u8, 64>> stackBuf;
-    [[maybe_unused]] u32 v0 = readGuestU32(a0);
-    [[maybe_unused]] u32 v1 = readGuestU32((a0 + 4u));
-    [[maybe_unused]] u32 v2 = readGuestU32((a0 + 8u));
-    [[maybe_unused]] u32 m6 = a0;
-    if (static_cast<s32>(v0) != static_cast<s32>(0x00000000u)) {
-        [[maybe_unused]] u32 v3 = readGuestU32((a0 + 56u));
-        [[maybe_unused]] u8* v4 = stackBuf.ptr()->data() + 8u;
-        writeU32(stackBuf.ptr()->data() + 8u, v0);
+[[maybe_unused]] u32 fwdHelper3_03a7e894(u32 a0) {
+    u32 result = a0;
+    for (u32 i = 0u; i < 2u; ++i) {
+        const u32 entry = a0 + i * 12u;
+        botw::GuestLocal<std::array<be<u32>, 3>> copy;
+        for (u32 j = 0u; j < 3u; ++j)
+            (*copy.ptr())[j] = readGuestU32(entry + j * 4u);
+        if ((*copy.ptr())[0] == 0u)
+            continue;
 #if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c5 =
-            botw::abi::call<u32>(0x03a4d73cu, v4, v3, a2, a3, a4, a5, a6, v2);
-#else
-        [[maybe_unused]] const u32 c5 = 0u;
+        result = botw::abi::call<u32>(0x03a4d73cu, copy.ptr(), readGuestU32(a0 + 56u + i * 8u));
 #endif
-        m6 = c5;
     }
-    [[maybe_unused]] u32 v7 = readGuestU32((a0 + 12u));
-    [[maybe_unused]] u32 v8 = readGuestU32((a0 + 16u));
-    [[maybe_unused]] u32 v9 = readGuestU32((a0 + 20u));
-    [[maybe_unused]] u32 m13 = m6;
-    if (static_cast<s32>(v7) != static_cast<s32>(0x00000000u)) {
-        writeU32(stackBuf.ptr()->data() + 28u, v9);
-        [[maybe_unused]] u32 v10 = readGuestU32((a0 + 64u));
-        writeU32(stackBuf.ptr()->data() + 24u, v8);
-        [[maybe_unused]] u8* v11 = stackBuf.ptr()->data() + 20u;
-        writeU32(stackBuf.ptr()->data() + 20u, v7);
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c12 = botw::abi::call<u32>(0x03a4d73cu, v11, v10);
-#else
-        [[maybe_unused]] const u32 c12 = 0u;
-#endif
-        m13 = c12;
-    }
-    return m13;
+    return result;
 }
 
-[[maybe_unused]] u32 fwdHelper3_03a7e914(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
-    botw::GuestLocal<std::array<u8, 64>> stackBuf;
-    [[maybe_unused]] u32 v0 = readGuestU32(a0);
-    [[maybe_unused]] u32 v1 = readGuestU32((a0 + 4u));
-    [[maybe_unused]] u32 v2 = readGuestU32((a0 + 8u));
-    [[maybe_unused]] u32 m6 = a0;
-    if (static_cast<s32>(v0) != static_cast<s32>(0x00000000u)) {
-        [[maybe_unused]] u32 v3 = readGuestU32((a0 + 56u));
-        [[maybe_unused]] u8* v4 = stackBuf.ptr()->data() + 8u;
-        writeU32(stackBuf.ptr()->data() + 8u, v0);
+[[maybe_unused]] u32 fwdHelper3_03a7e914(u32 a0) {
+    u32 result = a0;
+    for (u32 i = 0u; i < 2u; ++i) {
+        const u32 entry = a0 + i * 12u;
+        botw::GuestLocal<std::array<be<u32>, 3>> copy;
+        for (u32 j = 0u; j < 3u; ++j)
+            (*copy.ptr())[j] = readGuestU32(entry + j * 4u);
+        if ((*copy.ptr())[0] == 0u)
+            continue;
 #if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c5 =
-            botw::abi::call<u32>(0x03a4d724u, v4, v3, a2, a3, a4, a5, a6, v2);
-#else
-        [[maybe_unused]] const u32 c5 = 0u;
+        result = botw::abi::call<u32>(0x03a4d724u, copy.ptr(), readGuestU32(a0 + 56u + i * 8u));
 #endif
-        m6 = c5;
     }
-    [[maybe_unused]] u32 v7 = readGuestU32((a0 + 12u));
-    [[maybe_unused]] u32 v8 = readGuestU32((a0 + 16u));
-    [[maybe_unused]] u32 v9 = readGuestU32((a0 + 20u));
-    [[maybe_unused]] u32 m13 = m6;
-    if (static_cast<s32>(v7) != static_cast<s32>(0x00000000u)) {
-        writeU32(stackBuf.ptr()->data() + 28u, v9);
-        [[maybe_unused]] u32 v10 = readGuestU32((a0 + 64u));
-        writeU32(stackBuf.ptr()->data() + 24u, v8);
-        [[maybe_unused]] u8* v11 = stackBuf.ptr()->data() + 20u;
-        writeU32(stackBuf.ptr()->data() + 20u, v7);
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c12 = botw::abi::call<u32>(0x03a4d724u, v11, v10);
-#else
-        [[maybe_unused]] const u32 c12 = 0u;
-#endif
-        m13 = c12;
-    }
-    return m13;
+    return result;
 }
 
 [[maybe_unused]] u32 fwdHelper3_03a85dc4(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
@@ -749,260 +705,95 @@ namespace {
     return m19;
 }
 
-[[maybe_unused]] u32 fwdHelper3_03ab55d0(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
-    botw::GuestLocal<std::array<u8, 64>> stackBuf;
-    [[maybe_unused]] u32 v0 = readGuestU32(0x1047eb9cu);
-    [[maybe_unused]] u32 m7 = 0u;
-    if (static_cast<s32>(a6) == static_cast<s32>(0u)) {
-        [[maybe_unused]] u8* v1 = stackBuf.ptr()->data() + 28u;
-        writeU32(stackBuf.ptr()->data() + 28u, a5);
-        writeU32(stackBuf.ptr()->data() + 8u, 0x00000000u);
+// Creates a texture in the dynamic texture allocator. The guest function takes the last three
+// arguments on the stack.
+[[maybe_unused]] u32 allocDynamicTexture(u32 func, u32 context, u32 name, u32 format, u32 width,
+                                         u32 height) {
+    const u32 allocator = readGuestU32(0x1047eb9cu);
+    botw::GuestLocal<std::array<be<u32>, 2>> nameString;
+    (*nameString.ptr())[0] = name;
+    (*nameString.ptr())[1] = 0x10263910u;
 #if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c2 =
-            botw::abi::call<u32>(0x03ac47c0u, v0, a1, v1, a2, a3, a4, 0x00000001u, 0x00000000u);
+    return botw::abi::call<u32>(func, allocator, context, nameString.ptr(), format, width, height,
+                                1u, 0u, 0u, 1u, 0u);
 #else
-        [[maybe_unused]] const u32 c2 = 0u;
+    (void)func, (void)allocator, (void)context, (void)format, (void)width, (void)height;
+    return 0u;
 #endif
+}
+
+[[maybe_unused]] u32 fwdHelper3_03ab55d0(u32 a0, u32 context, u32 format, u32 width, u32 height,
+                                         u32 textureName, u32 kind) {
+    const u32 texture = allocDynamicTexture(kind == 0u ? 0x03ac47c0u : 0x03ac4ac0u, context,
+                                            textureName, format, width, height);
 #if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c3 = botw::abi::call<u32>(0x03ab52f8u, a0, a1, c2);
+    const u32 result = botw::abi::call<u32>(0x03ab52f8u, a0, context, texture);
 #else
-        [[maybe_unused]] const u32 c3 = 0u;
+    const u32 result = 0u;
+    (void)texture;
 #endif
-        writeGuestU8((a0 + 1186u), static_cast<u8>(a6));
-        writeGuestU8((a0 + 1184u), static_cast<u8>(0x00000001u));
-        m7 = c3;
-    } else {
-        writeU32(stackBuf.ptr()->data() + 24u, 0x10263910u);
-        writeU32(stackBuf.ptr()->data() + 16u, 0x00000000u);
-        writeU32(stackBuf.ptr()->data() + 12u, 0x00000001u);
-        [[maybe_unused]] u8* v4 = stackBuf.ptr()->data() + 20u;
-        writeU32(stackBuf.ptr()->data() + 20u, a5);
-        writeU32(stackBuf.ptr()->data() + 8u, 0x00000000u);
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c5 =
-            botw::abi::call<u32>(0x03ac4ac0u, v0, a1, v4, a2, a3, a4, 0x00000001u, 0x00000000u);
-#else
-        [[maybe_unused]] const u32 c5 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c6 = botw::abi::call<u32>(0x03ab52f8u, a0, a1, c5);
-#else
-        [[maybe_unused]] const u32 c6 = 0u;
-#endif
-        writeGuestU8((a0 + 1186u), static_cast<u8>(a6));
-        writeGuestU8((a0 + 1184u), static_cast<u8>(0x00000001u));
-        m7 = c6;
-    }
-    return m7;
+    writeGuestU8(a0 + 1186u, static_cast<u8>(kind));
+    writeGuestU8(a0 + 1184u, 1u);
+    return result;
 }
 
 [[maybe_unused]] u32 fwdHelper3_03ac4c4c(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6,
-                                         u32 a7) {
-    botw::GuestLocal<std::array<u8, 64>> stackBuf;
-    [[maybe_unused]] u32 v0 = readU8(stackBuf.ptr()->data() + 75u);
-    [[maybe_unused]] u32 v1 = readU8(stackBuf.ptr()->data() + 71u);
-    [[maybe_unused]] u32 v2 = readU32(stackBuf.ptr()->data() + 64u);
-    [[maybe_unused]] u32 m3 = 0x00000006u;
-    if (static_cast<s32>(a6) == static_cast<s32>(0x00000000u)) {
-        m3 = 0x00000001u;
-    }
-    writeU32(stackBuf.ptr()->data() + 32u, v1);
-    writeU32(stackBuf.ptr()->data() + 12u, a6);
-    writeU32(stackBuf.ptr()->data() + 20u, a7);
-    [[maybe_unused]] u32 v4 = static_cast<u32>(a0 + 192u);
-    writeU32(stackBuf.ptr()->data() + 24u, 0x00000000u);
-    writeU32(stackBuf.ptr()->data() + 28u, v2);
+                                         u32 a7, u32 a8, u32 a9, u32 a10) {
 #if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c5 =
-        botw::abi::call<u32>(0x03ac42d8u, a0, a1, v4, a2, a3, m3, a4, a5);
+    return botw::abi::call<u32>(0x03ac42d8u, a0, a1, a0 + 192u, a2, a3, a6 == 0u ? 1u : 6u, a4, a5,
+                                1u, a6, 1u, a7, 0u, a8, static_cast<u32>(static_cast<u8>(a9)),
+                                static_cast<u32>(static_cast<u8>(a10)));
 #else
-    [[maybe_unused]] const u32 c5 = 0u;
+    return 0u;
 #endif
-    return c5;
 }
 
 [[maybe_unused]] u32 fwdHelper3_03ac58bc(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6,
-                                         u32 a7) {
-    botw::GuestLocal<std::array<u8, 64>> stackBuf;
-    [[maybe_unused]] u32 v0 = readU32(stackBuf.ptr()->data() + 40u);
-    [[maybe_unused]] u32 v1 = readU8(stackBuf.ptr()->data() + 47u);
-    [[maybe_unused]] u32 v2 = readGuestU8(a0);
-    [[maybe_unused]] u32 v3 = (v2 & 0x00000001u);
-    [[maybe_unused]] u32 v4 = (v3 ^ 0x0001u);
-    if (static_cast<s32>(v4) == static_cast<s32>(0x00000000u)) {
+                                         u32 a7, u32 a8, u32 a9) {
 #if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c5 = botw::abi::call<u32>(0x03ac584cu, a0);
+    if ((readGuestU8(a0) & 1u) != 0u)
+        return botw::abi::call<u32>(0x03ac584cu, a0);
+    const u32 texture =
+        botw::abi::call<u32>(0x03ac47c0u, readGuestU32(0x1047eb9cu), a1, a2, a3, a4, a5, a6, a7, a8,
+                             static_cast<u32>(static_cast<u8>(a9)), 0u);
+    botw::abi::call<void>(0x03ac574cu, a0, texture);
+    return texture;
 #else
-        [[maybe_unused]] const u32 c5 = 0u;
+    return 0u;
 #endif
-        return c5;
-    }
-    [[maybe_unused]] u32 v6 = readGuestU32(0x1047eb9cu);
-    writeU32(stackBuf.ptr()->data() + 8u, v0);
-    writeU32(stackBuf.ptr()->data() + 12u, v1);
-    writeU32(stackBuf.ptr()->data() + 16u, 0x00000000u);
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c7 =
-        botw::abi::call<u32>(0x03ac47c0u, v6, a1, a2, a3, a4, a5, a6, a7);
-#else
-    [[maybe_unused]] const u32 c7 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c8 = botw::abi::call<u32>(0x03ac574cu, a0, c7);
-#else
-    [[maybe_unused]] const u32 c8 = 0u;
-#endif
-    return c7;
 }
 
-[[maybe_unused]] u32 fwdHelper3_03b0141c(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
-    botw::GuestLocal<std::array<u8, 72>> stackBuf;
-    [[maybe_unused]] u32 v0 = readGuestU32(0x1047eb9cu);
-    [[maybe_unused]] u32 m16 = 0u;
-    if (a2 < 0x0003u) {
-        [[maybe_unused]] u32 m7 = 0u;
-        if (static_cast<s32>(a6) == static_cast<s32>(0x00000000u)) {
-            [[maybe_unused]] u8* v1 = stackBuf.ptr()->data() + 28u;
-            writeU32(stackBuf.ptr()->data() + 28u, a5);
-            writeU32(stackBuf.ptr()->data() + 12u, 0x00000001u);
+[[maybe_unused]] u32 fwdHelper3_03b0141c(u32 a0, u32 context, u32 mode, u32 width, u32 height,
+                                         u32 textureName, u32 kind) {
+    u32 result = readGuestU32(0x1047eb9cu);
+    if (mode <= 3u) {
+        const u32 format = mode == 3u ? 20u : 26u;
+        const u32 texture = allocDynamicTexture(kind == 0u ? 0x03ac47c0u : 0x03ac4ac0u, context,
+                                                textureName, format, width, height);
 #if BOTW_GUEST_LAYOUT
-            [[maybe_unused]] const u32 c2 = botw::abi::call<u32>(
-                0x03ac47c0u, v0, a1, v1, 0x0000001au, a3, a4, 0x00000001u, 0x00000000u);
+        result = botw::abi::call<u32>(0x03b0129cu, a0, context, texture, width, height);
 #else
-            [[maybe_unused]] const u32 c2 = 0u;
+        (void)texture;
 #endif
-#if BOTW_GUEST_LAYOUT
-            [[maybe_unused]] const u32 c3 = botw::abi::call<u32>(0x03b0129cu, a0, a1, c2, a3, a4);
-#else
-            [[maybe_unused]] const u32 c3 = 0u;
-#endif
-            m7 = c3;
-        } else {
-            writeU32(stackBuf.ptr()->data() + 24u, 0x10263910u);
-            writeU32(stackBuf.ptr()->data() + 8u, 0x00000000u);
-            writeU32(stackBuf.ptr()->data() + 16u, 0x00000000u);
-            [[maybe_unused]] u8* v4 = stackBuf.ptr()->data() + 20u;
-            writeU32(stackBuf.ptr()->data() + 20u, a5);
-            writeU32(stackBuf.ptr()->data() + 12u, 0x00000001u);
-#if BOTW_GUEST_LAYOUT
-            [[maybe_unused]] const u32 c5 = botw::abi::call<u32>(
-                0x03ac4ac0u, v0, a1, v4, 0x0000001au, a3, a4, 0x00000001u, 0x00000000u);
-#else
-            [[maybe_unused]] const u32 c5 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-            [[maybe_unused]] const u32 c6 = botw::abi::call<u32>(0x03b0129cu, a0, a1, c5, a3, a4);
-#else
-            [[maybe_unused]] const u32 c6 = 0u;
-#endif
-            m7 = c6;
-        }
-        writeGuestU8((a0 + 825u), static_cast<u8>(a6));
-        writeGuestU8((a0 + 824u), static_cast<u8>(0x00000001u));
-        m16 = m7;
-    } else {
-        [[maybe_unused]] u32 m15 = 0u;
-        if (a2 == 0x0003u) {
-            [[maybe_unused]] u32 m14 = 0u;
-            if (static_cast<s32>(a6) == static_cast<s32>(0x00000000u)) {
-                writeU32(stackBuf.ptr()->data() + 48u, 0x10263910u);
-                writeU32(stackBuf.ptr()->data() + 8u, 0x00000000u);
-                writeU32(stackBuf.ptr()->data() + 16u, 0x00000000u);
-                [[maybe_unused]] u8* v8 = stackBuf.ptr()->data() + 44u;
-                writeU32(stackBuf.ptr()->data() + 44u, a5);
-                writeU32(stackBuf.ptr()->data() + 12u, 0x00000001u);
-#if BOTW_GUEST_LAYOUT
-                [[maybe_unused]] const u32 c9 = botw::abi::call<u32>(
-                    0x03ac47c0u, v0, a1, v8, 0x00000014u, a3, a4, 0x00000001u, 0x00000000u);
-#else
-                [[maybe_unused]] const u32 c9 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-                [[maybe_unused]] const u32 c10 =
-                    botw::abi::call<u32>(0x03b0129cu, a0, a1, c9, a3, a4);
-#else
-                [[maybe_unused]] const u32 c10 = 0u;
-#endif
-                m14 = c10;
-            } else {
-                writeU32(stackBuf.ptr()->data() + 40u, 0x10263910u);
-                writeU32(stackBuf.ptr()->data() + 8u, 0x00000000u);
-                writeU32(stackBuf.ptr()->data() + 16u, 0x00000000u);
-                [[maybe_unused]] u8* v11 = stackBuf.ptr()->data() + 36u;
-                writeU32(stackBuf.ptr()->data() + 36u, a5);
-                writeU32(stackBuf.ptr()->data() + 12u, 0x00000001u);
-#if BOTW_GUEST_LAYOUT
-                [[maybe_unused]] const u32 c12 = botw::abi::call<u32>(
-                    0x03ac4ac0u, v0, a1, v11, 0x00000014u, a3, a4, 0x00000001u, 0x00000000u);
-#else
-                [[maybe_unused]] const u32 c12 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-                [[maybe_unused]] const u32 c13 =
-                    botw::abi::call<u32>(0x03b0129cu, a0, a1, c12, a3, a4);
-#else
-                [[maybe_unused]] const u32 c13 = 0u;
-#endif
-                m14 = c13;
-            }
-            writeGuestU8((a0 + 825u), static_cast<u8>(a6));
-            writeGuestU8((a0 + 824u), static_cast<u8>(0x00000001u));
-            m15 = m14;
-        } else {
-            writeGuestU8((a0 + 825u), static_cast<u8>(a6));
-            writeGuestU8((a0 + 824u), static_cast<u8>(0x00000001u));
-            m15 = v0;
-        }
-        m16 = m15;
     }
-    return m16;
+    writeGuestU8(a0 + 825u, static_cast<u8>(kind));
+    writeGuestU8(a0 + 824u, 1u);
+    return result;
 }
 
-[[maybe_unused]] u32 fwdHelper3_03b0736c(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
-    botw::GuestLocal<std::array<u8, 64>> stackBuf;
-    [[maybe_unused]] u32 v0 = readGuestU32(0x1047eb9cu);
-    [[maybe_unused]] u32 m7 = 0u;
-    if (static_cast<s32>(a6) == static_cast<s32>(0u)) {
-        [[maybe_unused]] u8* v1 = stackBuf.ptr()->data() + 28u;
-        writeU32(stackBuf.ptr()->data() + 28u, a5);
-        writeU32(stackBuf.ptr()->data() + 8u, 0x00000000u);
+[[maybe_unused]] u32 fwdHelper3_03b0736c(u32 a0, u32 context, u32 format, u32 width, u32 height,
+                                         u32 textureName, u32 kind) {
+    const u32 texture = allocDynamicTexture(kind == 0u ? 0x03ac47c0u : 0x03ac4ac0u, context,
+                                            textureName, format, width, height);
 #if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c2 =
-            botw::abi::call<u32>(0x03ac47c0u, v0, a1, v1, a2, a3, a4, 0x00000001u, 0x00000000u);
+    const u32 result = botw::abi::call<u32>(0x03b0715cu, a0, context, texture);
 #else
-        [[maybe_unused]] const u32 c2 = 0u;
+    const u32 result = 0u;
+    (void)texture;
 #endif
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c3 = botw::abi::call<u32>(0x03b0715cu, a0, a1, c2);
-#else
-        [[maybe_unused]] const u32 c3 = 0u;
-#endif
-        writeGuestU8((a0 + 1189u), static_cast<u8>(a6));
-        writeGuestU8((a0 + 1188u), static_cast<u8>(0x00000001u));
-        m7 = c3;
-    } else {
-        writeU32(stackBuf.ptr()->data() + 24u, 0x10263910u);
-        writeU32(stackBuf.ptr()->data() + 16u, 0x00000000u);
-        writeU32(stackBuf.ptr()->data() + 12u, 0x00000001u);
-        [[maybe_unused]] u8* v4 = stackBuf.ptr()->data() + 20u;
-        writeU32(stackBuf.ptr()->data() + 20u, a5);
-        writeU32(stackBuf.ptr()->data() + 8u, 0x00000000u);
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c5 =
-            botw::abi::call<u32>(0x03ac4ac0u, v0, a1, v4, a2, a3, a4, 0x00000001u, 0x00000000u);
-#else
-        [[maybe_unused]] const u32 c5 = 0u;
-#endif
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c6 = botw::abi::call<u32>(0x03b0715cu, a0, a1, c5);
-#else
-        [[maybe_unused]] const u32 c6 = 0u;
-#endif
-        writeGuestU8((a0 + 1189u), static_cast<u8>(a6));
-        writeGuestU8((a0 + 1188u), static_cast<u8>(0x00000001u));
-        m7 = c6;
-    }
-    return m7;
+    writeGuestU8(a0 + 1189u, static_cast<u8>(kind));
+    writeGuestU8(a0 + 1188u, 1u);
+    return result;
 }
 
 [[maybe_unused]] u32 fwdHelper3_03b1d7cc(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4) {

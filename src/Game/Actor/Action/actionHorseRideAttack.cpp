@@ -67,7 +67,7 @@ void HorseRideAttack::calc_() {
     if (botw::abi::call<u32>(0x02953430u, actor, event_name.ptr(), 0u, 0u) != 0) {
         const u32 flags = (static_cast<u8>(mAttackStarted) != 0) ? 65u : 1u;
         botw::abi::call<void>(0x0294d048u, actor, static_cast<s32>(*detail::ptrOf(mWeaponIdx_s)),
-                              flags, event_name.ptr(), 0u, 1u, 1u, 0u, k_f, k_f);
+                              flags, event_name.ptr(), 0u, 1u, 1u, 0u, k_f, k_f, 1u);
         mAttackStarted = 1;
     } else if (botw::abi::call<u32>(0x02953484u, actor, 0u, 0u, 0u) != 0) {
         botw::GuestLocal<HorseAttackOffParam> off;

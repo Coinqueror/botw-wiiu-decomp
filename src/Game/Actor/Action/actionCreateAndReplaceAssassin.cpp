@@ -64,7 +64,7 @@ void CreateAndReplaceAssassin::calc_() {
     mtx->m[1][3] = static_cast<f32>(actor->mMtx.m[1][3]) + static_cast<f32>(offset->y);
     mtx->m[2][3] = static_cast<f32>(actor->mMtx.m[2][3]) + static_cast<f32>(offset->z);
 
-    botw::abi::call<void>(0x03798c20u, created, 0u, mtx.ptr(), 0u, 0u, 0u, 0u, 0u);
+    botw::abi::call<void>(0x03798c20u, created, 0u, mtx.ptr(), 0u, 0u, 0u, 0u, 0u, -1);
     mReplaced = 1;
     botw::abi::call<void>(0x03797a04u, detail::ptrOf(mActor), 4u, 0u, 0u);
     detail::setFinished(this);
