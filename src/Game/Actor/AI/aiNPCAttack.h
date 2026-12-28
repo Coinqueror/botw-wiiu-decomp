@@ -8,8 +8,36 @@ namespace uking::ai {
 class NPCAttack : public ksys::act::ai::Ai {
   public:
     void enter_(ksys::act::ai::InlineParamPack* params);
+    void calc_();
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     void loadParams_();
+
+  private:
+    struct ActionTimer {
+        be<f32> mTime{};
+        be<f32> mPrevTime{};
+        be<f32> mRate{};
+
+        void tick();
+        void reset(f32 time);
+    };
+
+    void propagateTargetPos_() const;
+    void resetActionTimer_();
+    void resetGuardTimer_();
+    void resetChanceTimer_();
+    void changeChildToWait_();
+    void changeChildToGuard_();
+    void tryTriggerFlag4d_();
+    void handleRetreatOrFail_();
+    void changeChildToMoveDir_();
+    void updateWaitChild_(bool flag21, bool flag23, bool flag27);
+    void updateMoveChild_();
+    void updateApproachChild_();
+    void updateRetreatChild_();
+    void updateAttackChild_();
+    void updateGuardChild_(bool flag23);
+    void updateVictoryChild_();
 
   protected:
     gptr<const be<s32>> mActionBaseTime_s{};
@@ -25,7 +53,8 @@ class NPCAttack : public ksys::act::ai::Ai {
     gptr<ksys::act::BaseProcLink> mEnemyLink_d{};
     be<u8> mFlag4c{};
     be<u8> mFlag4d{};
-    u8 mPad4e[2]{};
+    be<u8> mFlag4e{};
+    u8 mPad4f{};
     be<u32> mActionParam50{};
     gptr<void> mNpcActor54{};
     be<f32> mActionTimer0{};
@@ -52,6 +81,7 @@ class NPCAttack : public ksys::act::ai::Ai {
         BOTW_CHECK_OFFSET(NPCAttack, mEnemyLink_d, 0x48);
         BOTW_CHECK_OFFSET(NPCAttack, mFlag4c, 0x4c);
         BOTW_CHECK_OFFSET(NPCAttack, mFlag4d, 0x4d);
+        BOTW_CHECK_OFFSET(NPCAttack, mFlag4e, 0x4e);
         BOTW_CHECK_OFFSET(NPCAttack, mActionParam50, 0x50);
         BOTW_CHECK_OFFSET(NPCAttack, mNpcActor54, 0x54);
         BOTW_CHECK_OFFSET(NPCAttack, mActionTimer0, 0x58);
