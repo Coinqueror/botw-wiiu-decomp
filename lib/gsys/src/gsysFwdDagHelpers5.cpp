@@ -4191,7 +4191,10 @@ namespace {
     if (static_cast<s32>(c19) > static_cast<s32>(v20)) {
         m22 = c19;
     }
+    // The name of the texture: "gsys::RenderBuffer::color(AA)".
     [[maybe_unused]] u8* v23 = stackBuf.ptr()->data() + 20u;
+    writeU32(v23, 0x10356a20u);
+    writeU32(v23 + 4u, 0x10263910u);
     writeU32(stackBuf.ptr()->data() + 12u, 0x00000001u);
     writeU32(stackBuf.ptr()->data() + 16u, 0x00000000u);
 #if BOTW_GUEST_LAYOUT

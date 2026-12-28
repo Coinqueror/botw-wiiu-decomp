@@ -93,12 +93,14 @@ namespace {
     return c3;
 }
 
-[[maybe_unused]] void branchlessFn2_039bc914(u32 a0) {
-    [[maybe_unused]] u32 v0 = static_cast<u32>(a0 + 48u);
+// A pair in r3 and r4: the given address and the one 48 bytes behind it.
+[[maybe_unused]] u64 branchlessFn2_039bc914(u32 a0) {
+    return (static_cast<u64>(a0) << 32u) | (a0 + 48u);
 }
 
-[[maybe_unused]] void branchlessFn2_039bc934(u32 a0) {
-    [[maybe_unused]] u32 v0 = static_cast<u32>(a0 + 32u);
+// A pair in r3 and r4: the given address and the one 32 bytes behind it.
+[[maybe_unused]] u64 branchlessFn2_039bc934(u32 a0) {
+    return (static_cast<u64>(a0) << 32u) | (a0 + 32u);
 }
 
 [[maybe_unused]] u32 branchlessFn2_039d3b7c(u32 a0) {
