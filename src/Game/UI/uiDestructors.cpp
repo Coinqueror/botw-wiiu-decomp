@@ -7,7 +7,7 @@ namespace uking::ui {
 namespace {
 
 constexpr u32 kOperatorDeleteAddr = 0x0308e6d0u;
-constexpr u32 kVecDeleteAddr = 0x0420cbd8u;
+constexpr u32 kVecDeleteAddr = 0x0420cd64u;
 
 enum class DtorOp : u8 {
     StoreU32,
@@ -15,6 +15,7 @@ enum class DtorOp : u8 {
     StoreU8,
     Call1,
     Call2,
+    Call3,
     VecDelete,
     FreePtr,
     VirtualDelete,
@@ -44,9 +45,12 @@ template <DtorStep Step> inline void runDtorStep(u8* self) {
         botw::abi::call<void>(Step.param_a, self + Step.offset);
     } else if constexpr (Step.op == DtorOp::Call2) {
         botw::abi::call<void>(Step.param_a, self + Step.offset, static_cast<s32>(Step.param_b));
+    } else if constexpr (Step.op == DtorOp::Call3) {
+        botw::abi::call<void>(Step.param_a, self + Step.offset, Step.param_b, Step.param_c);
     } else if constexpr (Step.op == DtorOp::VecDelete) {
+        // array, number of elements, element size, element destructor
         botw::abi::call<void>(kVecDeleteAddr, self + Step.offset, Step.param_a, Step.param_b,
-                              Step.param_c);
+                              Step.param_c, 0u, 0u);
     } else if constexpr (Step.op == DtorOp::FreePtr) {
         auto* slot = reinterpret_cast<gptr<void>*>(self + Step.offset);
         if (void* ptr = *slot) {
@@ -135,9 +139,11 @@ BOTW_EXPORT(0x02a303f4, (&destroyKsysObject<DtorStep{DtorOp::Call1, 0, 0x0378da1
 BOTW_EXPORT(0x02aa9d50, (&destroyKsysObject<DtorStep{DtorOp::Call2, 4, 0x030eb73cu, 2u}>));
 BOTW_EXPORT(0x02adbf54, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 20, 0x101a7e34u},
                                             DtorStep{DtorOp::Call1, 0, 0x037b59a0u}>));
-BOTW_EXPORT(0x02af37f4, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 16u}>));
-BOTW_EXPORT(0x02af385c, (&destroyKsysObject<DtorStep{DtorOp::Call2, 12, 0x0420cd64u, 7u}>));
-BOTW_EXPORT(0x02afb26c, (&destroyKsysObject<DtorStep{DtorOp::Call2, 32, 0x0420cd64u, 2u},
+BOTW_EXPORT(0x02af37f4,
+            (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 16u, 12u, 0x02af3554u}>));
+BOTW_EXPORT(0x02af385c,
+            (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 12, 7u, 192u, 0x02af37f4u}>));
+BOTW_EXPORT(0x02afb26c, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 32, 2u, 148u, 0x02afbcbcu},
                                             DtorStep{DtorOp::Call2, 0, 0x03305138u, 0u}>));
 BOTW_EXPORT(0x02afbe18, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x101a9b68u},
                                             DtorStep{DtorOp::Call1, 0, 0x02afbda0u}>));
@@ -162,18 +168,18 @@ BOTW_EXPORT(0x02b1b04c, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x02b151f
 BOTW_EXPORT(0x02b1c7fc, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 224, 0x101abdacu},
                                             DtorStep{DtorOp::Call2, 36, 0x030bb614u, 2u},
                                             DtorStep{DtorOp::Call1, 20, 0x0378da14u}>));
-BOTW_EXPORT(0x02b2c6e4, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 3u}>));
-BOTW_EXPORT(0x02b2c7ec, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 2u}>));
+BOTW_EXPORT(0x02b2c6e4, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 3u, 8u, 0x02b2c6d0u}>));
+BOTW_EXPORT(0x02b2c7ec, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 2u, 8u, 0x02b2d330u}>));
 BOTW_EXPORT(0x02b30c18, (&destroyKsysObject<DtorStep{DtorOp::Call2, 32, 0x039883bcu, 2u},
                                             DtorStep{DtorOp::Call2, 0, 0x039883bcu, 2u}>));
 BOTW_EXPORT(0x02b30d94, (&destroyKsysObject<DtorStep{DtorOp::Call1, 16, 0x0378da14u}>));
-BOTW_EXPORT(0x02b43358, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 8u}>));
+BOTW_EXPORT(0x02b43358, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 8u, 8u, 0x02b431acu}>));
 BOTW_EXPORT(0x02b462c8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x02b4c610u, 0u}>));
 BOTW_EXPORT(0x02b47010, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x02b4c610u, 0u}>));
 BOTW_EXPORT(0x02b4eab4, (&destroyKsysObject<DtorStep{DtorOp::Call1, 4, 0x0378da14u},
                                             DtorStep{DtorOp::Call1, 4, 0x0378da14u}>));
 BOTW_EXPORT(0x02b52bd8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0312a6d0u, 0u}>));
-BOTW_EXPORT(0x02b551d8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 32, 0x0420cd64u, 2u}>));
+BOTW_EXPORT(0x02b551d8, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 32, 2u, 8u, 0x02b55910u}>));
 BOTW_EXPORT(0x02b61a14, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x02b61568u, 2u}>));
 BOTW_EXPORT(0x02bc32b8, (&destroyKsysObject<DtorStep{DtorOp::Call1, 0, 0x0378da14u}>));
 BOTW_EXPORT(0x02c0d2b8, (&destroyKsysObject<DtorStep{DtorOp::Call1, 0, 0x0378da14u}>));
@@ -214,10 +220,11 @@ BOTW_EXPORT(
         DtorStep{DtorOp::StoreU32, 8, 0x102134f0u}, DtorStep{DtorOp::Call1, 0, 0x02e2ba54u},
         DtorStep{DtorOp::Call2, 272, 0x037d6a30u, 2u},
         DtorStep{DtorOp::Call2, 264, 0x02db0810u, 2u},
-        DtorStep{DtorOp::Call2, 220, 0x037d6e44u, 2u}, DtorStep{DtorOp::Call2, 56, 0x0420cd64u, 3u},
+        DtorStep{DtorOp::Call2, 220, 0x037d6e44u, 2u},
+        DtorStep{DtorOp::VecDelete, 56, 3u, 8u, 0x02e32fe4u},
         DtorStep{DtorOp::Call1, 44, 0x0378da14u}, DtorStep{DtorOp::Call1, 28, 0x0378da14u},
         DtorStep{DtorOp::StoreU32, 8, 0x102130e4u}>));
-BOTW_EXPORT(0x02e33108, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 3u}>));
+BOTW_EXPORT(0x02e33108, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 3u, 8u, 0x02e32fbcu}>));
 BOTW_EXPORT(0x02e379a0, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10213d94u},
                                             DtorStep{DtorOp::Call2, 2952, 0x03ae44f4u, 2u},
                                             DtorStep{DtorOp::Call2, 0, 0x039794d0u, 0u}>));
@@ -227,11 +234,11 @@ BOTW_EXPORT(0x02e37ea8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x034cc27
 BOTW_EXPORT(0x02e49da0, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 28, 0x1025f814u},
                                             DtorStep{DtorOp::Call2, 0, 0x03096a5cu, 0u}>));
 BOTW_EXPORT(0x02e4e0c8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 5136, 0x037e6024u, 2u},
-                                            DtorStep{DtorOp::Call2, 4704, 0x0420cd64u, 9u},
-                                            DtorStep{DtorOp::Call2, 4268, 0x0420cd64u, 9u},
+                                            DtorStep{DtorOp::VecDelete, 4704, 9u, 48u, 0x037e6024u},
+                                            DtorStep{DtorOp::VecDelete, 4268, 9u, 48u, 0x037e6024u},
                                             DtorStep{DtorOp::Call2, 4220, 0x037e6024u, 2u}>));
-BOTW_EXPORT(0x02e6a8c4, (&destroyKsysObject<DtorStep{DtorOp::Call2, 4, 0x0420cd64u, 5u}>));
-BOTW_EXPORT(0x02e6bbd8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 4, 0x0420cd64u, 2u}>));
+BOTW_EXPORT(0x02e6a8c4, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 4, 5u, 8u, 0x02e6a8b0u}>));
+BOTW_EXPORT(0x02e6bbd8, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 4, 2u, 16u, 0x02e6bee4u}>));
 BOTW_EXPORT(0x02e71720, (&destroyKsysObject<DtorStep{DtorOp::Call2, 132, 0x0305d994u, 2u},
                                             DtorStep{DtorOp::Call2, 48, 0x02f277e4u, 2u},
                                             DtorStep{DtorOp::Call2, 0, 0x02e73dd8u, 0u}>));
@@ -239,14 +246,16 @@ BOTW_EXPORT(0x02e71de0, (&destroyKsysObject<DtorStep{DtorOp::Call2, 832, 0x02e71
                                             DtorStep{DtorOp::Call2, 0, 0x02e7b27cu, 0u}>));
 BOTW_EXPORT(0x02e72fd4, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 104, 0x10217b18u},
                                             DtorStep{DtorOp::Call1, 4, 0x0308ead0u}>));
-BOTW_EXPORT(0x02e7b20c, (&destroyKsysObject<DtorStep{DtorOp::Call1, 0, 0x02e7b138u},
-                                            DtorStep{DtorOp::Call2, 160, 0x0420cd64u, 4u}>));
+BOTW_EXPORT(0x02e7b20c,
+            (&destroyKsysObject<DtorStep{DtorOp::Call1, 0, 0x02e7b138u},
+                                DtorStep{DtorOp::VecDelete, 160, 4u, 76u, 0x02e82fd0u}>));
 BOTW_EXPORT(0x02e834f8, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 116, 0x1021837cu},
                                             DtorStep{DtorOp::Call1, 44, 0x0308ead0u}>));
 BOTW_EXPORT(0x02e88cd4, (&destroyKsysObject<DtorStep{DtorOp::Call1, 40, 0x0378da14u}>));
 BOTW_EXPORT(0x02e88d24, (&destroyKsysObject<DtorStep{DtorOp::Call1, 32, 0x0378da14u}>));
-BOTW_EXPORT(0x02e88e40, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 10u}>));
-BOTW_EXPORT(0x02e8de0c, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 3u}>));
+BOTW_EXPORT(0x02e88e40,
+            (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 10u, 72u, 0x02e88d74u}>));
+BOTW_EXPORT(0x02e8de0c, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 3u, 8u, 0x02e8ddf8u}>));
 BOTW_EXPORT(0x02e8de74, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 0, 0x10218850u},
                                             DtorStep{DtorOp::Call1, 0, 0x02e8c31cu},
                                             DtorStep{DtorOp::Call2, 200, 0x037d790cu, 2u},
@@ -285,11 +294,13 @@ BOTW_EXPORT(0x02e99a3c, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 68, 0xfff
                                             DtorStep{DtorOp::Call2, 0, 0x02e91254u, 0u}>));
 BOTW_EXPORT(0x02e9bfcc, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x02e91254u, 0u}>));
 BOTW_EXPORT(0x02e9cdac, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x02e91254u, 0u}>));
-BOTW_EXPORT(0x02e9d558, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 12u}>));
-BOTW_EXPORT(0x02e9eb38, (&destroyKsysObject<DtorStep{DtorOp::Call2, 2720, 0x0420cd64u, 5u},
-                                            DtorStep{DtorOp::Call2, 1760, 0x0420cd64u, 12u},
-                                            DtorStep{DtorOp::Call2, 1540, 0x030bb614u, 2u},
-                                            DtorStep{DtorOp::Call2, 24, 0x0420cd64u, 15u}>));
+BOTW_EXPORT(0x02e9d558,
+            (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 12u, 152u, 0x02ead628u}>));
+BOTW_EXPORT(0x02e9eb38,
+            (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 2720, 5u, 1972u, 0x02e9d558u},
+                                DtorStep{DtorOp::VecDelete, 1760, 12u, 80u, 0x02e9d260u},
+                                DtorStep{DtorOp::Call2, 1540, 0x030bb614u, 2u},
+                                DtorStep{DtorOp::VecDelete, 24, 15u, 12u, 0x02e9cee8u}>));
 BOTW_EXPORT(0x02ec2a9c, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 4, 0x1021c03cu},
                                             DtorStep{DtorOp::Call2, 268, 0x037d6a30u, 2u},
                                             DtorStep{DtorOp::Call1, 256, 0x0378da14u}>));
@@ -300,7 +311,8 @@ BOTW_EXPORT(0x02ee9edc, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 28, 0x000
                                             DtorStep{DtorOp::StoreU32, 24, 0x102206bcu},
                                             DtorStep{DtorOp::Call2, 0, 0x02ed64b0u, 0u}>));
 BOTW_EXPORT(0x02ef7f64, (&destroyKsysObject<DtorStep{DtorOp::Call2, 4, 0x02ef798cu, 2u}>));
-BOTW_EXPORT(0x02ef8c20, (&destroyKsysObject<DtorStep{DtorOp::Call2, 3860, 0x0420cd64u, 240u}>));
+BOTW_EXPORT(0x02ef8c20,
+            (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 3860, 240u, 120u, 0x02ef7f64u}>));
 BOTW_EXPORT(0x02f0ba48, (&destroyKsysObject<DtorStep{DtorOp::Call2, 12, 0x02ecfbdcu, 2u}>));
 BOTW_EXPORT(0x02f0cf3c, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x02e73dd8u, 0u}>));
 BOTW_EXPORT(0x02f277e4, (&destroyKsysObject<DtorStep{DtorOp::Call2, 68, 0x02e6b728u, 2u},
@@ -343,9 +355,9 @@ BOTW_EXPORT(0x02f3e7e8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 48, 0x02f3d1
                                             DtorStep{DtorOp::Call2, 0, 0x02e73dd8u, 0u}>));
 BOTW_EXPORT(0x02f5d354, (&destroyKsysObject<DtorStep{DtorOp::Call2, 4, 0x0305d994u, 2u}>));
 BOTW_EXPORT(0x02f6ea94, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 84, 0x1022f5e0u},
-                                            DtorStep{DtorOp::Call2, 0, 0x03b9505cu, 0u},
+                                            DtorStep{DtorOp::Call3, 0, 0x03b9505cu, 0u, 0u},
                                             DtorStep{DtorOp::Call2, 0, 0x03b94ce0u, 0u}>));
-BOTW_EXPORT(0x02f6eb04, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 5u}>));
+BOTW_EXPORT(0x02f6eb04, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 5u, 8u, 0x02f6d0bcu}>));
 BOTW_EXPORT(0x02f6ed50, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10230e68u},
                                             DtorStep{DtorOp::StoreU32, 168, 0x10230e78u},
                                             DtorStep{DtorOp::StoreU32, 164, 0x10230e90u},
@@ -354,10 +366,12 @@ BOTW_EXPORT(0x02f702e8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 48, 0x02f355
                                             DtorStep{DtorOp::Call2, 0, 0x02e73dd8u, 0u}>));
 BOTW_EXPORT(0x02f715b8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 48, 0x02f3556cu, 2u},
                                             DtorStep{DtorOp::Call2, 0, 0x02e73dd8u, 0u}>));
-BOTW_EXPORT(0x02f79878, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 500u}>));
-BOTW_EXPORT(0x02f798e0, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 16u}>));
-BOTW_EXPORT(0x02f79948, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 2u}>));
-BOTW_EXPORT(0x02f79cb8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 2u}>));
+BOTW_EXPORT(0x02f79878,
+            (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 500u, 76u, 0x02f79864u}>));
+BOTW_EXPORT(0x02f798e0,
+            (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 16u, 76u, 0x02f79864u}>));
+BOTW_EXPORT(0x02f79948, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 2u, 76u, 0x02f79864u}>));
+BOTW_EXPORT(0x02f79cb8, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 2u, 8u, 0x02f7923cu}>));
 BOTW_EXPORT(0x02f7b704, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10232a20u},
                                             DtorStep{DtorOp::StoreU32, 168, 0x10232a30u},
                                             DtorStep{DtorOp::StoreU32, 164, 0x10232a48u},
@@ -378,11 +392,12 @@ BOTW_EXPORT(0x02f869a4, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x102
                                             DtorStep{DtorOp::StoreU32, 168, 0x102351c0u},
                                             DtorStep{DtorOp::StoreU32, 164, 0x102351d8u},
                                             DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
-BOTW_EXPORT(0x02f87f00, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10235bccu},
-                                            DtorStep{DtorOp::StoreU32, 168, 0x10235bdcu},
-                                            DtorStep{DtorOp::StoreU32, 164, 0x10235bf4u},
-                                            DtorStep{DtorOp::Call2, 7028, 0x0420cd64u, 3u},
-                                            DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
+BOTW_EXPORT(0x02f87f00,
+            (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10235bccu},
+                                DtorStep{DtorOp::StoreU32, 168, 0x10235bdcu},
+                                DtorStep{DtorOp::StoreU32, 164, 0x10235bf4u},
+                                DtorStep{DtorOp::VecDelete, 7028, 3u, 156u, 0x02f8a130u},
+                                DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
 BOTW_EXPORT(0x02f8ac58, (&destroyKsysObject<DtorStep{DtorOp::Call2, 48, 0x03600208u, 2u},
                                             DtorStep{DtorOp::Call2, 0, 0x02e73dd8u, 0u}>));
 BOTW_EXPORT(0x02f8b07c, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10236558u},
@@ -402,11 +417,12 @@ BOTW_EXPORT(0x02f8edb4, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x102
                                             DtorStep{DtorOp::StoreU32, 164, 0x10237cb8u},
                                             DtorStep{DtorOp::Call2, 7060, 0x02e6bf5cu, 2u},
                                             DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
-BOTW_EXPORT(0x02f90e14, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10238610u},
-                                            DtorStep{DtorOp::StoreU32, 168, 0x10238620u},
-                                            DtorStep{DtorOp::StoreU32, 164, 0x10238638u},
-                                            DtorStep{DtorOp::Call2, 7020, 0x0420cd64u, 3u},
-                                            DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
+BOTW_EXPORT(0x02f90e14,
+            (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10238610u},
+                                DtorStep{DtorOp::StoreU32, 168, 0x10238620u},
+                                DtorStep{DtorOp::StoreU32, 164, 0x10238638u},
+                                DtorStep{DtorOp::VecDelete, 7020, 3u, 156u, 0x02f92750u},
+                                DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
 BOTW_EXPORT(
     0x02f9379c,
     (&destroyKsysObject<
@@ -432,7 +448,7 @@ BOTW_EXPORT(0x02f9cd50, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x102
                                             DtorStep{DtorOp::StoreU32, 168, 0x1023b504u},
                                             DtorStep{DtorOp::StoreU32, 164, 0x1023b51cu},
                                             DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
-BOTW_EXPORT(0x02f9e310, (&destroyKsysObject<DtorStep{DtorOp::Call2, 0, 0x0420cd64u, 5u}>));
+BOTW_EXPORT(0x02f9e310, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 0, 5u, 8u, 0x02f9d86cu}>));
 BOTW_EXPORT(0x02f9e548, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x1023bb90u},
                                             DtorStep{DtorOp::StoreU32, 168, 0x1023bba0u},
                                             DtorStep{DtorOp::StoreU32, 164, 0x1023bbb8u},
@@ -572,11 +588,12 @@ BOTW_EXPORT(0x0300efec, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x102
                                             DtorStep{DtorOp::StoreU32, 164, 0x10250b60u},
                                             DtorStep{DtorOp::Call2, 7016, 0x0305d994u, 2u},
                                             DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
-BOTW_EXPORT(0x030109b4, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10251548u},
-                                            DtorStep{DtorOp::StoreU32, 168, 0x10251558u},
-                                            DtorStep{DtorOp::StoreU32, 164, 0x10251570u},
-                                            DtorStep{DtorOp::Call2, 7020, 0x0420cd64u, 3u},
-                                            DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
+BOTW_EXPORT(0x030109b4,
+            (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10251548u},
+                                DtorStep{DtorOp::StoreU32, 168, 0x10251558u},
+                                DtorStep{DtorOp::StoreU32, 164, 0x10251570u},
+                                DtorStep{DtorOp::VecDelete, 7020, 3u, 156u, 0x03012cccu},
+                                DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
 BOTW_EXPORT(0x03010ab8, (&destroyKsysObject<DtorStep{DtorOp::Call2, 120, 0x0305d994u, 2u},
                                             DtorStep{DtorOp::Call2, 48, 0x02ecfdccu, 2u},
                                             DtorStep{DtorOp::Call2, 0, 0x02e73dd8u, 0u}>));
@@ -608,9 +625,9 @@ BOTW_EXPORT(0x03021808, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x102
                                             DtorStep{DtorOp::StoreU32, 164, 0x10254418u},
                                             DtorStep{DtorOp::Call2, 7020, 0x02e6cc74u, 2u},
                                             DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
-BOTW_EXPORT(0x03029994, (&destroyKsysObject<DtorStep{DtorOp::Call2, 28, 0x0420cd64u, 3u},
+BOTW_EXPORT(0x03029994, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 28, 3u, 44u, 0x03028d28u},
                                             DtorStep{DtorOp::Call2, 0, 0x03023ec0u, 0u}>));
-BOTW_EXPORT(0x030306a4, (&destroyKsysObject<DtorStep{DtorOp::Call2, 28, 0x0420cd64u, 3u},
+BOTW_EXPORT(0x030306a4, (&destroyKsysObject<DtorStep{DtorOp::VecDelete, 28, 3u, 44u, 0x0302f8e0u},
                                             DtorStep{DtorOp::Call2, 0, 0x0302a870u, 0u}>));
 BOTW_EXPORT(0x030309f0, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10256ad4u},
                                             DtorStep{DtorOp::StoreU32, 168, 0x10256ae4u},
@@ -620,13 +637,14 @@ BOTW_EXPORT(0x03031e38, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x102
                                             DtorStep{DtorOp::StoreU32, 168, 0x102575b0u},
                                             DtorStep{DtorOp::StoreU32, 164, 0x102575c8u},
                                             DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
-BOTW_EXPORT(0x03039b68, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10257f98u},
-                                            DtorStep{DtorOp::StoreU32, 168, 0x10257fa8u},
-                                            DtorStep{DtorOp::StoreU32, 164, 0x10257fc0u},
-                                            DtorStep{DtorOp::Call2, 11696, 0x02e72fd4u, 2u},
-                                            DtorStep{DtorOp::Call2, 11528, 0x0420cd64u, 6u},
-                                            DtorStep{DtorOp::Call2, 7328, 0x0420cd64u, 6u},
-                                            DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
+BOTW_EXPORT(0x03039b68,
+            (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x10257f98u},
+                                DtorStep{DtorOp::StoreU32, 168, 0x10257fa8u},
+                                DtorStep{DtorOp::StoreU32, 164, 0x10257fc0u},
+                                DtorStep{DtorOp::Call2, 11696, 0x02e72fd4u, 2u},
+                                DtorStep{DtorOp::VecDelete, 11528, 6u, 28u, 0x02e72c1cu},
+                                DtorStep{DtorOp::VecDelete, 7328, 6u, 700u, 0x02f3556cu},
+                                DtorStep{DtorOp::Call2, 0, 0x03008534u, 0u}>));
 BOTW_EXPORT(0x0303e574, (&destroyKsysObject<DtorStep{DtorOp::StoreU32, 16, 0x102586a8u},
                                             DtorStep{DtorOp::StoreU32, 168, 0x102586b8u},
                                             DtorStep{DtorOp::StoreU32, 164, 0x102586d0u},
