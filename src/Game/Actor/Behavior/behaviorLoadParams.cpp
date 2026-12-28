@@ -36,9 +36,9 @@ struct ParamBinding {
 [[maybe_unused]] void loadParams_BeastGanonWPPrincessShout_029b1770(u8* self) {
     static constexpr ParamBinding kBindings[] = {
         {0x030ff774u, 80, 0x101795e4u},  {0x030ff740u, 84, 0x101795f0u},
-        {0x030ff740u, 92, 0x101795f0u},  {0x030ff740u, 100, 0x101795f0u},
+        {0x030ff740u, 92, 0x101795fcu},  {0x030ff740u, 100, 0x10179608u},
         {0x030ff740u, 108, 0x10179614u}, {0x030ff740u, 116, 0x10179620u},
-        {0x030ff740u, 124, 0x1017962cu}, {0x030ff740u, 132, 0x1017962cu},
+        {0x030ff740u, 124, 0x1017962cu}, {0x030ff740u, 132, 0x10179638u},
         {0x030ff740u, 140, 0x10179644u}, {0x030ff740u, 148, 0x101795c4u},
         {0x030ff92cu, 156, 0x101795d0u},
     };
@@ -49,7 +49,7 @@ struct ParamBinding {
     static constexpr ParamBinding kBindings[] = {
         {0x030ff774u, 32, 0x1017e204u},
         {0x030ff7a8u, 36, 0x1017e214u},
-        {0x030ff7a8u, 40, 0x1017e214u},
+        {0x030ff7a8u, 40, 0x1017e224u},
     };
     bindStaticParams(self, 0x029c91a4u, kBindings, 3);
 }
@@ -58,7 +58,7 @@ struct ParamBinding {
     static constexpr ParamBinding kBindings[] = {
         {0x030ff774u, 36, 0x10183bdcu},
         {0x030ff7a8u, 40, 0x10183bd4u},
-        {0x030ff7a8u, 44, 0x10183bd4u},
+        {0x030ff7a8u, 44, 0x10183becu},
     };
     bindStaticParams(self, 0x029df368u, kBindings, 3);
 }
@@ -66,8 +66,8 @@ struct ParamBinding {
 [[maybe_unused]] void loadParams_HorseTerrorBehavior_032e021c(u8* self) {
     static constexpr ParamBinding kBindings[] = {
         {0x030ff774u, 216, 0x102ab338u}, {0x030ff774u, 220, 0x102ab344u},
-        {0x030ff774u, 224, 0x102ab350u}, {0x030ff774u, 228, 0x102ab350u},
-        {0x030ff7a8u, 232, 0x102ab350u},
+        {0x030ff774u, 224, 0x102ab350u}, {0x030ff774u, 228, 0x102ab35cu},
+        {0x030ff7a8u, 232, 0x102ab324u},
     };
     bindStaticParams(self, 0x0332d00cu, kBindings, 5);
 }

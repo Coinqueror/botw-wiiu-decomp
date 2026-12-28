@@ -21,7 +21,7 @@ void loadParams_BokoblinHoldArrow_0251aadc(ksys::act::ai::Ai* self) {
 void loadParams_CircleMoveInWater_02549124(ksys::act::ai::Ai* self) {
     botw::abi::call<void>(0x025482bcu, self);
     self->getStaticParam(&fieldAt<gptr<const be<f32>>>(self, 0x8cu), "AllowMoveWaterDepth");
-    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x90u), "AllowMoveWaterDepth");
+    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x90u), "TargetPos");
 }
 
 void loadParams_CliffCheckTargetDirSelect_0254abb0(ksys::act::ai::Ai* self) {
@@ -77,8 +77,7 @@ void loadParams_GanonStateChangeRoot_026469dc(ksys::act::ai::Ai* self) {
 void loadParams_GuardianMiniBeamToExplosives_0268771c(ksys::act::ai::Ai* self) {
     botw::abi::call<void>(0x02684580u, self);
     self->getStaticParam(&fieldAt<gptr<const be<f32>>>(self, 0x1b0u), "ExplosivesAvoidDist");
-    self->getDynamicParam(&fieldAt<gptr<ksys::act::BaseProcLink>>(self, 0x1b4u),
-                          "ExplosivesAvoidDist");
+    self->getDynamicParam(&fieldAt<gptr<ksys::act::BaseProcLink>>(self, 0x1b4u), "TargetActor");
 }
 
 void loadParams_GuardianMiniTargetOnScalffold_0269ef20(ksys::act::ai::Ai* self) {
@@ -117,12 +116,12 @@ void loadParams_SeqCloseDistTwoAction_0288f350(ksys::act::ai::Ai* self) {
 
 void loadParams_SeqFirstPointTwo_02890578(ksys::act::ai::Ai* self) {
     self->getStaticParam(&fieldAt<gptr<const be<bool>>>(self, 0x20u), "IsFinishedByFailAction");
-    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x24u), "IsFinishedByFailAction");
+    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x24u), "TargetPos");
 }
 
 void loadParams_SeqTargetTwoAction_02895bcc(ksys::act::ai::Ai* self) {
     self->getStaticParam(&fieldAt<gptr<const be<bool>>>(self, 0x20u), "IsFinishedByFailAction");
-    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x24u), "IsFinishedByFailAction");
+    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x24u), "TargetPos");
 }
 
 void loadParams_SiteBossBlowOff_028ac290(ksys::act::ai::Ai* self) {
@@ -157,7 +156,7 @@ void loadParams_TargetPickedItem_029292c0(ksys::act::ai::Ai* self) {
 
 void loadParams_TargetPosDirLRSelect_0292af10(ksys::act::ai::Ai* self) {
     self->getStaticParam(&fieldAt<gptr<const be<bool>>>(self, 0x20u), "IsCheckEveryFrame");
-    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x24u), "IsCheckEveryFrame");
+    self->getDynamicParam(&fieldAt<gptr<sead::Vector3f>>(self, 0x24u), "TargetPos");
 }
 
 void loadParams_TargetPosOffsetFromMyPos_0292d640(ksys::act::ai::Ai* self) {
