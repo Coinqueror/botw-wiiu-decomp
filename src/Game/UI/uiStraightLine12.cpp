@@ -517,10 +517,21 @@ u32 raycastActorFilteredB_02b67a70(const u8* posA, const u8* posB, u32 mask, u8*
     return hit;
 }
 
+void updateMotionLimit_02b969b0(u8* self) {
+    const f32 value = readF32(readPtr(self + 0x154u));
+    const f32 lowest = readGuestF32(0x101b325cu);
+    writeF32(self + 0xfcu, value < lowest ? lowest : value);
+}
+
+void updateMotionRates_02b969d4(u8* self) {
+    writeF32(self + 0x108u, callF32(0x02e58b1cu, readF32(readPtr(self + 0x160u))));
+    writeF32(self + 0x10cu, callF32(0x02e58b1cu, readF32(readPtr(self + 0x164u))));
+}
+
 void updateActorMotionParams_02b96a38(u8* self) {
-    callVoid(0x02b96860u);
-    callVoid(0x02b969b0u, self);
-    callVoid(0x02b969d4u);
+    callVoid(0x02b96860u, self);
+    updateMotionLimit_02b969b0(self);
+    updateMotionRates_02b969d4(self);
     callVoid(0x02b96a1cu, self);
 
     callVoid(0x02e58b94u, readF32(readPtr(self + 0x198u)), readF32(readPtr(self + 0x19cu)),
@@ -1212,6 +1223,8 @@ BOTW_EXPORT(0x02b676c4, &uking::ui::raycastActorFilteredA_02b676c4);
 BOTW_EXPORT(0x0309170c, &uking::ui::initUiDrawStaticConfig_0309170c);
 BOTW_EXPORT(0x02b66684, &uking::ui::raycastWorldLayer13_02b66684);
 BOTW_EXPORT(0x02b67a70, &uking::ui::raycastActorFilteredB_02b67a70);
+BOTW_EXPORT(0x02b969b0, &uking::ui::updateMotionLimit_02b969b0);
+BOTW_EXPORT(0x02b969d4, &uking::ui::updateMotionRates_02b969d4);
 BOTW_EXPORT(0x02b96a38, &uking::ui::updateActorMotionParams_02b96a38);
 BOTW_EXPORT(0x02bac440, &uking::ui::constructActorActionBase_02bac440);
 BOTW_EXPORT(0x02bd01a8, &uking::ui::updateActorCurveParams_02bd01a8);

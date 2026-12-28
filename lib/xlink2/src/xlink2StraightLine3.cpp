@@ -552,6 +552,33 @@ s32 lookupInterpolatedInt_03c0e930(f32 value) {
     return lookupInterpolatedInt(value, 0x103d3378u, 0x103d3380u, 0x103d3388u, 0x103d3790u);
 }
 
+constexpr u32 kGx2BeginDisplayListExAddr = 0x04004548u;
+
+// The lowest flag tells whether the word is set.
+void setFlaggedWord_03a745e0(u8* self, u32 value) {
+    const u8 flags = self[0x10];
+    self[0x10] = static_cast<u8>(value != 0u ? flags | 1u : flags & ~1u);
+    writeU32(self + 0x14u, value);
+}
+
+void setDisplayListBuffer_03a74610(u8* self, const u8* block, u32 size) {
+    const u32 address = readU32(block + 0x00u);
+    writeU32(self + 0x0cu, address != 0u ? size : 0u);
+    writeU32(self + 0x00u, address);
+    writeU32(self + 0x04u, readU32(block + 0x04u));
+    writeU32(self + 0x08u, readU32(block + 0x08u));
+    self[0x10] = static_cast<u8>(self[0x10] & ~2u);
+    setFlaggedWord_03a745e0(self, 0u);
+}
+
+u32 beginDisplayList_03a748a4(u8* self) {
+    setFlaggedWord_03a745e0(self, 0u);
+    callVoid(kGx2BeginDisplayListExAddr, readU32(self + 0x00u) + readU32(self + 0x04u),
+             readU32(self + 0x0cu), 0u);
+    self[0x10] = static_cast<u8>(self[0x10] | 8u);
+    return 1u;
+}
+
 u32 applyTransformState_03a7496c(u8* self, u8* xform, u32 param, s32 updateFlag) {
     if (updateFlag != 0) {
         callVoid(0x03a4d73cu, xform, param);
@@ -564,13 +591,13 @@ u32 applyTransformState_03a7496c(u8* self, u8* xform, u32 param, s32 updateFlag)
     writeU32(copyVec + 0x00u, readU32(xform + 0x00u));
     writeU32(copyVec + 0x04u, readU32(xform + 0x04u));
     writeU32(copyVec + 0x08u, readU32(xform + 0x08u));
-    callVoid(0x03a74610u, self, copyVec, param);
+    setDisplayListBuffer_03a74610(self, copyVec, param);
 
-    if (callU32(0x03a748a4u) == 0u) {
+    if (beginDisplayList_03a748a4(self) == 0u) {
         writeU32(zeroVec + 0x00u, 0u);
         writeU32(zeroVec + 0x04u, 0u);
         writeU32(zeroVec + 0x08u, 0u);
-        callVoid(0x03a74610u, self, zeroVec, 0u);
+        setDisplayListBuffer_03a74610(self, zeroVec, 0u);
         return 0u;
     }
     return 1u;
@@ -1272,6 +1299,9 @@ BOTW_EXPORT(0x03cd7c50, &xlink2::setupDecoderSubbandState_03cd7c50);
 BOTW_EXPORT(0x03c293d4, &xlink2::allocAlignedSoundBlock_03c293d4);
 BOTW_EXPORT(0x03c8ce94, &xlink2::writeStereoPcmPairs_03c8ce94);
 BOTW_EXPORT(0x03c0e930, &xlink2::lookupInterpolatedInt_03c0e930);
+BOTW_EXPORT(0x03a745e0, &xlink2::setFlaggedWord_03a745e0);
+BOTW_EXPORT(0x03a74610, &xlink2::setDisplayListBuffer_03a74610);
+BOTW_EXPORT(0x03a748a4, &xlink2::beginDisplayList_03a748a4);
 BOTW_EXPORT(0x03a7496c, &xlink2::applyTransformState_03a7496c);
 BOTW_EXPORT(0x03a53840, &xlink2::constructResArchiveReader_03a53840);
 BOTW_EXPORT(0x03a71e9c, &xlink2::initDefaultMaterialColors_03a71e9c);

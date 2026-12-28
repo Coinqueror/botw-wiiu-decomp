@@ -1087,15 +1087,16 @@ u32 copyActorHandlePosition_03176704(const u8* slot, u8* outPos) {
 s32 uploadShaderStageBuffers_03975968(u8* self, u8* param2, const u8* srcRange, s32 totalBytes) {
     s32 written = 0;
     if ((readU8(self + 0x790u) & 1u) != 1u) {
-        const u8* const hdr = readPtr(self + 0x04u);
-        const s32 stageCount = static_cast<s32>(readU8(hdr + 0x17u));
-        if (stageCount > 0) {
+        const auto getStageCount = [self] {
+            return static_cast<s32>(readU8(readPtr(self + 0x04u) + 0x17u));
+        };
+        if (getStageCount() > 0) {
             botw::GuestLocal<std::array<u8, 32>> stackBuf;
             u8* const base = stackBuf.ptr()->data();
             u8* const chunkDesc = base + 0x00u;
             u8* const lockCtx = base + 0x0cu;
 
-            for (s32 i = 0; i < stageCount; ++i) {
+            for (s32 i = 0; i < getStageCount(); ++i) {
                 u8* const entry = readPtr(self + 0x788u) + static_cast<u32>(i) * 0x20u;
                 callVoid(0x03a4d518u, lockCtx);
                 callVoid(0x03a4d510u, lockCtx, entry);
