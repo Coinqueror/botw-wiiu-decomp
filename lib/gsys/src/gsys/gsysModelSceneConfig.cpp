@@ -175,7 +175,7 @@ ModelSceneConfigList* ModelSceneConfigList::construct() {
     self->mHostIONodeVtable = gptr<const void>::from_raw(kHostIONodeVtable);
     self->mParamIO.mVtable = gptr<const void>::from_raw(kParamIOVtable);
 
-    self->mNameArrayObj.constructBase();
+    botw::abi::call<void>(agl::utl::kIParameterObjCtor, &self->mNameArrayObj);
     botw::abi::call<void>(kEnvObjSetTemplateListCtor, &self->mEnvObjSetTemplateList);
     botw::abi::call<void>(kVecCtor, &self->mConfigs[0], 32u,
                           static_cast<u32>(sizeof(ModelSceneConfig)), kModelSceneConfigCtor);

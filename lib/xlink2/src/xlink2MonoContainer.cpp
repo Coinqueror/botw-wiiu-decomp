@@ -188,7 +188,6 @@ bool MonoContainer::calc() {
         return cleanup_and_finish();
     };
 
-    bool check_state = false;
     if (child) {
         const u32 fn3c = *botw::guest_to_host<be<u32>>(child->mVtable.raw() + 0x3cu);
         if (botw::abi::call<u32>(fn3c, child) != 0u) {
@@ -213,14 +212,11 @@ bool MonoContainer::calc() {
                 reinterpret_cast<const gptr<const void>*>(sys)->raw() + 0x44u);
             mpChild = botw::abi::call<AssetExecutor*>(alloc_fn, sys, static_cast<Event*>(mpEvent));
             const u32 start_fn = *botw::guest_to_host<be<u32>>(mVtable.raw() + 0x24u);
-            if (botw::abi::call<u32>(start_fn, this) != 0u)
-                check_state = true;
-        } else {
-            check_state = true;
+            if (botw::abi::call<u32>(start_fn, this) == 0u) {
+                finished = true;
+                return cleanup_and_finish();
+            }
         }
-    }
-
-    if (check_state) {
         const u32 fn14 = *botw::guest_to_host<be<u32>>(mpChild->mVtable.raw() + 0x14u);
         exec_state = botw::abi::call<u32>(fn14, static_cast<AssetExecutor*>(mpChild));
         if (exec_state == 2u) {
@@ -255,13 +251,10 @@ bool MonoContainer::calc() {
             botw::abi::call<void>(fn44, static_cast<AssetExecutor*>(mpChild));
             mpChild = nullptr;
             mDelay = mOverwriteDuration;
-            finished = true;
-            return restart_or_cleanup();
         }
-    }
-
-    if (exec_state != 1u)
+    } else if (exec_state != 1u) {
         return false;
+    }
     finished = true;
     return restart_or_cleanup();
 #else

@@ -1361,17 +1361,13 @@ u32 findMatchingActorInList_0328680c(u8* self, const u8* targetHandle, const u8*
     u8* const iter = stackBuf.ptr()->data();
     u8* const matchedHandle = stackBuf.ptr()->data() + 0x08u;
 
-    u8* const owner = readPtr(listIterSpec + 0x00u);
-    u8* cur = readPtr(listIterSpec + 0x04u);
-    writePtr(iter + 0x00u, owner);
-    writePtr(iter + 0x04u, cur);
-
-    if (owner != nullptr) {
+    writePtr(iter + 0x00u, readPtr(listIterSpec + 0x00u));
+    writePtr(iter + 0x04u, readPtr(listIterSpec + 0x04u));
+    if (u8* const owner = readPtr(iter + 0x00u); owner != nullptr) {
         callVoid(0x030bb7f0u, owner + 0x08u);
     }
 
-    const u8* const endNode = readPtr(endIter + 0x04u);
-    while (cur != endNode) {
+    while (readPtr(iter + 0x04u) != readPtr(endIter + 0x04u)) {
         if (vcallAt<s32>(self, 0x08u, 0x3cu, iter) != 0) {
             writeU8(matchedHandle + 0x00u, 0u);
             writeU32(matchedHandle + 0x04u, 0u);
@@ -1379,7 +1375,7 @@ u32 findMatchingActorInList_0328680c(u8* self, const u8* targetHandle, const u8*
             callVoid(0x032865b4u, self, iter, matchedHandle);
             if (readU32(targetHandle + 0x04u) == readU32(matchedHandle + 0x04u)) {
                 callVoid(0x031f9d70u, matchedHandle, 2u);
-                if (owner != nullptr) {
+                if (u8* const owner = readPtr(iter + 0x00u); owner != nullptr) {
                     callVoid(0x030bb7f8u, owner + 0x08u);
                 }
                 return 1u;
@@ -1387,13 +1383,14 @@ u32 findMatchingActorInList_0328680c(u8* self, const u8* targetHandle, const u8*
             callVoid(0x031f9d70u, matchedHandle, 2u);
         }
 
+        // The virtual function above may have moved the iterator.
+        u8* const owner = readPtr(iter + 0x00u);
         const s32 nodeOff = readS32(owner + 0x5cu);
-        u8* const nextNode = readPtr(cur + nodeOff + 0x04u);
-        cur = (nextNode != owner + 0x50u) ? (nextNode - nodeOff) : nullptr;
-        writePtr(iter + 0x04u, cur);
+        u8* const nextNode = readPtr(readPtr(iter + 0x04u) + nodeOff + 0x04u);
+        writePtr(iter + 0x04u, nextNode != owner + 0x50u ? nextNode - nodeOff : nullptr);
     }
 
-    if (owner != nullptr) {
+    if (u8* const owner = readPtr(iter + 0x00u); owner != nullptr) {
         callVoid(0x030bb7f8u, owner + 0x08u);
     }
     return 0u;

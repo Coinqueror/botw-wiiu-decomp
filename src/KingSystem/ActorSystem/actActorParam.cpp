@@ -32,7 +32,7 @@ bool ActorParam::setPriority(const sead::SafeString& priority_name) {
         return true;
     }
     if (equals(0x1030e15cu)) {
-        mPriority = 3;
+        mPriority = 2;
         return true;
     }
     if (equals(0x1030e164u)) {

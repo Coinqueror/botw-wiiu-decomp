@@ -983,12 +983,12 @@ u32 popPendingVoice_03c2f010(u8* self) {
     u8* list = readPtr(self + 0x198u);
     if (list != nullptr && readU32(list + 0x14u) != 0u) {
         botw::GuestLocal<botw::be<u32>> headBuf{};
-        u8* headNode = readPtr(list + 0x18u);
-        writePtr(reinterpret_cast<u8*>(headBuf.ptr()), headNode);
-        u8* voice = headNode - 0x1ac4u;
+        const u32 headNode = readU32(list + 0x18u);
+        *headBuf = headNode;
+        const u32 voice = headNode - 0x1ac4u;
         callVoid(0x03c0e708u, list + 0x14u, headBuf.ptr());
-        if (toGuestAddr(voice) != 0u) {
-            writePtr(self + 0x19cu, voice);
+        if (voice != 0u) {
+            writeU32(self + 0x19cu, voice);
             return 1u;
         }
     }

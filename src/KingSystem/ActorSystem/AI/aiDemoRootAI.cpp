@@ -292,9 +292,8 @@ void DemoRootAI::getCurrentName(sead::BufferedSafeString* out, const ActionBase*
             if (action) {
                 const u32 fn = *botw::guest_to_host<be<u32>>(action->mVtable.raw() + 0xacu);
                 botw::abi::call<void>(fn, action, out, stop_at);
-                botw::abi::call<s32>(kAppendFormat, out,
-                                     botw::guest_to_host<const char>(0x102876bcu));
             }
+            botw::abi::call<s32>(kAppendFormat, out, botw::guest_to_host<const char>(0x102876bcu));
         }
     }
     botw::abi::call<s32>(kAppendFormat, out, botw::guest_to_host<const char>(0x102876beu));
