@@ -7,8 +7,8 @@
 
 namespace uking::action {
 
-void PlayerSelfCamera::enter_(ksys::act::ai::InlineParamPack* /*params*/) {
-    botw::abi::call<void>(0x02c64378u, this); // uking::action::PlayerAction::enter_
+void PlayerSelfCamera::enter_(ksys::act::ai::InlineParamPack* params) {
+    botw::abi::call<void>(0x02c64378u, this, params); // uking::action::PlayerAction::enter_
     auto* player = playerView(this);
     player->mFlagsC = static_cast<u32>(player->mFlagsC) | 0x1u;
     player->mFlagsA = static_cast<u32>(player->mFlagsA) | 0x1u;

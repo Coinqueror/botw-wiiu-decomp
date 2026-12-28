@@ -18,8 +18,7 @@ bool PlayerGrabUpAnmStop::checkDerivedRuntimeTypeInfo(
 }
 
 void PlayerGrabUpAnmStop::enter_(ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, this);
+    botw::abi::call<void>(0x02c64378u, this, params);
     u32 val_1 = detail::readField<u32>(detail::ptrOf(mActor), 0x8dc);
     detail::writeField<u32>(detail::ptrOf(mActor), 0x8dc, static_cast<u32>((val_1 | 1u)));
 }

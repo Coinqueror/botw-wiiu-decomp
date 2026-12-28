@@ -5,8 +5,8 @@
 
 namespace uking::action {
 
-void PlayerSwimJump::enter_(ksys::act::ai::InlineParamPack* /*params*/) {
-    botw::abi::call<void>(0x02c64378u, this); // uking::action::PlayerAction::enter_
+void PlayerSwimJump::enter_(ksys::act::ai::InlineParamPack* params) {
+    botw::abi::call<void>(0x02c64378u, this, params); // uking::action::PlayerAction::enter_
     auto* player = playerView(this);
     player->mFlagsA = static_cast<u32>(player->mFlagsA) | 0x400u;
     player->mFlagsA = static_cast<u32>(player->mFlagsA) | 0x1000u;

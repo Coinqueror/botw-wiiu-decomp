@@ -137,8 +137,7 @@ bool PlayerCutTurnLSword::checkDerivedRuntimeTypeInfo(
 }
 
 void PlayerCutTurnLSword::enter_(ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, this);
+    botw::abi::call<void>(0x02c64378u, this, params);
     u32 val_1 = detail::readField<u32>(detail::ptrOf(mActor), 0x8e0);
     detail::writeField<u32>(detail::ptrOf(mActor), 0x8e0, static_cast<u32>((val_1 | 0x40u)));
     u32 val_2 = detail::readField<u32>(detail::ptrOf(mActor), 0x8e4);

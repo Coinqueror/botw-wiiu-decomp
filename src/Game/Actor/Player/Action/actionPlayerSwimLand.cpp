@@ -7,8 +7,8 @@
 
 namespace uking::action {
 
-void PlayerSwimLand::enter_(ksys::act::ai::InlineParamPack* /*params*/) {
-    botw::abi::call<void>(0x02c64378u, this); // uking::action::PlayerAction::enter_
+void PlayerSwimLand::enter_(ksys::act::ai::InlineParamPack* params) {
+    botw::abi::call<void>(0x02c64378u, this, params); // uking::action::PlayerAction::enter_
     auto* player = playerView(this);
     player->mFlagsA = static_cast<u32>(player->mFlagsA) | 0x400u;
     botw::abi::call<void>(0x02d4ad40u, detail::ptrOf(mActor), -1.0f, 0x101da7e0u, 1);

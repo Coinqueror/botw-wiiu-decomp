@@ -18,8 +18,7 @@ bool PlayerHorseGetOffInDemo::checkDerivedRuntimeTypeInfo(
 }
 
 void PlayerHorseGetOffInDemo::enter_(ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, this);
+    botw::abi::call<void>(0x02c64378u, this, params);
     u32 res_1 = detail::vcallAt<u32>(detail::ptrOf(mActor), 0xe8, 0x414);
     if (res_1 == 0) {
         botw::abi::call<void>(0x0379884cu, detail::ptrOf(mActor));

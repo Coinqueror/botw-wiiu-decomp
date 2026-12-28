@@ -19,8 +19,7 @@ bool PlayerSkin::checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interf
 void PlayerSkin::loadParams_() { getStaticParam(&mWaitTime_s, "WaitTime"); }
 
 void PlayerSkin::enter_(ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, this);
+    botw::abi::call<void>(0x02c64378u, this, params);
     u32 val_1 = detail::readField<u32>(detail::ptrOf(mActor), 0x8dc);
     detail::writeField<u32>(detail::ptrOf(mActor), 0x8dc, static_cast<u32>((val_1 | 1u)));
     f32 fval_2 = detail::readField<f32>(detail::ptrOf(mWaitTime_s), 0x0);

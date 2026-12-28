@@ -26,8 +26,7 @@ bool PlayerPullSwordFirstFail::checkDerivedRuntimeTypeInfo(
 bool PlayerPullSwordFirstFail::isChangeable() const { return false; }
 
 void PlayerPullSwordFirstFail::enter_(ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, this);
+    botw::abi::call<void>(0x02c64378u, this, params);
     u32 val_1 = detail::readField<u32>(detail::ptrOf(mActor), 0x8e4);
     detail::writeField<u32>(detail::ptrOf(mActor), 0x8e4, static_cast<u32>((val_1 | 0x80u)));
     detail::writeField<f32>(detail::ptrOf(mActor), 0x1ae4, 0.0f);

@@ -551,8 +551,7 @@ BOTW_EXPORT(0x02c7e8f0, &action_PlayerDestinationMove_enter__02c7e8f0);
 
 void action_PlayerLandDamage_enter__02ca91f8(ksys::act::ai::ActionBase* self,
                                              ksys::act::ai::InlineParamPack* params) {
-    (void)params;
-    botw::abi::call<void>(0x02c64378u, self);
+    botw::abi::call<void>(0x02c64378u, self, params);
     u32 val_2 = detail::readField<u32>(self, 0x0);
     u32 val_3 = detail::readField<u32>(detail::globalPtr(val_2), 0x8dc);
     detail::writeField<u32>(detail::globalPtr(val_2), 0x8dc, (val_3 | 0x1u));

@@ -6,8 +6,8 @@
 
 namespace uking::action {
 
-void PlayerUpdateEquip::enter_(ksys::act::ai::InlineParamPack* /*params*/) {
-    botw::abi::call<void>(0x02c64378u, this); // uking::action::PlayerAction::enter_
+void PlayerUpdateEquip::enter_(ksys::act::ai::InlineParamPack* params) {
+    botw::abi::call<void>(0x02c64378u, this, params); // uking::action::PlayerAction::enter_
     auto* player = playerView(this);
     player->mSpeedA = 0.0f;
     player->mSpeedB = 0.0f;
