@@ -143,7 +143,7 @@ void HorseTurnAction::calc_() {
 
     const f32 fx = detail::readField<f32>(nav, 0x34);
     const f32 fz = detail::readField<f32>(nav, 0x3c);
-    f32 dot = std::fma(fz, dz, fx * dx);
+    f32 dot = std::fma(fz, dz, fx * dx + detail::readField<f32>(nav, 0x38) * 0.0f);
     if (dot < -1.0f)
         dot = -1.0f;
     else if (dot > 1.0f)

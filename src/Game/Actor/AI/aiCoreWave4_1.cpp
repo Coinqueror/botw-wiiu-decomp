@@ -12640,64 +12640,30 @@ void calc_ChemicalExplode_0253cf38(ksys::act::ai::Ai* self) {
 }
 
 void calc_EnemyRandomRepeatSideStep_025d71b8(ksys::act::ai::Ai* self) {
-    botw::GuestLocal<LocalStorage<0x14u>> local_buf;
-    auto* child_1 = reinterpret_cast<const ksys::act::ai::Ai*>(self)->vcallGetCurrentChild();
-    const bool flag_2 =
-        aiIsChildFinished(reinterpret_cast<const ksys::act::ai::ActionBase*>(child_1));
-    u32 val_9 = 0u;
-    if (flag_2) {
-        fieldAt<gptr<const char>>(local_buf.ptr(), 0x4u) = rodataStr<0x10263910u>("");
-        fieldAt<be<u32>>(local_buf.ptr(), 0x0u) = 0x100efad0u;
-        const u32 res_3 = botw::abi::call<u32>(0x037b82e8u, self, local_buf.ptr());
-        u32 val_4 = 0u;
-        if (!(res_3 == 0u)) {
-            val_4 = 1u;
-        }
-        val_9 = val_4;
-    } else {
-        const bool flag_5 =
-            aiIsChildFailed(reinterpret_cast<const ksys::act::ai::ActionBase*>(child_1));
-        u32 val_8 = 0u;
-        if (!(!flag_5)) {
-            fieldAt<gptr<const char>>(local_buf.ptr(), 0x4u) = rodataStr<0x10263910u>("");
-            fieldAt<be<u32>>(local_buf.ptr(), 0x0u) = 0x100efad0u;
-            const u32 res_6 = botw::abi::call<u32>(0x037b82e8u, self, local_buf.ptr());
-            u32 val_7 = 0u;
-            if (!(res_6 == 0u)) {
-                val_7 = 1u;
-            }
-            val_8 = val_7;
-        }
-        val_9 = val_8;
-    }
-    if (val_9 == 0u) {
+    auto* action = reinterpret_cast<ksys::act::ai::ActionBase*>(self);
+    auto* child = reinterpret_cast<const ksys::act::ai::ActionBase*>(self->vcallGetCurrentChild());
+    if (!aiIsChildFinished(child) && !aiIsChildFailed(child))
         return;
-    } else {
-        const u32 res_10 = botw::abi::call<u32>(0x025d7078u, self);
-        if (res_10 != 0u) {
-            aiSetFailed(reinterpret_cast<ksys::act::ai::ActionBase*>(self));
-            return;
-        } else {
-            fieldAt<u8>(self, 0x40u) = static_cast<u8>(static_cast<u32>(static_cast<s32>(
-                static_cast<s8>((static_cast<u32>(fieldAt<u8>(self, 0x40u)) + 0xffffffffu)))));
-            if (static_cast<s32>(static_cast<u32>(static_cast<s32>(static_cast<s8>(
-                    (static_cast<u32>(fieldAt<u8>(self, 0x40u)) + 0xffffffffu))))) > 0) {
-                const u32 res_11 = botw::abi::call<u32>(
-                    0x025d6620u, self, (reinterpret_cast<u8*>(local_buf.ptr()) + 0x8u));
-                if (res_11 == 0u) {
-                    aiSetFailed(reinterpret_cast<ksys::act::ai::ActionBase*>(self));
-                    return;
-                } else {
-                    botw::abi::call<void>(0x025d6eccu, self,
-                                          (reinterpret_cast<u8*>(local_buf.ptr()) + 0x8u));
-                    return;
-                }
-            } else {
-                aiSetFinished(reinterpret_cast<ksys::act::ai::ActionBase*>(self));
-                return;
-            }
-        }
+    botw::GuestLocal<sead::SafeString> step_name(rodataStr<0x100efad0u>("サイドステップ"));
+    if (botw::abi::call<u32>(kAiIsCurrentChild, self, step_name.ptr()) == 0u)
+        return;
+    if (botw::abi::call<u32>(0x025d7078u, self) != 0u) {
+        aiSetFailed(action);
+        return;
     }
+
+    const s8 remaining = static_cast<s8>(fieldAt<u8>(self, 0x40u) - 1);
+    fieldAt<u8>(self, 0x40u) = static_cast<u8>(remaining);
+    if (remaining <= 0) {
+        aiSetFinished(action);
+        return;
+    }
+    botw::GuestLocal<sead::Vector3f> target_pos;
+    if (botw::abi::call<u32>(0x025d6620u, self, target_pos.ptr()) == 0u) {
+        aiSetFailed(action);
+        return;
+    }
+    botw::abi::call<void>(0x025d6eccu, self, target_pos.ptr());
 }
 
 void enter_VehicleSelector_0295c1f0(ksys::act::ai::Ai* self,

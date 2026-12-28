@@ -553,7 +553,7 @@ void updateBoneAttachedEffect_02203f40(u8* self) {
     u8* const actor = readPtr(self + 0x00u);
     botw::GuestLocal<std::array<u8, 0x30u>> mtxBuf;
     u8* const mtx = mtxBuf.ptr()->data();
-    const u8* const actorMtx = actor + 0x1f4u;
+    const u8* const actorMtx = actor + 0x1f8u;
     for (u32 off = 0u; off < 0x30u; off += 4u) {
         writeU32(mtx + off, readU32(actorMtx + off));
     }
@@ -561,12 +561,12 @@ void updateBoneAttachedEffect_02203f40(u8* self) {
     if (readU8(readPtr(self + 0x28u)) != readGuestU8(kEmptyStringAddr)) {
         u8* const model = readPtr(actor + 0x330u);
         const u32 boneRes = callU32(0x03985f28u, model, self + 0x28u);
-        const u32 modelIdx = boneRes >> 16u;
+        const s32 modelIdx = static_cast<s32>(boneRes) >> 16;
         const s16 boneIdx = static_cast<s16>(boneRes & 0xffffu);
-        if (modelIdx != 0xffffffffu && boneIdx != -1) {
+        if (modelIdx != -1 && boneIdx != -1) {
             u8* modelObj = nullptr;
-            if (modelIdx < readU32(model + 0x1cu)) {
-                modelObj = readPtr(readPtr(model + 0x24u) + modelIdx * 4u);
+            if (static_cast<u32>(modelIdx) < readU32(model + 0x1cu)) {
+                modelObj = readPtr(readPtr(model + 0x24u) + modelIdx * 4);
             }
             u8* const inner = readPtr(modelObj);
             callVoid(readU32(readPtr(inner + 0x74u) + 0x74u), inner, mtx,
