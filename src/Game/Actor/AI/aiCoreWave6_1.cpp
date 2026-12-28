@@ -1870,10 +1870,9 @@ void calc_HorseEscapeRouteRailAI_032d6d38(ksys::act::ai::Ai* self) {
             return;
         } else {
             auto* tmp_4 = rawPtr(fieldAt<gptr<void>>(self, 0x20u));
-            fieldAt<be<u32>>(self, 0x7cu) =
-                (static_cast<u32>(fieldAt<be<u32>>(self, 0x7cu)) + 0x1u);
-            if (static_cast<s32>((static_cast<u32>(fieldAt<be<u32>>(self, 0x7cu)) + 0x1u)) <
-                static_cast<s32>(static_cast<u32>(fieldAt<be<u32>>(tmp_4, 0x0u)))) {
+            const s32 count = static_cast<s32>(fieldAt<be<s32>>(self, 0x7cu)) + 1;
+            fieldAt<be<s32>>(self, 0x7cu) = count;
+            if (count < static_cast<s32>(fieldAt<be<s32>>(tmp_4, 0x0u))) {
                 virtualCallThis<void>(self, 0x70u, 3u, (reinterpret_cast<u8*>(self) + 0x2cu), 0u,
                                       0u,
                                       static_cast<f32>(static_cast<f32>(fieldAt<be<f32>>(

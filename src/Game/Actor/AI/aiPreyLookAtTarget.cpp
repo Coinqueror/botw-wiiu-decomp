@@ -121,18 +121,17 @@ void PreyLookAtTarget::enter_(ksys::act::ai::InlineParamPack* params) {
             mViewPos.y = actor_pos_y + ry;
             mViewPos.z = actor_pos_z + rz;
         }
-
-        actor = rawPtr(mActor);
-        const f32 vy = mViewPos.y;
-        const f32 height = fieldAt<be<f32>>(actor, 0x29cu);
-        if (vy < height) {
-            const f32 delta = static_cast<f32>(fieldAt<be<f32>>(actor, 0x29cu)) - vy;
-            const f32 clamped = (delta - 1.0f >= 0.0f) ? 1.0f : delta;
-            mViewPos.y = vy + clamped;
-        }
-
-        botw::abi::call<void>(0x029505e4u, rawPtr(mActor), &mViewPos);
     }
+
+    actor = rawPtr(mActor);
+    const f32 vy = mViewPos.y;
+    const f32 height = fieldAt<be<f32>>(actor, 0x29cu);
+    if (vy < height) {
+        const f32 delta = height - vy;
+        const f32 clamped = (delta - 1.0f >= 0.0f) ? 1.0f : delta;
+        mViewPos.y = vy + clamped;
+    }
+    botw::abi::call<void>(0x029505e4u, rawPtr(mActor), &mViewPos);
 
     mFlag38 = 0u;
     if (void* sub = rawPtr(fieldAt<gptr<void>>(rawPtr(mActor), 0x38cu)))

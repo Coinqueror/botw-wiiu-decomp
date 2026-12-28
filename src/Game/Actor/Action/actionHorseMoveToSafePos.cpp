@@ -100,7 +100,7 @@ void HorseMoveToSafePos::calc_() {
             }
         } else {
             if (static_cast<u8>(mFlag58) == 0u) {
-                if (botw::abi::call<u32>(0x02284f90u, this, ctrl) != 0u) {
+                if (botw::abi::call<u32>(0x02284f90u, this, ctrl) == 0u) {
                     detail::setFailed(this);
                 }
             }

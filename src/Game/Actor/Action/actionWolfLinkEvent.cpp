@@ -20,11 +20,8 @@ void WolfLinkEvent::enter_(ksys::act::ai::InlineParamPack* params) {
         detail::setFinished(this);
         return;
     case 1:
-        if (botw::abi::call<u32>(0x02a3fe10u, wolf, 1u) != 0) {
+        if (botw::abi::call<u32>(0x02a3fe10u, wolf, 1u) != 0)
             detail::setFinished(this);
-            return;
-        }
-        detail::setFailed(this);
         return;
     default:
         detail::setFailed(this);

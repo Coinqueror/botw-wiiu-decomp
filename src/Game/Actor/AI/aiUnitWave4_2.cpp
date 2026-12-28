@@ -4756,93 +4756,35 @@ u32 helper_ai_02593a7c(void* self) {
     }
 }
 
+// Copies the positions of a list into another one with limited space. Returns whether any fitted.
 u32 helper_ai_025a5814(void* self, void* param_b) {
-    botw::GuestLocal<LocalStorage<0x18u>> local_buf;
-    const u32 res_1 = botw::abi::call<u32>(0x025a5574u, self);
-    if (res_1 != 0u) {
-        u32 val_20 = 0u;
-        if (!((reinterpret_cast<u8*>(rawPtr(fieldAt<gptr<void>>(self, 0x38u))) - 0x10u) ==
-              (reinterpret_cast<u8*>(self) + 0x24u))) {
-            u32 loop_val_2 = 0u;
-            u32 loop_val_3 = static_cast<u32>(fieldAt<be<u32>>(param_b, 0x8u));
-            void* loop_ptr_4 =
-                (reinterpret_cast<u8*>(rawPtr(fieldAt<gptr<void>>(self, 0x38u))) - 0x10u);
-            while (true) {
-                if (static_cast<s32>(loop_val_3) >=
-                    static_cast<s32>(static_cast<u32>(fieldAt<be<u32>>(param_b, 0x14u)))) {
-                    break;
-                } else {
-                    const u32 tmp_5 = static_cast<u32>(fieldAt<be<u32>>(param_b, 0x14u));
-                    const u32 tmp_6 = static_cast<u32>(fieldAt<be<u32>>(loop_ptr_4, 0x0u));
-                    fieldAt<be<u32>>(local_buf.ptr(), 0x0u) = tmp_6;
-                    const u32 tmp_7 = static_cast<u32>(fieldAt<be<u32>>(loop_ptr_4, 0x4u));
-                    fieldAt<be<u32>>(local_buf.ptr(), 0x4u) = tmp_7;
-                    const u32 tmp_8 = static_cast<u32>(fieldAt<be<u32>>(loop_ptr_4, 0x8u));
-                    fieldAt<be<u32>>(local_buf.ptr(), 0x8u) = tmp_8;
-                    u32 val_19 = loop_val_3;
-                    if (!(static_cast<s32>(loop_val_3) >= static_cast<s32>(tmp_5))) {
-                        void* ptr_val_11 = rawPtr(fieldAt<gptr<void>>(param_b, 0xcu));
-                        if (!(rawPtr(fieldAt<gptr<void>>(param_b, 0xcu)) == nullptr)) {
-                            const u32 tmp_9 = static_cast<u32>(
-                                fieldAt<be<u32>>(rawPtr(fieldAt<gptr<void>>(param_b, 0xcu)), 0x0u));
-                            auto* tmp_10 = rawPtr(fieldAt<gptr<void>>(param_b, 0xcu));
-                            fieldAt<be<u32>>(param_b, 0xcu) = tmp_9;
-                            ptr_val_11 = tmp_10;
-                        }
-                        if (ptr_val_11 == nullptr) {
-                            botw::abi::call<void>(0x0308e7e8u, param_b, 0xcu);
-                            fieldAt<be<u32>>(param_b, 0x8u) =
-                                (static_cast<u32>(fieldAt<be<u32>>(param_b, 0x8u)) + 0x1u);
-                        } else {
-                            const u32 tmp_13 =
-                                static_cast<u32>(fieldAt<be<u32>>(local_buf.ptr(), 0x0u));
-                            const u32 tmp_14 =
-                                static_cast<u32>(fieldAt<be<u32>>(local_buf.ptr(), 0x4u));
-                            fieldAt<be<u32>>(local_buf.ptr(), 0xcu) = tmp_13;
-                            const u32 tmp_15 =
-                                static_cast<u32>(fieldAt<be<u32>>(local_buf.ptr(), 0x8u));
-                            fieldAt<be<u32>>(local_buf.ptr(), 0x10u) = tmp_14;
-                            fieldAt<be<u32>>(local_buf.ptr(), 0x14u) = tmp_15;
-                            fieldAt<be<u32>>(ptr_val_11, 0x0u) = tmp_13;
-                            const u32 tmp_16 =
-                                static_cast<u32>(fieldAt<be<u32>>(local_buf.ptr(), 0x10u));
-                            fieldAt<be<u32>>(ptr_val_11, 0x4u) = tmp_16;
-                            const u32 tmp_17 =
-                                static_cast<u32>(fieldAt<be<u32>>(local_buf.ptr(), 0x14u));
-                            fieldAt<be<u32>>(ptr_val_11, 0xcu) = 0u;
-                            fieldAt<be<u32>>(ptr_val_11, 0x8u) = tmp_17;
-                            fieldAt<be<u32>>(ptr_val_11, 0x10u) = 0u;
-                            botw::abi::call<void>(0x0308e7e8u, param_b,
-                                                  (reinterpret_cast<u8*>(ptr_val_11) + 0xcu));
-                            fieldAt<be<u32>>(param_b, 0x8u) =
-                                (static_cast<u32>(fieldAt<be<u32>>(param_b, 0x8u)) + 0x1u);
-                        }
-                        val_19 = (static_cast<u32>(fieldAt<be<u32>>(param_b, 0x8u)) + 0x1u);
-                    }
-                    if ((reinterpret_cast<u8*>(rawPtr(fieldAt<gptr<void>>(loop_ptr_4, 0x14u))) -
-                         0x10u) != (reinterpret_cast<u8*>(self) + 0x24u)) {
-                        loop_val_2 = 1u;
-                        loop_val_3 = val_19;
-                        loop_ptr_4 =
-                            (reinterpret_cast<u8*>(rawPtr(fieldAt<gptr<void>>(loop_ptr_4, 0x14u))) -
-                             0x10u);
-                        continue;
-                    } else {
-                        loop_val_2 = 1u;
-                        loop_val_3 = val_19;
-                        loop_ptr_4 =
-                            (reinterpret_cast<u8*>(rawPtr(fieldAt<gptr<void>>(loop_ptr_4, 0x14u))) -
-                             0x10u);
-                        break;
-                    }
-                }
-            }
-            val_20 = loop_val_2;
-        }
-        return val_20;
-    } else {
+    if (botw::abi::call<u32>(0x025a5574u, self) == 0u)
         return 0u;
+
+    const auto entry_at = [](void* object, u32 link_offset) {
+        return reinterpret_cast<u8*>(rawPtr(fieldAt<gptr<void>>(object, link_offset))) - 0x10u;
+    };
+    auto& count = fieldAt<be<s32>>(param_b, 0x8u);
+    const u8* const end = reinterpret_cast<u8*>(self) + 0x24u;
+    u32 has_copied = 0u;
+    for (u8* entry = entry_at(self, 0x38u); entry != end; entry = entry_at(entry, 0x14u)) {
+        if (static_cast<s32>(count) >= static_cast<s32>(fieldAt<be<s32>>(param_b, 0x14u)))
+            break;
+        const auto pos = fieldAt<sead::Vector3f>(entry, 0x0u);
+        auto* copy = reinterpret_cast<u8*>(rawPtr(fieldAt<gptr<void>>(param_b, 0xcu)));
+        if (copy != nullptr) {
+            fieldAt<gptr<void>>(param_b, 0xcu) = fieldAt<gptr<void>>(copy, 0x0u);
+            fieldAt<sead::Vector3f>(copy, 0x0u) = pos;
+            fieldAt<be<u32>>(copy, 0xcu) = 0u;
+            fieldAt<be<u32>>(copy, 0x10u) = 0u;
+            botw::abi::call<void>(0x0308e7e8u, param_b, copy + 0xcu);
+        } else {
+            botw::abi::call<void>(0x0308e7e8u, param_b, 0xcu);
+        }
+        count = static_cast<s32>(count) + 1;
+        has_copied = 1u;
     }
+    return has_copied;
 }
 
 void helper_ai_026c9ef0(void* self, void* param_b) {

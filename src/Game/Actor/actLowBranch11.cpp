@@ -384,7 +384,7 @@ u32 checkRayHitSpecialBody_026ce404(u8* unusedSelf, u8* world, u8* startPos, u8*
             writeU32(iterB + 0x10u, 0x102ccd20u);
             if (readPtr(iterA) != readPtr(iterB)) {
                 callVoid(0x034c99ccu, iterA, vecTmp, 1u);
-                u8* body = readPtr(readPtr(iterA) + 0x04u);
+                u8* body = readPtr(readPtr(readPtr(iterA)) + 0x04u);
                 if (body != nullptr && (callU32(0x0348609cu, body) != 0u ||
                                         (readU32(body + 0x50u) & 0x40000u) != 0u)) {
                     callVoid(0x034d16a0u, query, 2u);

@@ -412,11 +412,11 @@ void enter_ColGroundHitSelect_0254f4ec(ksys::act::ai::Ai* self,
 }
 
 void enter_CountSelect_02557890(ksys::act::ai::Ai* self, ksys::act::ai::InlineParamPack* params) {
-    fieldAt<be<u32>>(self, 0x24u) = (static_cast<u32>(fieldAt<be<u32>>(self, 0x24u)) + 0x1u);
+    const s32 count = static_cast<s32>(fieldAt<be<s32>>(self, 0x24u)) + 1;
+    fieldAt<be<s32>>(self, 0x24u) = count;
+    const s32 max_count = fieldAt<be<s32>>(rawPtr(fieldAt<gptr<void>>(self, 0x20u)), 0x0u);
     u32 phi = 0u;
-    if (static_cast<s32>((static_cast<u32>(fieldAt<be<u32>>(self, 0x24u)) + 1)) <=
-        static_cast<s32>(
-            static_cast<u32>(fieldAt<be<u32>>(rawPtr(fieldAt<gptr<void>>(self, 0x20u)), 0x0u)))) {
+    if (count <= max_count) {
         phi = 0x100ddef0u;
     } else {
         phi = 0x100ddee8u;

@@ -644,16 +644,10 @@ void dtor_GuardianMiniRollingAttackMove_026936c0(ksys::act::ai::Ai* self, u32 de
                                 (static_cast<u32>(fieldAt<be<u32>>(ptr_val_10, 0x18u)) +
                                  0xffffffffu);
                             fieldAt<be<u32>>(ptr_val_10, 0x18u) = tmp_11;
-                            if (!(static_cast<s32>(
-                                      (static_cast<u32>(fieldAt<be<u32>>(ptr_val_10, 0x18u)) +
-                                       0xffffffffu)) > 0)) {
+                            if (static_cast<s32>(tmp_11) <= 0) {
                                 auto* tmp_12 = rawPtr(fieldAt<gptr<void>>(self, 0x90u));
                                 fieldAt<be<u32>>(tmp_12, 0x0u) = 0u;
-                                virtualCall<void>(
-                                    ptr_val_10, 0x0u, 2u, 3u,
-                                    rawPtr(fieldAt<gptr<void>>(ptr_val_10, 0x0u)),
-                                    static_cast<u32>(fieldAt<be<u32>>(
-                                        rawPtr(fieldAt<gptr<void>>(ptr_val_10, 0x0u)), 0x1cu)));
+                                virtualCall<void>(ptr_val_10, 0x0u, 2u, 3u);
                             }
                         }
                     }
@@ -689,16 +683,10 @@ void dtor_GuardianMiniRollingAttackMove_026936c0(ksys::act::ai::Ai* self, u32 de
                                 (static_cast<u32>(fieldAt<be<u32>>(ptr_val_20, 0xacu)) +
                                  0xffffffffu);
                             fieldAt<be<u32>>(ptr_val_20, 0xacu) = tmp_21;
-                            if (!(static_cast<s32>(
-                                      (static_cast<u32>(fieldAt<be<u32>>(ptr_val_20, 0xacu)) +
-                                       0xffffffffu)) > 0)) {
+                            if (static_cast<s32>(tmp_21) <= 0) {
                                 auto* tmp_22 = rawPtr(fieldAt<gptr<void>>(self, 0x8cu));
                                 fieldAt<be<u32>>(tmp_22, 0x0u) = 0u;
-                                virtualCall<void>(
-                                    ptr_val_20, 0x0u, 2u, 3u, tmp_22,
-                                    rawPtr(fieldAt<gptr<void>>(ptr_val_20, 0x0u)),
-                                    static_cast<u32>(fieldAt<be<u32>>(
-                                        rawPtr(fieldAt<gptr<void>>(ptr_val_20, 0x0u)), 0x1cu)));
+                                virtualCall<void>(ptr_val_20, 0x0u, 2u, 3u);
                             }
                         }
                     }

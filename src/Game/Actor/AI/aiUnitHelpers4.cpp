@@ -96,10 +96,10 @@ u32 helper_SiteBossRecognizeRoot_028c2604(void* self) {
     if (res_2 == 0) {
         return res;
     } else {
-        fieldAt<be<u32>>(self, 0x54u) = (static_cast<u32>(fieldAt<be<u32>>(self, 0x54u)) + 0x1u);
-        if (static_cast<s32>((static_cast<u32>(fieldAt<be<u32>>(self, 0x54u)) + 1)) >=
-            static_cast<s32>(static_cast<u32>(
-                fieldAt<be<u32>>(rawPtr(fieldAt<gptr<void>>(self, 0x3cu)), 0x0u)))) {
+        const s32 count = static_cast<s32>(fieldAt<be<s32>>(self, 0x54u)) + 1;
+        fieldAt<be<s32>>(self, 0x54u) = count;
+        const s32 max_count = fieldAt<be<s32>>(rawPtr(fieldAt<gptr<void>>(self, 0x3cu)), 0x0u);
+        if (count >= max_count) {
             return res;
         } else {
             return 0x0u;
