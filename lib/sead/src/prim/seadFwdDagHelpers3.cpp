@@ -292,31 +292,22 @@ namespace {
     return m15;
 }
 
+// Size of a value: of all its elements when it is an array.
 [[maybe_unused]] u32 fwdHelper3_03088268(u32 a0) {
-    botw::GuestLocal<std::array<u8, 64>> stackBuf;
-    [[maybe_unused]] u8* v0 = stackBuf.ptr()->data() + 8u;
-    writeU32(stackBuf.ptr()->data() + 8u, 0x00000000u);
-    writeU32(stackBuf.ptr()->data() + 20u, 0x00000000u);
-    writeU32(stackBuf.ptr()->data() + 12u, 0x00000000u);
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c1 = botw::abi::call<u32>(0x03087758u, a0, v0);
-#else
-    [[maybe_unused]] const u32 c1 = 0u;
-#endif
-    [[maybe_unused]] u32 v2 = readGuestU32((a0 + 8u));
-    [[maybe_unused]] u32 v3 = readU32(stackBuf.ptr()->data() + 12u);
-    [[maybe_unused]] u32 m6 = v2;
-    [[maybe_unused]] u32 m7 = v3;
-    if (static_cast<s32>(v2) == static_cast<s32>(0x00000001u)) {
-        [[maybe_unused]] u32 m5 = v3;
-        if (static_cast<s32>(0x00000000u) > static_cast<s32>(0x00000001u)) {
-            [[maybe_unused]] u32 v4 = (v3 * 0x00000000u);
-            m5 = v4;
-        }
-        m6 = 0x00000000u;
-        m7 = m5;
+    struct ValueInfo {
+        be<u32> type;
+        be<u32> size;
+        be<u32> flags;
+        be<u32> _0c;
+        be<u32> count;
+    };
+    botw::GuestLocal<ValueInfo> info{};
+    botw::abi::call<void>(0x03087758u, a0, info.ptr());
+    u32 size = info->size;
+    if (readGuestU32(a0 + 8u) == 1u && static_cast<s32>(info->count) > 1) {
+        size *= info->count;
     }
-    return m7;
+    return size;
 }
 
 [[maybe_unused]] u32 fwdHelper3_030882d0(u32 a0, u32 a1) {

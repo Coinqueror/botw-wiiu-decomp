@@ -477,45 +477,20 @@ namespace {
     return m65;
 }
 
-[[maybe_unused]] u32 fwdHelper5_03099488(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4) {
-    [[maybe_unused]] u32 m10 = a0;
-    if (static_cast<s32>(a0) != static_cast<s32>(0u)) {
-        [[maybe_unused]] u32 v0 = readGuestU32((a0 + 84u));
-        writeGuestU32((a0 + 80u), 0x1025fba0u);
-        writeGuestU32((a0 + 28u), 0x1025fc98u);
-        [[maybe_unused]] u32 m4 = 0x1025fc98u;
-        [[maybe_unused]] u32 m5 = v0;
-        if (static_cast<s32>(v0) != static_cast<s32>(0x00000000u)) {
-            [[maybe_unused]] u32 v1 = readGuestU32((v0 + 80u));
-            [[maybe_unused]] u32 v2 = readGuestU32((v1 + 28u));
-#if BOTW_GUEST_LAYOUT
-            [[maybe_unused]] const u32 c3 =
-                botw::abi::call<u32>(v2, v0, 0x00000003u, a2, a3, a4, 0x1025fba0u);
-#else
-            [[maybe_unused]] const u32 c3 = 0u;
-#endif
-            writeGuestU32((a0 + 84u), 0x00000000u);
-            m4 = 0x00000000u;
-            m5 = c3;
+[[maybe_unused]] void fwdHelper5_03099488(u32 self, u32 flags) {
+    if (self != 0u) {
+        const u32 object = readGuestU32(self + 84u);
+        writeGuestU32(self + 80u, 0x1025fba0u);
+        writeGuestU32(self + 28u, 0x1025fc98u);
+        if (object != 0u) {
+            botw::abi::call<void>(readGuestU32(readGuestU32(object + 80u) + 28u), object, 3u);
+            writeGuestU32(self + 84u, 0u);
         }
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c6 = botw::abi::call<u32>(0x03096a5cu, a0, 0x00000000u);
-#else
-        [[maybe_unused]] const u32 c6 = 0u;
-#endif
-        [[maybe_unused]] u32 v7 = (a1 & 0x00000001u);
-        [[maybe_unused]] u32 m9 = c6;
-        if (static_cast<s32>(v7) != static_cast<s32>(0u)) {
-#if BOTW_GUEST_LAYOUT
-            [[maybe_unused]] const u32 c8 = botw::abi::call<u32>(0x0308e6d0u, a0);
-#else
-            [[maybe_unused]] const u32 c8 = 0u;
-#endif
-            m9 = c8;
+        botw::abi::call<void>(0x03096a5cu, self, 0u);
+        if ((flags & 1u) != 0u) {
+            botw::abi::call<void>(0x0308e6d0u, self);
         }
-        m10 = m9;
     }
-    return m10;
 }
 
 [[maybe_unused]] void fwdHelper5_0309cf88(u32 a0) {
@@ -830,24 +805,11 @@ namespace {
     return m7;
 }
 
-[[maybe_unused]] u32 fwdHelper5_030a5dcc(u32 a0, u32 a1) {
-#if BOTW_GUEST_LAYOUT
-    [[maybe_unused]] const u32 c0 = botw::abi::call<u32>(0x030a5c78u, a0);
-#else
-    [[maybe_unused]] const u32 c0 = 0u;
-#endif
-    [[maybe_unused]] u32 m4 = c0;
-    if (static_cast<s32>(a1) != static_cast<s32>(0x00000000u)) {
-        [[maybe_unused]] u32 v1 = readGuestU32((a1 + 12u));
-        [[maybe_unused]] u32 v2 = readGuestU32((v1 + 212u));
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c3 = botw::abi::call<u32>(v2, a1, a0);
-#else
-        [[maybe_unused]] const u32 c3 = 0u;
-#endif
-        m4 = c3;
+[[maybe_unused]] void fwdHelper5_030a5dcc(u32 self, u32 a1) {
+    botw::abi::call<void>(0x030a5c78u, self);
+    if (a1 != 0u) {
+        botw::abi::call<void>(readGuestU32(readGuestU32(a1 + 12u) + 212u), a1, self);
     }
-    return m4;
 }
 
 [[maybe_unused]] u32 fwdHelper5_030ac850(u32 a0) {
@@ -2097,50 +2059,24 @@ namespace {
     return 0x00000004u;
 }
 
-[[maybe_unused]] u32 fwdHelper5_030cbe8c(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
-    [[maybe_unused]] u32 m12 = a0;
-    if (static_cast<s32>(a0) != static_cast<s32>(0u)) {
-        [[maybe_unused]] u32 v0 = readGuestU8((a0 + 56u));
-        writeGuestU32((a0 + 12u), 0x1027c140u);
-        [[maybe_unused]] u32 m7 = a0;
-        if (static_cast<s32>(v0) != static_cast<s32>(0x00000000u)) {
-            [[maybe_unused]] u32 v1 = readGuestU32((a0 + 28u));
-            [[maybe_unused]] u32 m6 = a0;
-            if (static_cast<s32>(v1) != static_cast<s32>(0x00000000u)) {
-                [[maybe_unused]] u32 v2 = static_cast<u32>(a0 + 16u);
-                writeGuestU32((a0 + 28u), 0x00000000u);
-#if BOTW_GUEST_LAYOUT
-                [[maybe_unused]] const u32 c3 =
-                    botw::abi::call<u32>(0x0308e808u, v2, a1, a2, a3, a4, a5, a6, 0x1027c140u);
-#else
-                [[maybe_unused]] const u32 c3 = 0u;
-#endif
-                [[maybe_unused]] u32 v4 = readGuestU32((v1 + 8u));
-                [[maybe_unused]] u32 v5 = static_cast<u32>(v4 - 1u);
-                writeGuestU32((v1 + 8u), v5);
-                m6 = c3;
+[[maybe_unused]] void fwdHelper5_030cbe8c(u32 self, u32 flags) {
+    if (self != 0u) {
+        const u32 is_attached = readGuestU8(self + 56u);
+        writeGuestU32(self + 12u, 0x1027c140u);
+        if (is_attached != 0u) {
+            const u32 list = readGuestU32(self + 28u);
+            if (list != 0u) {
+                writeGuestU32(self + 28u, 0u);
+                botw::abi::call<void>(0x0308e808u, self + 16u);
+                writeGuestU32(list + 8u, readGuestU32(list + 8u) - 1u);
             }
-            writeGuestU8((a0 + 56u), static_cast<u8>(0x00000000u));
-            m7 = m6;
+            writeGuestU8(self + 56u, static_cast<u8>(0u));
         }
-#if BOTW_GUEST_LAYOUT
-        [[maybe_unused]] const u32 c8 = botw::abi::call<u32>(0x030a5ab4u, a0, 0x00000000u);
-#else
-        [[maybe_unused]] const u32 c8 = 0u;
-#endif
-        [[maybe_unused]] u32 v9 = (a1 & 0x00000001u);
-        [[maybe_unused]] u32 m11 = c8;
-        if (static_cast<s32>(v9) != static_cast<s32>(0u)) {
-#if BOTW_GUEST_LAYOUT
-            [[maybe_unused]] const u32 c10 = botw::abi::call<u32>(0x0308e6d0u, a0);
-#else
-            [[maybe_unused]] const u32 c10 = 0u;
-#endif
-            m11 = c10;
+        botw::abi::call<void>(0x030a5ab4u, self, 0u);
+        if ((flags & 1u) != 0u) {
+            botw::abi::call<void>(0x0308e6d0u, self);
         }
-        m12 = m11;
     }
-    return m12;
 }
 
 [[maybe_unused]] u32 fwdHelper5_030cc104(u32 a0) {
