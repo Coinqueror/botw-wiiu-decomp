@@ -66,16 +66,89 @@ template <typename T> constexpr const char* type_tag() {
     }
 }
 
+// r3..r10 hold the first eight words of integer and pointer arguments. The caller stores the rest
+// on the stack, starting 8 bytes above its stack pointer.
+inline constexpr int kArgRegisterWords = 8;
+
+#if BOTW_GUEST_LAYOUT
+inline be<uint32_t>& stack_arg(int word) {
+    return *botw::guest_to_host<be<uint32_t>>(botw_guest_sp + 8u +
+                                              4u * static_cast<uint32_t>(word - kArgRegisterWords));
+}
+#endif
+
+inline void put_arg_word(BotwCallArgs& io, int& gi, uint32_t value) {
+    if (gi < kArgRegisterWords) {
+        io.gpr[gi] = value;
+    } else {
+#if BOTW_GUEST_LAYOUT
+        stack_arg(gi) = value;
+#endif
+    }
+    ++gi;
+}
+
+inline uint32_t take_arg_word(const BotwCallArgs& io, int& gi) {
+    uint32_t value = 0u;
+    if (gi < kArgRegisterWords) {
+        value = io.gpr[gi];
+    } else {
+#if BOTW_GUEST_LAYOUT
+        value = stack_arg(gi);
+#endif
+    }
+    ++gi;
+    return value;
+}
+
+// Counts argument words like pack_arg: `gi` words are taken, 64-bit values start at an even word.
+template <typename T> constexpr int count_arg_words(int gi) {
+    using Raw = std::remove_reference_t<T>;
+    using D = std::decay_t<T>;
+    constexpr bool is_address =
+        std::is_pointer_v<D> || std::is_null_pointer_v<D> ||
+        (std::is_lvalue_reference_v<T> && !std::is_arithmetic_v<Raw> && !std::is_enum_v<Raw>);
+    if constexpr (is_address)
+        return gi + 1;
+    else if constexpr (std::is_floating_point_v<D>)
+        return gi;
+    else if constexpr (sizeof(D) == 8)
+        return ((gi + 1) & ~1) + 2;
+    else
+        return gi + 1;
+}
+
+// Room on the stack for the argument words of a call that do not fit into the registers.
+#if BOTW_GUEST_LAYOUT
+class StackArgFrame {
+    uint32_t saved_sp_ = botw_guest_sp;
+
+  public:
+    explicit StackArgFrame(int words) {
+        if (words > kArgRegisterWords) {
+            const uint32_t stack_words = static_cast<uint32_t>(words - kArgRegisterWords);
+            botw_guest_sp -= (8u + 4u * stack_words + 15u) & ~15u;
+        }
+    }
+    ~StackArgFrame() { botw_guest_sp = saved_sp_; }
+
+    StackArgFrame(const StackArgFrame&) = delete;
+    StackArgFrame& operator=(const StackArgFrame&) = delete;
+};
+#else
+struct StackArgFrame {
+    explicit StackArgFrame(int) {}
+};
+#endif
+
 template <typename T> inline void pack_arg(BotwCallArgs& io, int& gi, int& fi, T&& val) {
     using Raw = std::remove_reference_t<T>;
     if constexpr (std::is_lvalue_reference_v<T> && !std::is_arithmetic_v<Raw> &&
                   !std::is_enum_v<Raw> && !std::is_pointer_v<Raw>) {
 #if BOTW_GUEST_LAYOUT
-        if (gi < 8)
-            io.gpr[gi++] = botw::host_to_guest(&val);
+        put_arg_word(io, gi, botw::host_to_guest(&val));
 #else
-        if (gi < 8)
-            io.gpr[gi++] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&val));
+        put_arg_word(io, gi, static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&val)));
 #endif
     } else {
         using D = std::decay_t<T>;
@@ -83,27 +156,21 @@ template <typename T> inline void pack_arg(BotwCallArgs& io, int& gi, int& fi, T
             if (fi < 8)
                 io.fpr[fi++] = botw::to_fpr(static_cast<D>(val));
         } else if constexpr (std::is_null_pointer_v<D>) {
-            if (gi < 8)
-                io.gpr[gi++] = 0u;
+            put_arg_word(io, gi, 0u);
         } else if constexpr (std::is_pointer_v<D>) {
 #if BOTW_GUEST_LAYOUT
-            if (gi < 8)
-                io.gpr[gi++] = botw::host_to_guest(val);
+            put_arg_word(io, gi, botw::host_to_guest(val));
 #else
-            if (gi < 8)
-                io.gpr[gi++] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(val));
+            put_arg_word(io, gi, static_cast<uint32_t>(reinterpret_cast<uintptr_t>(val)));
 #endif
         } else if constexpr (sizeof(D) == 8) {
             if (gi & 1)
                 ++gi;
             uint64_t u = static_cast<uint64_t>(val);
-            if (gi + 1 < 8) {
-                io.gpr[gi++] = static_cast<uint32_t>(u >> 32);
-                io.gpr[gi++] = static_cast<uint32_t>(u & 0xFFFFFFFFu);
-            }
+            put_arg_word(io, gi, static_cast<uint32_t>(u >> 32));
+            put_arg_word(io, gi, static_cast<uint32_t>(u & 0xFFFFFFFFu));
         } else {
-            if (gi < 8)
-                io.gpr[gi++] = static_cast<uint32_t>(val);
+            put_arg_word(io, gi, static_cast<uint32_t>(val));
         }
     }
 }
@@ -111,7 +178,7 @@ template <typename T> inline void pack_arg(BotwCallArgs& io, int& gi, int& fi, T
 template <typename T> inline T unpack_arg(const BotwCallArgs& io, int& gi, int& fi) {
     if constexpr (std::is_lvalue_reference_v<T>) {
         using Pointee = std::remove_reference_t<T>;
-        uint32_t raw = (gi < 8) ? io.gpr[gi++] : 0u;
+        uint32_t raw = take_arg_word(io, gi);
 #if BOTW_GUEST_LAYOUT
         return *botw::guest_to_host<Pointee>(raw);
 #else
@@ -123,23 +190,23 @@ template <typename T> inline T unpack_arg(const BotwCallArgs& io, int& gi, int& 
             double v = (fi < 8) ? io.fpr[fi++] : 0.0;
             return botw::from_fpr<D>(v);
         } else if constexpr (std::is_pointer_v<D>) {
-            uint32_t raw = (gi < 8) ? io.gpr[gi++] : 0u;
+            uint32_t raw = take_arg_word(io, gi);
 #if BOTW_GUEST_LAYOUT
             return botw::guest_to_host<std::remove_pointer_t<D>>(raw);
 #else
             return reinterpret_cast<D>(static_cast<uintptr_t>(raw));
 #endif
         } else if constexpr (std::is_same_v<D, bool>) {
-            uint32_t raw = (gi < 8) ? io.gpr[gi++] : 0u;
+            uint32_t raw = take_arg_word(io, gi);
             return (raw & 0xFFu) != 0;
         } else if constexpr (sizeof(D) == 8) {
             if (gi & 1)
                 ++gi;
-            uint32_t hi = (gi < 8) ? io.gpr[gi++] : 0u;
-            uint32_t lo = (gi < 8) ? io.gpr[gi++] : 0u;
+            uint32_t hi = take_arg_word(io, gi);
+            uint32_t lo = take_arg_word(io, gi);
             return static_cast<D>((uint64_t(hi) << 32) | lo);
         } else {
-            uint32_t raw = (gi < 8) ? io.gpr[gi++] : 0u;
+            uint32_t raw = take_arg_word(io, gi);
             return static_cast<D>(raw);
         }
     }
@@ -206,9 +273,12 @@ template <typename R> inline R load_ret(const BotwCallArgs& io) {
 
 template <typename R, typename... Args> inline R call(uint32_t target, Args&&... args) {
     BotwCallArgs io{};
+    int words = 0;
+    ((words = count_arg_words<Args>(words)), ...);
+    const StackArgFrame frame(words);
     int gi = 0, fi = 0;
     (pack_arg(io, gi, fi, std::forward<Args>(args)), ...);
-    io.num_gpr = static_cast<uint8_t>(gi);
+    io.num_gpr = static_cast<uint8_t>(gi < kArgRegisterWords ? gi : kArgRegisterWords);
     io.num_fpr = static_cast<uint8_t>(fi);
     botw_invoke_external(target, &io, false);
     return load_ret<R>(io);
@@ -216,9 +286,12 @@ template <typename R, typename... Args> inline R call(uint32_t target, Args&&...
 
 template <typename R, typename... Args> inline R tail_call(uint32_t target, Args&&... args) {
     BotwCallArgs io{};
+    int words = 0;
+    ((words = count_arg_words<Args>(words)), ...);
+    const StackArgFrame frame(words);
     int gi = 0, fi = 0;
     (pack_arg(io, gi, fi, std::forward<Args>(args)), ...);
-    io.num_gpr = static_cast<uint8_t>(gi);
+    io.num_gpr = static_cast<uint8_t>(gi < kArgRegisterWords ? gi : kArgRegisterWords);
     io.num_fpr = static_cast<uint8_t>(fi);
     botw_invoke_external(target, &io, true);
     return load_ret<R>(io);
