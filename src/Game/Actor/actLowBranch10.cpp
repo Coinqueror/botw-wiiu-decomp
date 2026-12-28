@@ -302,7 +302,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
         }
     } else if (mode == 6u) {
         if (((readU16(self + 0x18eu) >> 8u) & 1u) != 0u && readS32(self + 0x6cu) >= 0) {
-            u8* entry = callPtr(0x02c1974cu, readPtr(self + 0x08u));
+            u8* entry = callPtr(0x02c1974cu, readPtr(self + 0x08u), readU32(self + 0x6cu));
             if (entry != nullptr) {
                 return entry + boneOffset;
             }
@@ -320,7 +320,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     }
 
     if (readS32(self + 0x50u) >= 0) {
-        u8* entry = callPtr(0x02c1974cu, readPtr(self + 0x08u));
+        u8* entry = callPtr(0x02c1974cu, readPtr(self + 0x08u), readU32(self + 0x50u));
         if (entry != nullptr) {
             return entry + boneOffset;
         }

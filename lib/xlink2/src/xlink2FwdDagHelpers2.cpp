@@ -1,4 +1,6 @@
 // Verified against Wii U v208.
+#include <bit>
+
 #include "basis/seadTypes.h"
 #include "botw/abi.h"
 
@@ -2675,10 +2677,10 @@ namespace {
 #endif
         [[maybe_unused]] u32 m15 = c11;
         if (static_cast<s32>(c11) != static_cast<s32>(0x00000000u)) {
-            [[maybe_unused]] u32 v12 = readGuestU32((a0 + 168u));
+            [[maybe_unused]] const f32 v12 = std::bit_cast<f32>(readGuestU32((a0 + 168u)));
             [[maybe_unused]] u32 v13 = static_cast<u32>(a0 + 144u);
 #if BOTW_GUEST_LAYOUT
-            [[maybe_unused]] const u32 c14 = botw::abi::call<u32>(0x03ba9d2cu, v13);
+            [[maybe_unused]] const u32 c14 = botw::abi::call<u32>(0x03ba9d2cu, v13, v12);
 #else
             [[maybe_unused]] const u32 c14 = 0u;
 #endif

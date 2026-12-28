@@ -272,7 +272,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
 }
 
 [[maybe_unused]] inline s32 calcScaledStat(const u8* self, u32 mgrOffset, u32 selfOffset) {
-    const u8* mgr = callPtr(0x02af8fd8u);
+    const u8* mgr = callPtr(0x02af8fd8u, self);
     if (mgr == nullptr) {
         return 0;
     }

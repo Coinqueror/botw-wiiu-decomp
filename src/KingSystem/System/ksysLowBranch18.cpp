@@ -649,7 +649,8 @@ void setupEffectBoundingBox0389fcb4(u8* self, u8* handleOut, const u8* srcInfo) 
         }
     }
     if (!builtFromModel) {
-        callVoid(0x03c7006cu, mtxBuf.ptr()->data());
+        callVoid(0x03c7006cu, mtxBuf.ptr()->data(), readF32(pos + 0x00u), readF32(pos + 0x04u),
+                 readF32(pos + 0x08u));
     }
 
     handleNode = readPtr(handleOut + 0x00u);

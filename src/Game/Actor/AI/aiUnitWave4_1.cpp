@@ -6652,8 +6652,9 @@ u32 helper_ai_02665c88(u32 self, u32 param_b, u32 param_c, u32 param_d, u32 para
                 fieldAt<be<u32>>(local_buf.ptr(), 0x8cu) = tmp_90;
                 fieldAt<be<u32>>(local_buf.ptr(), 0x90u) = tmp_89;
                 fieldAt<be<u32>>(local_buf.ptr(), 0x98u) = tmp_91;
-                botw::abi::call<void>(0x034c9df4u,
-                                      (reinterpret_cast<u8*>(local_buf.ptr()) + 0xb4u));
+                botw::abi::call<void>(0x034c9df4u, (reinterpret_cast<u8*>(local_buf.ptr()) + 0xb4u),
+                                      reinterpret_cast<u8*>(local_buf.ptr()) + 0x84u,
+                                      reinterpret_cast<u8*>(local_buf.ptr()) + 0x90u);
                 const u32 res_94 = botw::abi::call<u32>(
                     0x034cc2ccu, (reinterpret_cast<u8*>(local_buf.ptr()) + 0xb4u), 0x0u);
                 u32 val_112 = 0u;
@@ -6748,7 +6749,9 @@ u32 helper_ai_02665c88(u32 self, u32 param_b, u32 param_c, u32 param_d, u32 para
             fieldAt<be<u32>>(local_buf.ptr(), 0x8cu) = tmp_132;
             fieldAt<be<u32>>(local_buf.ptr(), 0x90u) = tmp_131;
             fieldAt<be<u32>>(local_buf.ptr(), 0x98u) = tmp_133;
-            botw::abi::call<void>(0x034c9df4u, (reinterpret_cast<u8*>(local_buf.ptr()) + 0xb4u));
+            botw::abi::call<void>(0x034c9df4u, (reinterpret_cast<u8*>(local_buf.ptr()) + 0xb4u),
+                                  reinterpret_cast<u8*>(local_buf.ptr()) + 0x84u,
+                                  reinterpret_cast<u8*>(local_buf.ptr()) + 0x90u);
             const u32 res_136 = botw::abi::call<u32>(
                 0x034cc2ccu, (reinterpret_cast<u8*>(local_buf.ptr()) + 0xb4u), 0x0u);
             u32 val_154 = 0u;

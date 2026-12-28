@@ -259,7 +259,7 @@ struct MeshSplitAlloc {
 
 [[maybe_unused]] inline void initResolvedFieldDesc(u8* ctx, u8* key, u8* outDesc, u32 lookupFn,
                                                    u32 resolveFn) {
-    u8* entry = callPtr(lookupFn, readPtr(ctx + 0x0cu));
+    u8* entry = callPtr(lookupFn, readPtr(ctx + 0x0cu), key);
     u8* owner = readPtr(ctx + 0x10u);
     const u32 ownerFn6c = readGuestU32(readU32(owner) + 0x6cu);
     u8* infoObj = callPtr(ownerFn6c, owner);

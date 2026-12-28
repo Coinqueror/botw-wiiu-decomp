@@ -1027,8 +1027,9 @@ u32 raycastWorldLayerD_02b63b00(const u8* posA, const u8* posB, u8* outHitPos, u
 }
 
 u32 raycastWorldLayerE_02b678a8(const u8* posA, const u8* posB, u8* outHitPos, u8* outNormal,
-                                u8* outExtra) {
-    return runBasicRaycastQuery(0x033a5600u, posA, posB, outHitPos, outNormal, outExtra);
+                                u8* outExtra, f32 heightOffset) {
+    return runBasicRaycastQuery(0x033a5600u, posA, posB, outHitPos, outNormal, outExtra,
+                                heightOffset);
 }
 
 void initChallengeTimerLayout_02fd687c(u8* self) {

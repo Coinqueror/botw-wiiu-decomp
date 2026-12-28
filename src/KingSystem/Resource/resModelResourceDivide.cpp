@@ -57,7 +57,7 @@ void ModelResourceDivide::init(sead::Heap* heap) {
     {
         botw::GuestLocal<sead::SafeString> path(
             botw::guest_rodata_cstr("System/Resource/ModelDivideTable.byml"));
-        botw::abi::call<void*>(kResHandleLoad, mHandle, &*path, &*req);
+        botw::abi::call<void*>(kResHandleLoad, mHandle, &*path, &*req, nullptr);
     }
     void* raw_res = botw::abi::call<void*>(kResHandleGetResource, mHandle);
 

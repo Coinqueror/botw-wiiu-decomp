@@ -829,7 +829,8 @@ void Manager::loadWorldInfoRes() {
     }
     {
         botw::GuestLocal<sead::SafeString> path(botw::guest_rodata_cstr("WorldMgr/normal.bwinfo"));
-        mInfoRes = botw::abi::call<void*>(kResHandleLoad, mWorldInfoResHandle, &*path, &*req);
+        mInfoRes =
+            botw::abi::call<void*>(kResHandleLoad, mWorldInfoResHandle, &*path, &*req, nullptr);
     }
     botw::abi::call<void>(kLoadRequestDtor, &*req, 0);
 #endif

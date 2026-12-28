@@ -458,10 +458,11 @@ void setupShapeSubMesh039b1200(u8* self, u8* drawCtx, u8* subMesh, u8* overrideC
     }
 
     const s32 res = callS32(0x039b0f70u, self, subMesh, idx, mode, paramPtr, list);
-    if (res != 0 && ((readU8(subMesh + 0x204u) >> 2u) & 1u) != 0u) {
-        (void)readU8(shapeInfo + 0xbcdu);
+    if (res != 0 && ((readU8(subMesh + 0x204u) >> 2u) & 1u) != 0u &&
+        ((readU8(shapeInfo + 0xbcdu) >> 2u) & 1u) != 0u) {
+        mode |= 8u;
     }
-    callVoid(0x03a068f0u, list, drawCtx);
+    callVoid(0x03a068f0u, list, drawCtx, idx, mode, paramPtr);
 
     list = readPtr(self + 0x1f0u);
     idx = readU8(subMesh);

@@ -3055,6 +3055,54 @@ ksys::act::ai::ActionBase* action_helper_02bd9948(u32 param_u0) {
 }
 BOTW_EXPORT(0x02bd9948, &action_helper_02bd9948);
 
+namespace {
+
+// The angle to turn by in this step to get rid of `angle`. `max_angle` limits the turn: the larger
+// the angle is compared to it, the closer the turn gets to the limit. For more than a quarter
+// circle the turn also shrinks with the fifth power of the cosine.
+f32 limitedTurnAngle02bdd884(f32 angle, f32 max_angle) {
+    constexpr f32 kPi = 3.1415927f;
+    constexpr f32 kHalfPi = 1.5707964f;
+
+    const f32 direction = angle >= 0.0f ? 1.0f : -1.0f;
+    const f32 abs_angle = std::fabs(angle);
+    const auto fade = [max_angle](f32 ratio) {
+        return 1.0f - botw::abi::call<f32>(0x04210b8cu, -(kHalfPi / max_angle * ratio));
+    };
+
+    if (abs_angle < kHalfPi) {
+        if (max_angle == 0.0f)
+            return -(0.0f - angle);
+        const f32 limit = direction * max_angle;
+        const f32 factor = fade(std::fabs(angle / kHalfPi));
+        return -static_cast<f32>(
+            std::fma(static_cast<f64>(limit), static_cast<f64>(factor), -static_cast<f64>(angle)));
+    }
+
+    f32 remaining = 0.0f;
+    if (max_angle != 0.0f) {
+        const f32 rest = static_cast<f32>(
+            std::fma(static_cast<f64>(direction), static_cast<f64>(kPi), -static_cast<f64>(angle)));
+        const f32 factor = fade(std::fabs(rest / kHalfPi));
+        remaining = direction * max_angle * factor;
+    }
+
+    f32 cosine = botw::abi::call<f32>(0x04210514u, abs_angle);
+    if (cosine < 0.0f)
+        cosine = 0.0f;
+    else if (cosine > 1.0f)
+        cosine = 1.0f;
+
+    f32 power = 0.0f;
+    if (cosine != 0.0f) {
+        const f32 log = botw::abi::call<f32>(0x030ab8e0u, cosine);
+        power = botw::abi::call<f32>(0x030ab814u, log * 5.0f);
+    }
+    return -(remaining * power - angle);
+}
+
+} // namespace
+
 ksys::act::ai::ActionBase* action_helper_02bdd884(void* param_p0, u32 param_u1, u32 param_u2,
                                                   void* param_p3, void* param_p4, void* param_p5,
                                                   void* param_p6, void* param_p7) {
@@ -3147,9 +3195,9 @@ ksys::act::ai::ActionBase* action_helper_02bdd884(void* param_p0, u32 param_u1, 
                           detail::addOffset(stack_buf.ptr(), 0x98));
     f32 res_55 = botw::abi::call<f32>(0x03c6fcf0u, detail::addOffset(stack_buf.ptr(), 0x98));
     f32 fres_56 = botw::abi::call<f32>(0x04210e90u, res_55, dot_55);
-    u32 res_57 = botw::abi::call<u32>(0x03c6fc8cu, detail::addOffset(stack_buf.ptr(), 0x8),
-                                      detail::addOffset(stack_buf.ptr(), 0x14),
-                                      detail::addOffset(stack_buf.ptr(), 0xa4));
+    botw::abi::call<void>(0x03c6fc8cu, detail::addOffset(stack_buf.ptr(), 0x8),
+                          detail::addOffset(stack_buf.ptr(), 0x14),
+                          detail::addOffset(stack_buf.ptr(), 0xa4));
     u32 val_58 = detail::readField<u32>(param_p0, 0xf4);
     f32 fval_59 = detail::readField<f32>(detail::globalPtr(val_58), 0x0);
     f32 fval_60 = detail::readField<f32>(stack_buf.ptr(), 0xa8);
@@ -3157,81 +3205,9 @@ ksys::act::ai::ActionBase* action_helper_02bdd884(void* param_p0, u32 param_u1, 
     f64 dval_62 =
         (static_cast<f64>(fval_60) >= 0.0 ? static_cast<f64>(1.0f) : static_cast<f64>(-1.0f));
     f32 fval_63 = static_cast<f32>(static_cast<f64>(fres_56) * dval_62);
-    f32 fval_64 = static_cast<f32>(std::fabs(static_cast<f64>(fval_63)));
-    f64 dval_65 =
-        (static_cast<f64>(fval_63) >= 0.0 ? static_cast<f64>(1.0f) : static_cast<f64>(-1.0f));
-    if (!((static_cast<f64>(fval_64) < static_cast<f64>(1.5707964f)))) {
-        f32 fval_88 = static_cast<f32>(
-            std::fma(dval_65, static_cast<f64>(3.1415927f), -(static_cast<f64>(fval_63))));
-        f32 fval_89 = static_cast<f32>(static_cast<f64>(fval_88) / static_cast<f64>(1.5707964f));
-        f32 fval_90 = static_cast<f32>(std::fabs(static_cast<f64>(fval_89)));
-        if (!((static_cast<f64>(fval_61) == static_cast<f64>(0.0f)))) {
-            f32 fval_113 =
-                static_cast<f32>(static_cast<f64>(1.5707964f) / static_cast<f64>(fval_61));
-            f32 fval_114 = static_cast<f32>(static_cast<f64>(fval_113) * static_cast<f64>(fval_90));
-            f32 fval_115 = (-(fval_114));
-            botw::abi::call<void>(0x04210b8cu, res_57, fval_115);
-            f32 fres_120 = botw::abi::call<f32>(0x04210514u, fval_64);
-            if (!((static_cast<f64>(fres_120) < static_cast<f64>(0.0f)))) {
-                f32 fmv_143 = fres_120;
-                if (!(!((static_cast<f64>(fres_120) > static_cast<f64>(1.0f))))) {
-                    fmv_143 = 1.0f;
-                }
-                if (!((static_cast<f64>(fmv_143) == static_cast<f64>(0.0f)))) {
-                    f32 fres_166 = botw::abi::call<f32>(0x030ab8e0u, fmv_143);
-                    f32 fval_167 =
-                        static_cast<f32>(static_cast<f64>(fres_166) * static_cast<f64>(5.0f));
-                    botw::abi::call<void>(0x030ab814u, fval_167);
-                } else {
-                }
-            } else {
-                if (static_cast<f64>(0.0f) == static_cast<f64>(0.0f)) {
-                } else {
-                    f32 fres_194 = botw::abi::call<f32>(0x030ab8e0u, 0.0f);
-                    f32 fval_195 =
-                        static_cast<f32>(static_cast<f64>(fres_194) * static_cast<f64>(5.0f));
-                    botw::abi::call<void>(0x030ab814u, fval_195);
-                }
-            }
-        } else {
-            f32 fres_198 = botw::abi::call<f32>(0x04210514u, fval_64);
-            if (static_cast<f64>(fres_198) < static_cast<f64>(0.0f)) {
-                if (static_cast<f64>(0.0f) == static_cast<f64>(0.0f)) {
-                } else {
-                    f32 fres_244 = botw::abi::call<f32>(0x030ab8e0u, 0.0f);
-                    f32 fval_245 =
-                        static_cast<f32>(static_cast<f64>(fres_244) * static_cast<f64>(5.0f));
-                    botw::abi::call<void>(0x030ab814u, fval_245);
-                }
-            } else {
-                f32 fmv_248 = fres_198;
-                if (!(!((static_cast<f64>(fres_198) > static_cast<f64>(1.0f))))) {
-                    fmv_248 = 1.0f;
-                }
-                if (!((static_cast<f64>(fmv_248) == static_cast<f64>(0.0f)))) {
-                    f32 fres_271 = botw::abi::call<f32>(0x030ab8e0u, fmv_248);
-                    f32 fval_272 =
-                        static_cast<f32>(static_cast<f64>(fres_271) * static_cast<f64>(5.0f));
-                    botw::abi::call<void>(0x030ab814u, fval_272);
-                } else {
-                }
-            }
-        }
-    } else {
-        f32 fval_277 = static_cast<f32>(static_cast<f64>(fval_63) / static_cast<f64>(1.5707964f));
-        f32 fval_278 = static_cast<f32>(std::fabs(static_cast<f64>(fval_277)));
-        if (!((static_cast<f64>(fval_61) == static_cast<f64>(0.0f)))) {
-            f32 fval_301 =
-                static_cast<f32>(static_cast<f64>(1.5707964f) / static_cast<f64>(fval_61));
-            f32 fval_302 =
-                static_cast<f32>(static_cast<f64>(fval_301) * static_cast<f64>(fval_278));
-            f32 fval_303 = (-(fval_302));
-            botw::abi::call<void>(0x04210b8cu, res_57, fval_303);
-        } else {
-        }
-    }
-    u32 res_310 =
-        botw::abi::call<u32>(0x0203d528u, detail::addOffset(stack_buf.ptr(), 0x74), 0x10549de8u);
+    const f32 turn_angle = limitedTurnAngle02bdd884(fval_63, fval_61);
+    u32 res_310 = botw::abi::call<u32>(0x0203d528u, detail::addOffset(stack_buf.ptr(), 0x74),
+                                       0x10549de8u, turn_angle);
     if (!(!((static_cast<f64>(fval_59) < static_cast<f64>(1.0f))))) {
         f32 fval_311 = detail::readField<f32>(param_p0, 0x20c);
         f32 fval_312 = detail::readField<f32>(stack_buf.ptr(), 0x78);

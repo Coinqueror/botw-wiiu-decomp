@@ -209,7 +209,7 @@ template <typename... Args> [[maybe_unused]] inline void callVoid(u32 target, Ar
     if (((readU32(self + 0x4cu) >> 15u) & 1u) == 0u) {
         u8* nodeInfo = readPtr(meshNode + 0xbcu);
         if (nodeInfo != nullptr && ((readU8(nodeInfo) >> 3u) & 1u) != 0u) {
-            callVoid(preDrawAddr, self, drawCtx, 1u);
+            callVoid(preDrawAddr, self, drawCtx, 1u, meshNode);
             callVoid(0x03a84740u, self + 0xca4u, drawCtx);
             callVoid(0x03a549c4u, static_cast<f64>(readGuestF32(0x102bd3d4u)),
                      readGuestPtr(0x1047e660u), drawCtx);

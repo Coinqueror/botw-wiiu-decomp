@@ -113,12 +113,14 @@ template <u32 GlobalAddr> void* getDefaultGlobal() {
 #endif
 }
 
-[[maybe_unused]] void getParamsImpl(ActionBase* self, ParamNameTypePairs* out) {
+[[maybe_unused]] void getParamsImpl(ActionBase* self, ParamNameTypePairs* out,
+                                    u32 update_use_count) {
 #if BOTW_GUEST_LAYOUT
-    botw::abi::tail_call<void>(0x030ece38u, &self->mParams, out);
+    botw::abi::tail_call<void>(0x030ece38u, &self->mParams, out, update_use_count);
 #else
     (void)self;
     (void)out;
+    (void)update_use_count;
 #endif
 }
 

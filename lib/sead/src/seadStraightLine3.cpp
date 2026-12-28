@@ -225,19 +225,21 @@ void dispatchNodeUpdate039d7680(u8* self, u32 param, u8* entry, u32 a3) {
 }
 
 void applyNodeRangeParams039da544(u8* self, u32 param, u8* entry, u32 flag) {
-    if (callU32(0x039d98e8u, self, static_cast<u32>(readU8(entry))) == 0u) {
+    const u32 index = readU8(entry);
+    if (callU32(0x039d98e8u, self, index) == 0u) {
         return;
     }
+    u8* const mesh = readPtr(entry + 0x1b0u);
     if (flag != 0u) {
         u8* const sub = readPtr(entry + 0x0cu);
         callVoid(0x03aab290u, readPtr(self + 0x21cu), param, readF32(sub + 0x140u),
-                 readF32(sub + 0x144u));
+                 readF32(sub + 0x144u), index, mesh, flag, 1u);
         return;
     }
-    if (readU32(readPtr(entry + 0x1b0u) + 0x3cu) != 0u) {
+    if (readU32(mesh + 0x3cu) != 0u) {
         u8* const sub = readPtr(entry + 0x0cu);
         callVoid(0x03aab430u, readPtr(self + 0x21cu), param, readF32(sub + 0x140u),
-                 readF32(sub + 0x144u));
+                 readF32(sub + 0x144u), index, mesh);
     }
 }
 
@@ -623,7 +625,7 @@ void adjustArrayCapacity040b9048(u8* vec, s32 addCount, u32 exactFlag) {
     if (newSize <= 0) {
         callVoid(0x03f7671cu, guestPtr(0x105baf54u), vec, 4u, vec + 0x0cu, 1u);
     } else if (newSize < static_cast<s32>(capWord & 0x3fffffffu)) {
-        callVoid(0x03f7671cu, guestPtr(0x105baf54u), vec, 4u, 0u);
+        callVoid(0x03f7671cu, guestPtr(0x105baf54u), vec, 4u, 0u, newSize);
     }
 }
 
