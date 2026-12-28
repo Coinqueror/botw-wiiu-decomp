@@ -8894,30 +8894,24 @@ void action_SpotBgmTriggerAction_SpotBgmTriggerAction__0350dfd4(ksys::act::ai::A
 BOTW_EXPORT(0x0350dfd4, &action_SpotBgmTriggerAction_SpotBgmTriggerAction__0350dfd4);
 
 bool action_EventSetFixed_oneShot__021be29c(ksys::act::ai::ActionBase* self) {
-    u32 val_1 = detail::readField<u32>(self, 0x0);
-    u32 res_2 = botw::abi::call<u32>(0x037966a8u, val_1);
-    u32 val_3 = detail::readField<u32>(detail::globalPtr(val_1), 0xf4);
-    if (static_cast<s32>(res_2) == 0) {
-        if (!((static_cast<s32>(val_3) == 0))) {
-            u32 res_4 = botw::abi::call<u32>(0x0348609cu, val_3);
-            if (!(!((static_cast<s32>(res_4) == 0)))) {
-                (void)detail::readField<u32>(detail::globalPtr(val_3), 0x50);
-                if (!(!((static_cast<s32>(res_4) == 0)))) {
-                    botw::abi::call<void>(0x0348da08u, val_3, 0x1u, 0x0u);
-                    u32 val_9 = detail::readField<u32>(self, 0x10);
-                    detail::writeField<u8>(detail::globalPtr(val_9), 0x0, static_cast<u8>(0x1u));
-                }
-            }
-        }
+    const u32 actor = detail::readField<u32>(self, 0x0);
+    void* const controller = detail::globalPtr(botw::abi::call<u32>(0x037966a8u, actor));
+    const u32 body = detail::readField<u32>(detail::globalPtr(actor), 0xf4);
+    if (controller != nullptr) {
+        detail::writeField<u32>(controller, 0xe8,
+                                detail::readField<u32>(controller, 0xe8) | 0xc00u);
+        botw::abi::call<void>(0x0344ae90u, controller, 0x10549dd0u);
+        botw::abi::call<void>(0x0344afc8u, controller, 0x10549dd0u);
     } else {
-        u32 val_10 = detail::readField<u32>(detail::globalPtr(res_2), 0xe8);
-        u32 val_11 = (val_10 | 0xc00u);
-        detail::writeField<u32>(detail::globalPtr(res_2), 0xe8, val_11);
-        botw::abi::call<void>(0x0344ae90u, res_2, 0x10549dd0u);
-        botw::abi::call<void>(0x0344afc8u, res_2, 0x10549dd0u);
-        u32 val_12 = detail::readField<u32>(self, 0x10);
-        detail::writeField<u8>(detail::globalPtr(val_12), 0x0, static_cast<u8>(0x1u));
+        constexpr u32 kFixedFlag = 0x40000u;
+        if (body == 0u || botw::abi::call<u32>(0x0348609cu, body) != 0u ||
+            (detail::readField<u32>(detail::globalPtr(body), 0x50) & kFixedFlag) != 0u) {
+            return true;
+        }
+        botw::abi::call<void>(0x0348da08u, body, 0x1u, 0x0u);
     }
+    detail::writeField<u8>(detail::globalPtr(detail::readField<u32>(self, 0x10)), 0x0,
+                           static_cast<u8>(0x1u));
     return true;
 }
 BOTW_EXPORT(0x021be29c, &action_EventSetFixed_oneShot__021be29c);

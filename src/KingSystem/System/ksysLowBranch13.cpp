@@ -542,7 +542,30 @@ u8* constructStreamController03521f54(u8* self, const u8* specPtr) {
     return self;
 }
 
-void updateHazardLevelFlags0355a300(u8* self) {
+constexpr u8 kTwilight = 1u;
+constexpr u8 kDay = 2u;
+constexpr u8 kNight = 4u;
+
+// Which part of the day it is. The time is in degrees, 15 per hour. In the hour between night and
+// twilight, and between twilight and day, both flags are set.
+u8 getTimeOfDayFlags(f32 time) {
+    constexpr f32 kHour = 15.0f;
+    if (time < 4 * kHour)
+        return kNight;
+    if (time < 5 * kHour)
+        return kNight | kTwilight;
+    if (time < 7 * kHour)
+        return kTwilight;
+    if (time < 8 * kHour)
+        return kTwilight | kDay;
+    if (time < 18 * kHour)
+        return kDay;
+    if (time < 19 * kHour)
+        return kTwilight | kDay;
+    return kNight;
+}
+
+void updateTimeOfDayFlags0355a300(u8* self) {
     u8* const mgr = readGuestPtr(0x1047be88u);
     if (mgr == nullptr) {
         return;
@@ -556,63 +579,15 @@ void updateHazardLevelFlags0355a300(u8* self) {
         return;
     }
 
-    f32 level = readF32(entry + 0x98u);
-    u8* const overrideObj = readPtr(readGuestPtr(0x1047c390u) + 0x1cu);
-    if (overrideObj != nullptr) {
-        const f32 overrideVal = readF32(overrideObj + 0xe4u);
-        if (!(overrideVal < readGuestF32(0x102e233cu))) {
-            level = overrideVal;
-        }
+    f32 time = readF32(entry + 0x98u);
+    const u8* const fixedTime = readPtr(readGuestPtr(0x1047c390u) + 0x1cu);
+    if (fixedTime != nullptr && !(readF32(fixedTime + 0xe4u) < 0.0f)) {
+        time = readF32(fixedTime + 0xe4u);
     }
 
-    const f32 t358 = readGuestF32(0x102e2358u);
-    const f32 t350 = readGuestF32(0x102e2350u);
-    const f32 t344 = readGuestF32(0x102e2344u);
-    const f32 t354 = readGuestF32(0x102e2354u);
-
-    auto setBand0355a418 = [self]() {
-        const u8 b = static_cast<u8>((readU8(self + 0x234u) | 1u) | 2u);
-        writeU8(self + 0x234u, static_cast<u8>(b & 0xfbu));
-    };
-    auto setBand0355a434 = [self]() {
-        writeU8(self + 0x234u, static_cast<u8>((readU8(self + 0x234u) & 0xfcu) | 4u));
-    };
-
-    if (!(level < t358)) {
-        if (level < t354) {
-            writeU8(self + 0x234u, static_cast<u8>((readU8(self + 0x234u) | 1u) & 0xf9u));
-            return;
-        }
-    } else if (!(readGuestF32(0x102e235cu) > level)) {
-        writeU8(self + 0x234u, static_cast<u8>((readU8(self + 0x234u) & 0xfdu) | 5u));
-        return;
-    } else if (!(t354 > level)) {
-        if (level < t344) {
-            setBand0355a418();
-            return;
-        }
-    } else if (t344 > level) {
-        if (t350 > level) {
-            setBand0355a434();
-            return;
-        }
-        if (level < readGuestF32(0x102e2360u)) {
-            setBand0355a418();
-            return;
-        }
-        setBand0355a434();
-        return;
-    }
-
-    if (level < t350) {
-        writeU8(self + 0x234u, static_cast<u8>((readU8(self + 0x234u) & 0xfeu) | 2u));
-        return;
-    }
-    if (level < readGuestF32(0x102e2360u)) {
-        setBand0355a418();
-        return;
-    }
-    setBand0355a434();
+    constexpr u8 kAllFlags = kTwilight | kDay | kNight;
+    const u8 otherFlags = static_cast<u8>(readU8(self + 0x234u) & ~kAllFlags);
+    writeU8(self + 0x234u, static_cast<u8>(otherFlags | getTimeOfDayFlags(time)));
 }
 
 u8* createMapObjectByType0314f358(u8* /*unusedMgr*/, u32 typeId, u8* paramPtr) {
@@ -935,7 +910,7 @@ BOTW_EXPORT(0x0359f440, &ksys::constructNamedBuffer0359f440);
 BOTW_EXPORT(0x03788c90, &ksys::constructLabelHandle03788c90);
 BOTW_EXPORT(0x031950c8, &ksys::activateEntry031950c8);
 BOTW_EXPORT(0x03521f54, &ksys::constructStreamController03521f54);
-BOTW_EXPORT(0x0355a300, &ksys::updateHazardLevelFlags0355a300);
+BOTW_EXPORT(0x0355a300, &ksys::updateTimeOfDayFlags0355a300);
 BOTW_EXPORT(0x0314f358, &ksys::createMapObjectByType0314f358);
 BOTW_EXPORT(0x035bf3b4, &ksys::constructSoundBankGroup035bf3b4);
 BOTW_EXPORT(0x038fac58, &ksys::constructTrackerState038fac58);
