@@ -9,6 +9,7 @@ from trace_io import save_trace
 
 from . import (
     actor_param,
+    amiibo,
     byml,
     byml_callers,
     flags,
@@ -42,6 +43,7 @@ def write_cases(path: Path, addresses: list[str], *, linked: bool = True) -> boo
             transition.cases(linked),
             resource_callers.cases(),
             actor_param.cases(),
+            amiibo.cases(linked),
             byml.cases(),
             byml_callers.cases(),
             ui.ui_cases(linked),
