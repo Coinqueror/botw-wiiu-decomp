@@ -72,17 +72,27 @@ inline void* tryCreateDualHeapAS(void* parent_heap) {
                                       1u, 0u);
     }
 
-    const u32 vtbl = *botw::guest_to_host<be<u32>>(heap_addr + 0x0cu);
-    const u32 get_max_fn = *botw::guest_to_host<be<u32>>(vtbl + 0x84u);
-    u32 max_size = botw::abi::call<u32>(get_max_fn, parent_heap, 4);
+    const auto get_max_size = [&] {
+        const u32 vtbl = *botw::guest_to_host<be<u32>>(heap_addr + 0x0cu);
+        const u32 fn = *botw::guest_to_host<be<u32>>(vtbl + 0x84u);
+        return botw::abi::call<u32>(fn, parent_heap, 4);
+    };
+    u32 max_size = get_max_size();
     if (max_size < kMinDualHeapSize)
         max_size = kMinDualHeapSize;
     else
-        max_size = botw::abi::call<u32>(get_max_fn, parent_heap, 4);
+        max_size = get_max_size();
     void* heap_name = botw::guest_to_host<void>(heap_addr + 0x10u);
     void* sys_heap = botw::abi::call<void*>(kGetSystemHeap);
     return botw::abi::call<void*>(kCreateDualHeap, max_size, heap_name, parent_heap, sys_heap, 1u,
                                   0u);
+}
+
+inline agl::utl::ResParameterListData* getFirstList(agl::utl::ResParameterListData* list) {
+    if (list->getNumLists() == 0u)
+        return nullptr;
+    return reinterpret_cast<agl::utl::ResParameterListData*>(reinterpret_cast<u8*>(list) +
+                                                             list->getListsOffset());
 }
 
 inline s32 initElementNamePrefix(sead::FixedSafeString<16>* name) {
@@ -132,8 +142,7 @@ bool AS::parse_(u8* data, u32 size, void* parent_heap) {
         return true;
     }
 
-    const u32 elem_hdr = *botw::guest_to_host<be<u32>>(botw::host_to_guest(elements) + 0x04u);
-    const s32 num_elements = static_cast<s32>((elem_hdr >> 16) & 0xffffu);
+    const s32 num_elements = static_cast<s32>(elements->getNumLists());
     if (num_elements == 0) {
         detail::heapAdjust(mHeap);
         return true;
@@ -143,7 +152,7 @@ bool AS::parse_(u8* data, u32 size, void* parent_heap) {
         detail::heapAdjust(mHeap);
         return false;
     }
-    void* resolved_heap = detail::resolveHeap(mHeap);
+    void* resolved_heap = detail::resolveHeap(heap);
     auto* buf = static_cast<gptr<ASResource>*>(
         detail::heapAlloc(resolved_heap, static_cast<u32>(num_elements) * 4u, 4));
     if (!buf) {
@@ -161,11 +170,9 @@ bool AS::parse_(u8* data, u32 size, void* parent_heap) {
     args->as = this;
     args->index = 0;
 
-    const u32 elem_base = botw::host_to_guest(elements);
-    const u32 lists_off = (elem_hdr << 2) & 0x0003fffcu;
-    const u32 lists_addr = elem_base + lists_off;
-    ASResListIter res_it{0, botw::guest_to_host<agl::utl::ResParameterListData>(lists_addr)};
-    const s32 res_end_idx = num_elements;
+    // The list header is read again after the allocation; this end index serves both passes.
+    const s32 res_end_idx = static_cast<s32>(elements->getNumLists());
+    ASResListIter res_it{0, getFirstList(elements)};
 
     botw::GuestLocal<sead::FixedSafeString<16>> elem_name(sead::SafeString::NoInitTag{});
     const s32 prefix_len = initElementNamePrefix(elem_name.ptr());
@@ -173,9 +180,7 @@ bool AS::parse_(u8* data, u32 size, void* parent_heap) {
     gptr<ASResource>* it = mElementResources.mBuffer;
     gptr<ASResource>* const end = mElementResources.mBuffer + mElementResources.mSize;
     for (; it != end && res_it.index != res_end_idx;
-         ++it, ++res_it.index,
-         res_it.ptr = botw::guest_to_host<agl::utl::ResParameterListData>(
-             botw::host_to_guest(res_it.ptr) + 12u)) {
+         ++it, ++res_it.index, res_it.ptr = res_it.ptr.get() + 1) {
         args->list = res_it.ptr;
         ASResource* const elem = botw::abi::call<ASResource*>(kMakeASResource, args.ptr());
         *it = elem;
@@ -186,7 +191,7 @@ bool AS::parse_(u8* data, u32 size, void* parent_heap) {
         detail::bufferedStrTrim(elem_name.ptr(), prefix_len);
         detail::bufferedStrAppendIndex(elem_name.ptr(), detail::rodataStr<0x10317695u>("%d"),
                                        args->index);
-        detail::addListVirtual(&mElementsList, &elem->mList, *elem_name);
+        detail::addListVirtual(&mElementsList, &(*it)->mList, *elem_name);
         args->index = static_cast<s32>(args->index) + 1;
     }
 
@@ -213,36 +218,26 @@ bool AS::parse_(u8* data, u32 size, void* parent_heap) {
 
     mSpecialTypeMask = 0;
 
-    const u32 elem_hdr2 = *botw::guest_to_host<be<u32>>(elem_base + 0x04u);
-    const s32 res_end_idx2 = static_cast<s32>((elem_hdr2 >> 16) & 0xffffu);
-    if (res_end_idx2 > 0) {
-        res_it.index = 0;
-        res_it.ptr = botw::guest_to_host<agl::utl::ResParameterListData>(
-            elem_base + ((elem_hdr2 << 2) & 0x0003fffcu));
-    } else {
-        res_it.index = 0;
-        res_it.ptr = nullptr;
-    }
+    res_it.index = 0;
+    res_it.ptr = getFirstList(elements);
 
     args->index = 0;
     it = mElementResources.mBuffer;
     gptr<ASResource>* const end2 = mElementResources.mBuffer + mElementResources.mSize;
-    for (; it != end2 && res_it.index != res_end_idx2;
-         ++it, ++res_it.index,
-         res_it.ptr = botw::guest_to_host<agl::utl::ResParameterListData>(
-             botw::host_to_guest(res_it.ptr) + 12u)) {
+    for (; it != end2 && res_it.index != res_end_idx;
+         ++it, ++res_it.index, res_it.ptr = res_it.ptr.get() + 1) {
         args->list = res_it.ptr;
-        ASResource* const elem = *it;
-        if (!botw::abi::call<bool>(kParseASResource, elem, args.ptr())) {
+        if (!botw::abi::call<bool>(kParseASResource, it->get(), args.ptr())) {
             detail::heapAdjust(mHeap);
             return false;
         }
 
-        const u32 m7_fn = *botw::guest_to_host<be<u32>>(elem->mVtable.raw() + 0x3cu);
-        const u32 m7_val = botw::abi::call<u32>(m7_fn, elem);
+        ASResource* const parsed = *it;
+        const u32 m7_fn = *botw::guest_to_host<be<u32>>(parsed->mVtable.raw() + 0x3cu);
+        const u32 m7_val = botw::abi::call<u32>(m7_fn, parsed);
         mFlagsA = static_cast<u8>(mFlagsA | static_cast<u8>(m7_val));
 
-        switch (static_cast<u16>(elem->mTypeIndex)) {
+        switch (static_cast<u16>((*it)->mTypeIndex)) {
         case 62:
             mSpecialTypeMask |= static_cast<u8>(1u << 0);
             break;

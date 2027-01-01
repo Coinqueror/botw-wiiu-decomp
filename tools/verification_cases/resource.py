@@ -1,6 +1,6 @@
 import struct
 
-from trace_io import TraceCallMock, TraceCase, TraceMemPatch
+from trace_io import TraceCallMock, TraceCase, TraceMemPatch, TraceOutWrite
 
 
 def cases():
@@ -124,8 +124,6 @@ def _dummy_vtable(base, count=0x28):
 
 
 def _arc_mock(arc_base):
-    from trace_io import TraceOutWrite
-
     return TraceCallMock(
         target=0x03ADF318,
         ret_r3=0,
@@ -355,6 +353,36 @@ def as_parse_cases():
             calls=full_calls,
         )
     )
+    # The allocation callback changes the list count: the buffer keeps the first count, both
+    # passes end at the count read afterwards, even if it changes again in between.
+    for first_count, second_count in ((2, 1), (1, 2)):
+        set_count = TraceOutWrite(1, 0, elem_list_addr + 0x04, struct.pack(">H", second_count))
+        reset_count = TraceOutWrite(1, 0, elem_list_addr + 0x04, struct.pack(">H", 2))
+        out.append(
+            TraceCase(
+                0x03775F04,
+                [self_obj, data_ptr, 0, parent_heap],
+                mem_patches=base_patches(num_elems=first_count, elem_types=(62, 63)),
+                calls=[
+                    TraceCallMock(ret_r3=0),
+                    TraceCallMock(ret_r3=100),
+                    TraceCallMock(target=0x037D36AC, ret_r3=0x88006200),
+                    TraceCallMock(target=0x03624108, ret_r3=new_heap),
+                    _arc_mock(arc_base),
+                    TraceCallMock(target=0x03ADF278, ret_r3=0),
+                    TraceCallMock(ret_r3=buf_addr, out_writes=[set_count]),
+                    TraceCallMock(target=0x04004FD0, ret_r3=0),
+                    TraceCallMock(target=0x03ADF2C8, ret_r3=0),
+                    TraceCallMock(ret_r3=elems_base),
+                    TraceCallMock(target=0x030B0F34, ret_r3=0, out_writes=[reset_count]),
+                    TraceCallMock(target=0x0392BF64, ret_r3=1),
+                    TraceCallMock(ret_r3=0x02),
+                    TraceCallMock(ret_r3=0),
+                    TraceCallMock(target=0x03775EE4, ret_r3=0),
+                    TraceCallMock(ret_r3=0),
+                ],
+            )
+        )
     # 9. parseASResource returns false on 1st element
     out.append(
         TraceCase(
@@ -464,6 +492,32 @@ def as_parse_cases():
             calls=iso_full,
         )
     )
+    # 12a. The list count changes during the allocation, as in the linked cases above
+    for first_count, second_count in ((2, 1), (1, 2)):
+        set_count = TraceOutWrite(1, 0, elem_list_addr + 0x04, struct.pack(">H", second_count))
+        reset_count = TraceOutWrite(1, 0, elem_list_addr + 0x04, struct.pack(">H", 2))
+        out.append(
+            TraceCase(
+                0x03775F04,
+                [self_obj, data_ptr, 0, parent_heap],
+                mem_patches=base_patches(num_elems=first_count, elem_types=(62, 63)),
+                calls=[
+                    *iso_full[:7],
+                    TraceCallMock(ret_r3=buf_addr, out_writes=[set_count]),
+                    *iso_full[8:13],
+                    TraceCallMock(target=0x0392D1B4, ret_r3=elems_base),
+                    TraceCallMock(target=0x030B0F34, ret_r3=0, out_writes=[reset_count]),
+                    *[TraceCallMock(target=0x03AD41F4, ret_r3=0) for _ in range(2)],
+                    *[TraceCallMock(target=0x03ACFDFC, ret_r3=0) for _ in range(4)],
+                    TraceCallMock(target=0x03AD425C, ret_r3=0),
+                    TraceCallMock(target=0x0392BF64, ret_r3=1),
+                    TraceCallMock(ret_r3=0x02),
+                    TraceCallMock(ret_r3=0),  # applyResParameterArchive
+                    TraceCallMock(target=0x03775EE4, ret_r3=0),
+                    TraceCallMock(ret_r3=0),  # adjust
+                ],
+            )
+        )
     # 12b. Non-dual heap boundary: max_size == 168 (must take >= 168 branch & call twice)
     out.append(
         TraceCase(
@@ -668,8 +722,6 @@ def att_client_parse_cases():
                 ]
             )
         return patches
-
-    from trace_io import TraceOutWrite
 
     def prio_str(i):
         return strs_addr + 0x700 + i * 0x10
