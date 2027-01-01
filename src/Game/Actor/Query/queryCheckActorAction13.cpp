@@ -189,7 +189,7 @@ bool isEqualLiteral(const sead::SafeString& str, u32 literal_addr, u8 nul) {
         if (c == nul)
             return true;
     }
-    return true;
+    return false;
 }
 
 void initFixedString64(sead::FixedSafeString<64>& str, u8 nul) {
@@ -264,7 +264,7 @@ s32 CheckActorAction13::doQuery() {
     }
 
     if (containsLiteral(*cur_action.ptr(), kStrMeeting, nul)) {
-        auto* const info = actor->mActionInfo.get();
+        auto* const info = reinterpret_cast<ActorAction13View*>(mActor.get())->mActionInfo.get();
         if (info && !isEqualLiteral(info->mSubActionName, kStrMeeting, nul)) {
             botw::GuestLocal<sead::SafeString> meeting(makeGuestSafeString(kStrMeeting));
             replaceWithStrings(*cur_action.ptr(), *meeting.ptr(), info->mSubActionName, nul);
