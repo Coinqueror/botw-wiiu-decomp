@@ -18,6 +18,7 @@ from . import (
     resource_table,
     transition,
     ui,
+    xlink2,
 )
 
 
@@ -38,6 +39,7 @@ def write_cases(path: Path, addresses: list[str], *, linked: bool = True) -> boo
             ui.ui_cases(linked),
             ui.update_cases(),
             ui.accessor_cases(),
+            xlink2.cases(linked),
         )
         if not selected or case.entry_addr in selected
     ]
