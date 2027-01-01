@@ -243,19 +243,23 @@ void ResourceParamCreator::solveUserBinAboutGlobalProperty_(const ResUserHeader*
         }
         ResContainerParamEntry* const container = call_table->containerParam.get();
         if (container == nullptr || container->type.get() != 0u ||
-            container->isGlobal.get() == 0u || container->propIdx.get() != -1) {
+            container->isGlobal.get() == 0u) {
             continue;
         }
-        const s32 raw_idx = botw::abi::call<s32>(kSearchGlobalPropertyIndex, system,
-                                                 container->watchPropertyName.get());
-        if (raw_idx == -1) {
-            botw::abi::call<void>(kSystemSetError, system, 19u, nullptr,
-                                  botw::guest_to_host<const char>(0x103c8540u),
-                                  container->watchPropertyName.get(), call_table->keyName.get());
-            continue;
+        s16 prop_idx = container->propIdx.get();
+        if (prop_idx == -1) {
+            const s32 raw_idx = botw::abi::call<s32>(kSearchGlobalPropertyIndex, system,
+                                                     container->watchPropertyName.get());
+            if (raw_idx == -1) {
+                botw::abi::call<void>(kSystemSetError, system, 19u, nullptr,
+                                      botw::guest_to_host<const char>(0x103c8540u),
+                                      container->watchPropertyName.get(),
+                                      call_table->keyName.get());
+                continue;
+            }
+            prop_idx = static_cast<s16>(raw_idx);
+            container->propIdx = prop_idx;
         }
-        const s16 prop_idx = static_cast<s16>(raw_idx);
-        container->propIdx = prop_idx;
         PropertyDefinitionView* const prop_def = sys->globalPropertyDefs.get()[prop_idx].get();
         if (prop_def->type.get() == 0u &&
             container->childrenStartIndex.get() <= container->childrenEndIndex.get()) {
