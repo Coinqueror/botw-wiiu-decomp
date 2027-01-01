@@ -154,7 +154,7 @@ void insertOrderedSetValue(Awareness::OrderedSet<T>& set, const T& value, u32 no
 
 template <typename FilterT>
 bool loadFilterTable(Awareness::OrderedSet<FilterT>& set, AwarenessResHandle& handle,
-                     AwarenessLoadRequest& req, sead::Heap* heap, const char* path,
+                     AwarenessLoadRequest& req, const gptr<sead::Heap>& heap, const char* path,
                      const char* list_name, u32 flag_fn_addr, u32 node_vtable, u32 insert_addr,
                      u32 find_addr) {
     botw::GuestLocal<sead::SafeString> ss_path(botw::guest_rodata_cstr(path));
@@ -169,20 +169,20 @@ bool loadFilterTable(Awareness::OrderedSet<FilterT>& set, AwarenessResHandle& ha
     if (num_objs <= 0) {
         return false;
     }
-    if (!allocOrderedSetBuffer(set, num_objs, heap)) {
+    if (!allocOrderedSetBuffer(set, num_objs, heap.get())) {
         return false;
     }
 
     if (list->getNumObjects() > 0) {
         const auto* objs = reinterpret_cast<const agl::utl::ResParameterObjData*>(
             reinterpret_cast<const u8*>(list) + list->getObjectsOffset());
-        for (u32 i = 0; i < static_cast<u32>(list->getNumObjects()); ++i) {
+        for (s32 i = 0; i != list->getNumObjects(); ++i) {
             const auto& obj = objs[i];
             const u32 target = obj.getParameterObjNameHash();
             u32 flags = 0u;
             const auto* params = reinterpret_cast<const agl::utl::ResParameterData*>(
                 reinterpret_cast<const u8*>(&obj) + obj.getParametersOffset());
-            for (u32 j = 0; j < static_cast<u32>(obj.getNumParameters()); ++j) {
+            for (s32 j = 0; j != static_cast<s32>(obj.getNumParameters()); ++j) {
                 const auto& param = params[j];
                 const auto* data = reinterpret_cast<const be<s32>*>(
                     reinterpret_cast<const u8*>(&param) + param.getOffset());
@@ -226,15 +226,14 @@ bool Awareness::loadSystemData() {
         botw::abi::call<void>(kHandleDtorAddr, handle.ptr(), 2u);
     };
 
-    if (!loadFilterTable(mTerrorFilters, *handle, *req, mHeap.get(),
-                         "Awareness/TerrorFilter.bawntable", "TerrorFilter",
-                         kGetAwarenessTerrorFlagsAddr, kTerrorFilterNodeVtable,
+    if (!loadFilterTable(mTerrorFilters, *handle, *req, mHeap, "Awareness/TerrorFilter.bawntable",
+                         "TerrorFilter", kGetAwarenessTerrorFlagsAddr, kTerrorFilterNodeVtable,
                          kTerrorFilterInsertAddr, kTerrorFilterFindAddr)) {
         cleanup();
         return false;
     }
 
-    if (!loadFilterTable(mSensorFilters, *handle, *req, mHeap.get(), "Awareness/SensorFilter.bsft",
+    if (!loadFilterTable(mSensorFilters, *handle, *req, mHeap, "Awareness/SensorFilter.bsft",
                          "SensorFilter", kGetAwarenessSensorFlagsAddr, kSensorFilterNodeVtable,
                          kSensorFilterInsertAddr, kSensorFilterFindAddr)) {
         cleanup();
@@ -262,21 +261,21 @@ bool Awareness::loadSystemData() {
         if (list->getNumObjects() > 0) {
             const auto* objs = reinterpret_cast<const agl::utl::ResParameterObjData*>(
                 reinterpret_cast<const u8*>(list) + list->getObjectsOffset());
-            for (u32 i = 0; i < static_cast<u32>(list->getNumObjects()); ++i) {
+            // An object with fewer than five parameters keeps the other values of the previous one.
+            SensorFilterBuffer entry{};
+            for (s32 i = 0; i != list->getNumObjects(); ++i) {
                 const auto& obj = objs[i];
-                const u32 target = obj.getParameterObjNameHash();
-                SensorFilterBuffer entry{};
-                entry.target = target;
+                entry.target = obj.getParameterObjNameHash();
 
                 const auto* params = reinterpret_cast<const agl::utl::ResParameterData*>(
                     reinterpret_cast<const u8*>(&obj) + obj.getParametersOffset());
-                for (u32 j = 0; j < static_cast<u32>(obj.getNumParameters()); ++j) {
+                for (s32 j = 0; j != static_cast<s32>(obj.getNumParameters()); ++j) {
                     const auto& param = params[j];
                     const auto* data = reinterpret_cast<const be<s32>*>(
                         reinterpret_cast<const u8*>(&param) + param.getOffset());
-                    const u32 dst_idx = (j < 5u) ? j : 0u;
+                    const s32 dst_idx = (j < 5) ? j : 0;
                     entry.params[dst_idx] = *data;
-                    if (j + 1u > 5u) {
+                    if (j + 1 > 5) {
                         cleanup();
                         return false;
                     }

@@ -552,10 +552,10 @@ def awareness_cases(linked):
         ms.extend(unload_mocks())
         return ms
 
-    def sec3_success_mocks():
+    def sec3_success_mocks(arch_addr=arch3):
         return [
             *load_mocks(True),
-            *archive_lookup_mocks(arch3),
+            *archive_lookup_mocks(arch_addr),
             TraceCallMock(0x0308E60C, ret_r3=pool3),
             TraceCallMock(ret_r3=pool3),
             TraceCallMock(ret_r3=pool3 + 0x2C),
@@ -645,6 +645,71 @@ def awareness_cases(linked):
             *load_mocks(True),
             *archive_lookup_mocks(arch3_overflow),
             TraceCallMock(0x0308E60C, ret_r3=pool3),
+            *epilogue_mocks(),
+        ],
+    )
+
+    # A row with fewer than five parameters keeps the remaining values of the row before it.
+    arch3_short = arch + 0x800
+    short_objs = [
+        (0x304, [(10, 1), (11, 2), (12, 3), (13, 4), (14, 5)]),
+        (0x305, [(10, 6), (11, 7)]),
+    ]
+    yield TraceCase(
+        0x03178F48,
+        [awareness],
+        mem_patches=base_patches(
+            [*all_arch_patches, *build_archive(arch3_short, short_objs)]
+        ),
+        calls=[
+            *prologue_mocks(),
+            *sec1_success_mocks(),
+            *sec2_success_mocks(),
+            *sec3_success_mocks(arch3_short),
+            *epilogue_mocks(loaded_still_active=False),
+        ],
+    )
+
+    # The heap is read after the archive lookup. The loops read only the counts again, and they
+    # end when the index equals the count.
+    arch_a, arch_b = arch + 0x900, arch + 0xA00
+    rows = [(0x101, [(1, 1), (2, 1)]), (0x102, [(3, 1)]), (0x103, [(4, 1)])]
+    other_rows = [(0x104, [(5, 1), (6, 1)]), (0x105, [(7, 1)]), (0x106, [(8, 1)])]
+    list_word, obj_word = arch_a + 0x54, arch_a + 0x5C
+    to_other = (arch_b - arch_a) // 4
+
+    def set_word(at, value):
+        return [TraceOutWrite(1, 0, at, struct.pack(">I", value))]
+
+    lookup = archive_lookup_mocks(arch_a)
+    lookup[1].out_writes += set_word(awareness + 0xC4, heap + 0x100)
+    yield TraceCase(
+        0x03178F48,
+        [awareness],
+        mem_patches=base_patches(
+            [*build_archive(arch_a, rows), *build_archive(arch_b, other_rows)]
+        ),
+        calls=[
+            *prologue_mocks(),
+            *load_mocks(True),
+            *lookup,
+            TraceCallMock(0x0308E60C, ret_r3=pool1),
+            TraceCallMock(
+                0x03869894,
+                ret_r3=0x10,
+                out_writes=set_word(obj_word, (2 << 16) | (6 + to_other)),
+            ),
+            TraceCallMock(0x03869894, ret_r3=0x20),
+            TraceCallMock(
+                ret_r3=pool1, out_writes=set_word(list_word, (3 << 16) | (3 + to_other))
+            ),
+            TraceCallMock(0x03869894, ret_r3=0x40),
+            TraceCallMock(ret_r3=pool1, out_writes=set_word(list_word, 1 << 16)),
+            TraceCallMock(0x03869894, ret_r3=0x80),
+            TraceCallMock(ret_r3=pool1, out_writes=set_word(list_word, 3 << 16)),
+            *unload_mocks(),
+            *load_mocks(True),
+            TraceCallMock(0x50000000, ret_r3=0),
             *epilogue_mocks(),
         ],
     )
