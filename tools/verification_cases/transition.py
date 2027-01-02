@@ -93,7 +93,7 @@ def _guardian_mini_rolling_cases(linked):
             mp(self_ptr + 0xBC, params + 0x00, params + 0x04, params + 0x24, params + 0x08),
             mp(self_ptr + 0xCC, params + 0x28),
             mp(self_ptr + 0xDC, params + 0x0C, params + 0x10, params + 0x14, params + 0x18),
-            mp(self_ptr + 0xFC, params + 0x1C, params + 0x20),
+            mp(self_ptr + 0xF8, params + 0x24, params + 0x1C, params + 0x20),
             mp(self_ptr + 0x10C, wait_t, wait_t, -1.0),
             mp(self_ptr + 0x124, bw_start_t, bw_start_t, -1.0),
             mp(self_ptr + 0x130, roll_t, roll_t, -1.0),
@@ -260,13 +260,11 @@ def _guardian_mini_rolling_cases(linked):
                 TraceCallMock(fn_num_ch, ret_r3=1),
                 TraceCallMock(fn_get_ch, ret_r3=sub_child),
             ]
+        # The linked helper looks up the variable, which is a call of its own.
+        set_variable = TraceCallMock(0x030EB970 if linked else 0x026997B8, ret_r3=0)
         if child_flags == 0x10:
-            calls = [] if linked else [TraceCallMock(0x026997B8, ret_r3=0)]
-            calls.append(TraceCallMock(fn_cur_ch2, ret_r3=sub_child))
-            if not linked:
-                calls.append(TraceCallMock(0x026997B8, ret_r3=0))
-            return calls
-        return [] if linked else [TraceCallMock(0x026997B8, ret_r3=0)]
+            return [set_variable, TraceCallMock(fn_cur_ch2, ret_r3=sub_child), set_variable]
+        return [set_variable]
 
     def mock_skip_fin_checks(count):
         out = []

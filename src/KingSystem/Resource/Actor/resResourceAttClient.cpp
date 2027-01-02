@@ -112,6 +112,7 @@ inline void ensureActionTableGuard() {
 }
 
 inline const char* getActionTypeTextAtt(s32 idx) {
+    ensureActionTableGuard();
     initEnumTableAtt<318, AttClient::kNumActionTypes>(0x10485ea0u, 0x104959a8u, 0x104959acu,
                                                       0x10485ea4u, 0x1049585cu, 0x102ef208u,
                                                       0x102ef03cu, 0x102ef06cu, 0x1047af9cu);
@@ -198,7 +199,6 @@ bool AttClient::parse_(u8* data, u32 size, void* heap) {
     const char* const action_type_cstr = readParamCStrFromObj(*params_obj, 0x102ef1ecu);
     botw::GuestLocal<sead::SafeString> action_type_str(action_type_cstr);
     mActionCode = kActionCodeDummy;
-    ensureActionTableGuard();
     for (s32 i = 0; i < kNumActionTypes - 1; ++i) {
         const char* elem = getActionTypeTextAtt(i);
         botw::GuestLocal<sead::SafeString> elem_str(elem);
@@ -218,7 +218,6 @@ bool AttClient::parse_(u8* data, u32 size, void* heap) {
     initFixedStr32FromCStr(default_att_type.ptr(), att_types_arr->mBuffer[0], kFixedStr32Vtable);
     initAttFixedStrParam(&mAttTypeParam, default_att_type.ptr(), 0x102eef70u, &mAttClientParamsObj);
 
-    ensureActionTableGuard();
     botw::GuestLocal<sead::FixedSafeString<32>> default_action_type(sead::SafeString::NoInitTag{});
     initFixedStr32FromCStr(default_action_type.ptr(), getActionTypeTextAtt(0), kFixedStr32Vtable);
     initAttFixedStrParam(&mActionTypeParam, default_action_type.ptr(), 0x102ef1ecu,

@@ -28,11 +28,18 @@ def cases(linked=True):
     pdef_enum, pdef_other = 0x88001700, 0x88001800
     str_prop, str_miss, str_key, str_enum = 0x88001A00, 0x88001A40, 0x88001A60, 0x88001A80
     cond_u1, cond_u2, cond_s = 0x88001B40, 0x88001B80, 0x88001B00
+    event_res = 0x88001C00
 
     pdef_enum_bytes = b"\x00" * 0x4C + _be32(0) + b"\x00" * 0x14
     pdef_other_bytes = b"\x00" * 0x4C + _be32(1) + b"\x00" * 0x14
 
-    def build_case(container_def_type=0, prop_def_type=0, child_range=(6, 8), trig_range=(0, 2)):
+    def build_case(
+        container_def_type=0,
+        prop_def_type=0,
+        child_range=(6, 8),
+        trig_range=(0, 2),
+        from_caller=False,
+    ):
         # Header = 0x30 B, sortedIds = 9*2 + 2 pad = 0x14 B -> acts at +0x44
         act_off = 0x44
         cp_base = ubin + act_off + 9 * 0x20
@@ -54,7 +61,7 @@ def cases(linked=True):
             + _asset_call(str_key, 7, 0, 0, 0, cond_s)
             + _asset_call(str_key, 8, 0, 0, 0, 0)
         )
-        # Containers: match, missing, already solved, non-global, non-switch, empty child range
+        # Containers: match, missing, index already set, non-global, non-switch, empty child range
         cps = (
             _container_switch(child_range[0], child_range[1], str_prop, -1, 1)
             + _container_switch(6, 6, str_miss, -1, 1)
@@ -90,10 +97,13 @@ def cases(linked=True):
                 )
             ]
         )
+        # The caller reads the user bin from its first argument.
+        caller_mock = [TraceCallMock(target=0x03BA6AF4)] if from_caller else []
         return TraceCase(
-            0x03BA6BAC,
-            [ubin, pdef, sys_obj],
+            0x03BA7030 if from_caller else 0x03BA6BAC,
+            [event_res if from_caller else ubin, pdef, sys_obj],
             mem_patches=[
+                TraceMemPatch(event_res + 0x58, _be32(ubin)),
                 TraceMemPatch(ubin, hdr + sorted_ids + acts + cps),
                 TraceMemPatch(prop_tbl, props + trigs),
                 TraceMemPatch(pdef, _be32(0)),
@@ -114,6 +124,7 @@ def cases(linked=True):
                 TraceMemPatch(str_enum, b"Idle\x00"),
             ],
             calls=[
+                *caller_mock,
                 *init_mock,
                 TraceCallMock(target=0x03B9B7F0, ret_r3=0),
                 *(
@@ -123,6 +134,12 @@ def cases(linked=True):
                 ),
                 TraceCallMock(target=0x03B9B7F0, ret_r3=0xFFFFFFFF),
                 TraceCallMock(target=0x03B9CB08, ret_r3=0),
+                # Without matched children the preset index is the first to reach the condition.
+                *(
+                    [TraceCallMock(target=0x03B94E0C, ret_r3=5)]
+                    if container_def_type == 0 and child_range[0] > child_range[1]
+                    else []
+                ),
                 TraceCallMock(target=0x03B9B7F0, ret_r3=0),
                 TraceCallMock(target=0x03B9B7F0, ret_r3=0),
                 *(
@@ -138,3 +155,6 @@ def cases(linked=True):
     yield build_case(container_def_type=0, prop_def_type=1, child_range=(6, 8), trig_range=(0, 2))
     yield build_case(container_def_type=0, prop_def_type=1, child_range=(6, 6), trig_range=(0, 0))
     yield build_case(container_def_type=1, prop_def_type=1, child_range=(6, 8), trig_range=(0, 2))
+    yield build_case(container_def_type=0, prop_def_type=1, child_range=(7, 6), trig_range=(0, 2))
+    if linked:
+        yield build_case(from_caller=True)
