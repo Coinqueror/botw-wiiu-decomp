@@ -11,9 +11,10 @@ namespace uking::action {
 
 namespace {
 
+constexpr u32 kEmptyCharAddr = 0x10263a00u;
+
 #if BOTW_GUEST_LAYOUT
 constexpr u32 kSafeStringVtable = 0x10263910u;
-constexpr u32 kEmptyCharAddr = 0x10263a00u;
 constexpr u32 kAngleMaskAddr = 0x1031c9f4u;
 constexpr u32 kAngleToDegScaleAddr = 0x1058039cu;
 
@@ -92,20 +93,19 @@ struct ZoraRideActionDispatchParams {
 };
 BOTW_CHECK_SIZE(ZoraRideActionDispatchParams, 0x2c);
 
-#if BOTW_GUEST_LAYOUT
-void initGuestSafeStringWithVtbl(sead::SafeString& out, u32 guest_str_addr) {
-    out.mStringTop = gptr<const char>::from_raw(guest_str_addr);
-    out.mVtable = gptr<const void>::from_raw(kSafeStringVtable);
-}
-
-bool compareGuestStrings(const char* lhs, const char* rhs) {
-    if (lhs == rhs) {
+// Compares two strings once both are terminated. `lhs_top` is the left text from before the right
+// string was terminated. Only the pointer check uses it: the characters are read through the
+// string again, since a termination may have moved the text.
+bool isTerminatedStringEqual(const void* lhs, const char* lhs_top, const void* rhs) {
+    const char* rhs_text = detail::readPtr<const char>(rhs, 0x0);
+    if (lhs_top == rhs_text) {
         return true;
     }
+    const char* lhs_text = detail::readPtr<const char>(lhs, 0x0);
     const u8 nul = detail::readGlobal<u8>(kEmptyCharAddr);
     for (u32 i = 0; i < 0x80001u; ++i) {
-        const u8 c1 = static_cast<u8>(lhs[i]);
-        const u8 c2 = static_cast<u8>(rhs[i]);
+        const u8 c1 = static_cast<u8>(lhs_text[i]);
+        const u8 c2 = static_cast<u8>(rhs_text[i]);
         if (c1 != c2) {
             return false;
         }
@@ -114,6 +114,12 @@ bool compareGuestStrings(const char* lhs, const char* rhs) {
         }
     }
     return false;
+}
+
+#if BOTW_GUEST_LAYOUT
+void initGuestSafeStringWithVtbl(sead::SafeString& out, u32 guest_str_addr) {
+    out.mStringTop = gptr<const char>::from_raw(guest_str_addr);
+    out.mVtable = gptr<const void>::from_raw(kSafeStringVtable);
 }
 
 bool isAnimName(void* actor, u32 layer, u32 sub_layer, u32 target_str_addr) {
@@ -125,8 +131,7 @@ bool isAnimName(void* actor, u32 layer, u32 sub_layer, u32 target_str_addr) {
     detail::vcallAt<void>(cur, 0x4, 0x1c);
     const char* cur_ptr = detail::readPtr<const char>(cur, 0x0);
     detail::vcallAt<void>(target.ptr(), 0x4, 0x1c);
-    const char* target_ptr = detail::readPtr<const char>(target.ptr(), 0x0);
-    return compareGuestStrings(cur_ptr, target_ptr);
+    return isTerminatedStringEqual(cur, cur_ptr, target.ptr());
 }
 
 std::array<be<u32>, 2> loadKeyPair(u32 addr) {
@@ -184,24 +189,9 @@ bool matchActorSubName(void* actor, u32 idx) {
     void* sub_str = detail::fieldPtr(actor, 0x91c);
     detail::vcallAt<void>(sub_str, 0x4, 0x1c);
     detail::vcallAt<void>(sub_str, 0x4, 0x1c);
-    const char* s1 = detail::readPtr<const char>(actor, 0x91c);
+    const char* sub_top = detail::readPtr<const char>(sub_str, 0x0);
     detail::vcallAt<void>(ss, 0x4, 0x1c);
-    const char* s2 = detail::readPtr<const char>(ss, 0x0);
-    if (s1 == s2) {
-        return true;
-    }
-    const u8 nul = detail::readGlobal<u8>(0x10263a00u);
-    for (u32 i = 0; i < 0x80001u; ++i) {
-        const u8 c1 = static_cast<u8>(s1[i]);
-        const u8 c2 = static_cast<u8>(s2[i]);
-        if (c1 != c2) {
-            return false;
-        }
-        if (c1 == nul) {
-            return true;
-        }
-    }
-    return false;
+    return isTerminatedStringEqual(sub_str, sub_top, ss);
 }
 
 [[maybe_unused]] void ai_PlayerZoraRide_calc_02d30f5c(ksys::act::ai::Ai* self) {
@@ -511,8 +501,9 @@ void PlayerZoraRide::calc_() {
                 botw::abi::call<void>(kStopAsLowerAddr, detail::ptrOf(mActor), neg_one);
             } else if (isAnimName(detail::ptrOf(mActor), 0u, 1u, kStrStateGAddr) ||
                        isAnimName(detail::ptrOf(mActor), 0u, 1u, kStrStateHAddr)) {
-                if (matchActorSubName(detail::ptrOf(mActor), 0u) &&
-                    ((detail::readField<u32>(detail::ptrOf(mActor), 0x83c) >> 3) & 1u) == 0u) {
+                actor = detail::ptrOf(mActor);
+                if (matchActorSubName(actor, 0u) &&
+                    ((detail::readField<u32>(actor, 0x83c) >> 3) & 1u) == 0u) {
                     botw::abi::call<void>(kRequestAsLowerAddr, detail::ptrOf(mActor),
                                           detail::globalPtr(kStrStateBAddr), 0u, neg_one);
                     mAimLowerActive = 0u;
@@ -636,30 +627,14 @@ void PlayerZoraRide::calc_() {
             botw::abi::call<void>(kApplyAsStateIfReadyAddr, detail::ptrOf(mActor), 1u);
             botw::abi::call<void>(kStopAsLowerAddr, detail::ptrOf(mActor), neg_one);
         }
-    } else if (!checkTagA(detail::ptrOf(mActor), 1u)) {
-        return;
-    } else {
-        botw::GuestLocal<sead::SafeString> target_ss;
-        void* target = botw::abi::call<void*>(kMakeAnimSafeStringAddr, target_ss.ptr(),
-                                              detail::globalPtr(kStrAnimPairCheckAddr), 0u);
-        void* cur = botw::abi::call<void*>(kGetAsNameAddr,
-                                           detail::readPtr(detail::ptrOf(mActor), 0x394), 1u, 1u);
-        const bool equal = botw::abi::call<u32>(kSafeStringEqualsAddr, cur, target) != 0u;
-        botw::abi::call<void>(kDestroyTrivialObjectAddr, target_ss.ptr(), 2u);
-        if (equal &&
-            botw::abi::call<u32>(kCheckAsStateAddr, detail::readPtr(detail::ptrOf(mActor), 0x394),
-                                 1u, 1u) != 0u) {
-            botw::abi::call<void>(kApplyAsStateIfReadyAddr, detail::ptrOf(mActor), 1u);
-        }
-        return;
     }
 
     if (checkTagA(detail::ptrOf(mActor), 1u)) {
+        actor = detail::ptrOf(mActor);
         botw::GuestLocal<sead::SafeString> target_ss;
         void* target = botw::abi::call<void*>(kMakeAnimSafeStringAddr, target_ss.ptr(),
                                               detail::globalPtr(kStrAnimPairCheckAddr), 0u);
-        void* cur = botw::abi::call<void*>(kGetAsNameAddr,
-                                           detail::readPtr(detail::ptrOf(mActor), 0x394), 1u, 1u);
+        void* cur = botw::abi::call<void*>(kGetAsNameAddr, detail::readPtr(actor, 0x394), 1u, 1u);
         const bool equal = botw::abi::call<u32>(kSafeStringEqualsAddr, cur, target) != 0u;
         botw::abi::call<void>(kDestroyTrivialObjectAddr, target_ss.ptr(), 2u);
         if (equal &&

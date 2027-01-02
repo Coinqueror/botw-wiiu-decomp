@@ -638,6 +638,8 @@ def caller_cases(linked):
 
 def zora_ride_cases(linked):
     as_ctrl = 0x88024000
+    other = 0x8802A000
+    other_as_ctrl = 0x8802D000
     params = 0x88026000
     ret_ss = 0x88027000
     base_str = 0x88028000
@@ -648,10 +650,13 @@ def zora_ride_cases(linked):
     def mock(target, ret=0, out_writes=None):
         return TraceCallMock(target, ret, out_writes=out_writes or [])
 
-    def compare_pair(calls, lhs_ptr, rhs_ptr):
+    def write_word(addr, val):
+        return TraceOutWrite(1, 0, addr, struct.pack(">I", val))
+
+    def compare_pair(calls, last_writes=None):
         calls.append(mock(0x04F00000))
         calls.append(mock(0x04F00000))
-        calls.append(mock(0x04F00000))
+        calls.append(mock(0x04F00000, out_writes=last_writes))
 
     def make_case(
         *,
@@ -670,6 +675,7 @@ def zora_ride_cases(linked):
         base_yaw=0,
         timer_val=0.0,
         lower_state="none",
+        lower_how="ptr",
         lower_ready=1,
         tag_a=0,
         sub0=0,
@@ -684,6 +690,9 @@ def zora_ride_cases(linked):
         as11_ready=0,
         sensor=0,
         tail_eq=0,
+        scale=1.0,
+        swap_in_sub0=0,
+        swap_in_tail=0,
     ):
         case = TraceCase(entry, [AI])
         set_word(case, AI, PLAYER)
@@ -714,17 +723,34 @@ def zora_ride_cases(linked):
         set_word(case, PLAYER + 0x8E4, 0x10)
 
         set_word(case, 0x1031C9F4, 0xFFFFFFFF)
-        set_word(case, 0x1058039C, struct.unpack(">I", struct.pack(">f", 1.0))[0])
+        case.mem_patches.append(TraceMemPatch(0x1058039C, struct.pack(">f", scale)))
         set_word(case, 0x10467E08, 0)
         set_word(case, 0x10580390, base_yaw & 0xFFFFFFFF)
 
         case.mem_patches.append(TraceMemPatch(base_str, b"Alpha\0"))
         case.mem_patches.append(TraceMemPatch(copy_str, b"Alpha\0"))
-        case.mem_patches.append(TraceMemPatch(alt_str, b"Beta\0"))
+        case.mem_patches.append(TraceMemPatch(alt_str, b"Alpine\0"))
         set_string(case, PLAYER + 0x91C, base_str)
         set_string(case, 0x10523770 + 0 * 8, base_str if sub0 == 1 else copy_str if sub0 == 2 else alt_str)
         set_string(case, 0x10523770 + 1 * 8, base_str if sub1 == 1 else copy_str if sub1 == 2 else alt_str)
         set_string(case, 0x10523770 + 6 * 8, base_str if sub6 == 1 else copy_str if sub6 == 2 else alt_str)
+
+        # The runner compares printable text behind a stack pointer, so the event keys are text.
+        for addr, keys in [
+            (0x101DDD98, b"EventsA\0"),
+            (0x101DDDA0, b"EventsB\0"),
+            (0x101DDDA8, b"EventsC\0"),
+            (0x101DDDB0, b"EventsD\0"),
+        ]:
+            case.mem_patches.append(TraceMemPatch(addr, keys))
+
+        # A second actor for the calls that replace the one the action holds.
+        set_word(case, other + 0x394, other_as_ctrl)
+        set_word(case, other + 0xE8, VTABLE)
+        set_word(case, other + 0x83C, 8)
+        set_word(case, other + 0x844, 0x100)
+        set_word(case, other + 0x8E4, 0x10)
+        set_string(case, other + 0x91C, base_str)
 
         calls = case.calls
         str_idx = 0
@@ -736,26 +762,28 @@ def zora_ride_cases(linked):
             set_string(case, addr, ptr)
             return addr
 
-        def check_anim(target_addr, mode):
-            if mode == "ptr":
-                ptr = target_addr
-            elif mode == "eq":
-                # Copy string bytes from a known placeholder? Use different addr for mismatch,
-                # or exact addr for match since target string contents aren't copied into repo.
-                ptr = target_addr
-            else:
-                ptr = alt_str
-            ss = next_ret_ss(ptr)
-            calls.append(mock(0x0370E458, ss))
-            compare_pair(calls, ptr, target_addr)
-            return mode in ("ptr", "eq")
+        def lower_mode(state):
+            return lower_how if lower_state == state else "none"
 
-        def check_sub(idx, mode):
+        def check_anim(target_addr, mode):
+            # "ptr" shares the text, "copy" has equal text elsewhere, and "moved" gets its
+            # equal text while the other string is terminated.
+            ptr = {"ptr": target_addr, "copy": copy_str}.get(mode, alt_str)
+            ss = next_ret_ss(ptr)
+            if mode == "copy":
+                case.mem_patches.append(TraceMemPatch(target_addr, b"Alpha\0"))
+            calls.append(mock(0x0370E458, ss))
+            compare_pair(calls, [write_word(ss, target_addr)] if mode == "moved" else None)
+            return mode in ("ptr", "copy", "moved")
+
+        def check_sub(idx, mode, last_writes=None):
             if not linked:
                 ss = 0x10523770 + idx * 8
                 calls.append(mock(0x02D331B4, ss))
-            compare_pair(calls, base_str, base_str)
-            return mode in (1, 2)
+            if mode == 3:
+                last_writes = [write_word(PLAYER + 0x91C, alt_str)]
+            compare_pair(calls, last_writes)
+            return mode in (1, 2, 3)
 
         def read_angle():
             if not linked:
@@ -777,7 +805,13 @@ def zora_ride_cases(linked):
             calls.append(mock(0x03712D8C, tag_a))
             if tag_a == 1:
                 if not linked:
-                    calls.append(mock(0x02CFE78C, ret_ss + 0x70))
+                    calls.append(
+                        mock(
+                            0x02CFE78C,
+                            ret_ss + 0x70,
+                            [write_word(AI, other)] if swap_in_tail else None,
+                        )
+                    )
                 ptr = 0x101DDE48 if tail_eq else alt_str
                 ss = next_ret_ss(ptr)
                 calls.append(mock(0x0370E458, ss))
@@ -785,10 +819,7 @@ def zora_ride_cases(linked):
                     calls.append(mock(0x02CFE6A4, 1 if tail_eq else 0))
                     calls.append(mock(0x02CFE690))
                 else:
-                    calls.append(mock(0x04F00000))
-                    calls.append(mock(0x04F00000))
-                    calls.append(mock(0x04F00000))
-                    calls.append(mock(0x04F00000))
+                    compare_pair(calls)
                 if tail_eq:
                     calls.append(mock(0x0370E3BC, as11_ready))
                     if as11_ready:
@@ -829,16 +860,16 @@ def zora_ride_cases(linked):
                 )
                 if use_aim:
                     read_angle()
-                    angle = float(yaw_idx - base_yaw)
+                    angle = (yaw_idx - base_yaw) * scale
                     if not aim_active:
                         if angle < -180.0 or angle > 70.0:
-                            if check_anim(0x101DDE8C, "ptr" if lower_state == "d" else "none"):
+                            if check_anim(0x101DDE8C, lower_mode("d")):
                                 calls.append(mock(0x02D4B63C))
                             calls.append(mock(0x03713060))
                             calls.append(mock(0x02D4B4F8))
                         else:
                             ready = True
-                            if check_anim(0x101DDEA0, "ptr" if lower_state == "e" else "none"):
+                            if check_anim(0x101DDEA0, lower_mode("e")):
                                 calls.append(mock(0x0370E3BC, lower_ready))
                                 ready = bool(lower_ready)
                             if ready:
@@ -846,13 +877,13 @@ def zora_ride_cases(linked):
                                 calls.append(mock(0x02D4B4F8))
                     else:
                         if -110.0 < angle < 0.0:
-                            if check_anim(0x101DDEA0, "ptr" if lower_state == "e" else "none"):
+                            if check_anim(0x101DDEA0, lower_mode("e")):
                                 calls.append(mock(0x02D4B63C))
                             calls.append(mock(0x03713060))
                             calls.append(mock(0x02D4B4F8))
                         else:
                             ready = True
-                            if check_anim(0x101DDE8C, "ptr" if lower_state == "d" else "none"):
+                            if check_anim(0x101DDE8C, lower_mode("d")):
                                 calls.append(mock(0x0370E3BC, lower_ready))
                                 ready = bool(lower_ready)
                             if ready:
@@ -860,34 +891,35 @@ def zora_ride_cases(linked):
                                 calls.append(mock(0x02D4B4F8))
                 else:
                     calls.append(mock(0x037924B4))
-                    if check_anim(0x101DDEB4, "ptr" if lower_state == "f" else "none"):
+                    if check_anim(0x101DDEB4, lower_mode("f")):
                         if not (timer_val > 1.1920928955078125e-7):
                             calls.append(mock(0x02D4B63C))
-                    elif check_anim(0x101DDEC4, "ptr" if lower_state == "g" else "none"):
+                    elif check_anim(0x101DDEC4, lower_mode("g")):
                         calls.append(mock(0x02D4B4F8))
-                    elif check_anim(0x101DDED4, "ptr" if lower_state == "h" else "none"):
+                    elif check_anim(0x101DDED4, lower_mode("h")):
                         if not (timer_val > 1.1920928955078125e-7):
                             calls.append(mock(0x02D4B4F8))
-                    elif check_anim(0x101DDE68, "ptr" if lower_state == "b" else "none"):
+                    elif check_anim(0x101DDE68, lower_mode("b")):
                         calls.append(mock(0x0370E3BC, lower_ready))
                         if lower_ready:
                             calls.append(mock(0x02D4B63C))
             else:
                 calls.append(mock(0x03712D8C, tag_a))
                 if tag_a == 1:
-                    if check_anim(0x101DDEB4, "ptr" if lower_state == "f" else "none"):
+                    if check_anim(0x101DDEB4, lower_mode("f")):
                         calls.append(mock(0x02D4B63C))
-                    elif check_anim(0x101DDEC4, "ptr" if lower_state == "g" else "none") or check_anim(
-                        0x101DDED4, "ptr" if lower_state == "h" else "none"
+                    elif check_anim(0x101DDEC4, lower_mode("g")) or check_anim(
+                        0x101DDED4, lower_mode("h")
                     ):
-                        if check_sub(0, sub0) and ((flags_83c >> 3) & 1) == 0:
+                        swap = [write_word(AI, other)] if swap_in_sub0 else None
+                        if check_sub(0, sub0, swap) and ((flags_83c >> 3) & 1) == 0:
                             calls.append(mock(0x02D4B4F8))
                         else:
                             read_angle()
                             calls.append(mock(0x03713060))
                             calls.append(mock(0x02D4B4F8))
-                    elif check_anim(0x101DDE68, "ptr" if lower_state == "b" else "none") or check_anim(
-                        0x101DDEA0, "ptr" if lower_state == "e" else "none"
+                    elif check_anim(0x101DDE68, lower_mode("b")) or check_anim(
+                        0x101DDEA0, lower_mode("e")
                     ):
                         calls.append(mock(0x0370E3BC, lower_ready))
                         if lower_ready:
@@ -1000,6 +1032,103 @@ def zora_ride_cases(linked):
     # Byte-compare miss paths for string equality loops
     yield make_case(fc4=1, anim_c="none", anim_a="none", lower_state="none")
     yield make_case(v59c=0, tag_a=1, lower_state="b", lower_ready=0, sub6=2, sub1=0, anim_a="none", tail_eq=1, as11_ready=0)
+    # Aim angle outside and inside both ranges, on their limits, and not a number
+    for lower in ["d", "none"]:
+        yield make_case(aim_active=0, yaw_idx=71, lower_state=lower)
+        yield make_case(aim_active=0, yaw_idx=-181, lower_state=lower)
+    for lower in ["e", "none"]:
+        yield make_case(aim_active=1, yaw_idx=-50, lower_state=lower)
+    for yaw in [70, -180]:
+        yield make_case(aim_active=0, yaw_idx=yaw)
+    for yaw in [0, -110]:
+        yield make_case(aim_active=1, yaw_idx=yaw)
+    for active in [0, 1]:
+        yield make_case(aim_active=active, yaw_idx=1, scale=float("nan"))
+    # The angle difference is printable text, which the runner compares behind the pointer.
+    yield make_case(yaw_idx=0x41424301, base_yaw=1)
+    yield make_case(
+        v59c=0, tag_a=1, lower_state="g", yaw_idx=0x41424301, base_yaw=1
+    )
+    # The timer on its limit and not a number
+    for lower in ["f", "h"]:
+        yield make_case(flags_840=0, timer_val=1.1920928955078125e-7, lower_state=lower)
+        yield make_case(flags_840=0, timer_val=float("nan"), lower_state=lower)
+    # The aim starts while the button is held
+    yield make_case(sub1=1, hold=1, spec_a=1, trig_c=1)
+    yield make_case(sub1=1, hold=1, spec_b=1, trig_d=1)
+    yield make_case(anim_a="ptr", sub1=1, tag_a=1, trig_b_2d=1, hold=1, spec_a=1)
+    yield make_case(anim_a="none", sub1=1, tag_a=1, trig_b_2d=1, hold=1, spec_a=1)
+    # Strings with equal text in another place, and text that moves during the comparison
+    for how in ["copy", "moved"]:
+        yield make_case(fc4=1, anim_c=how, c_ready=0, anim_a=how)
+        yield make_case(anim_a=how, trig_b=0, sub1=0, sensor=1)
+        for lower in "de":
+            for active, yaw in [(0, 71), (0, 0), (1, -50), (1, 10)]:
+                yield make_case(
+                    aim_active=active, yaw_idx=yaw, lower_state=lower, lower_how=how
+                )
+        for lower in "fghb":
+            yield make_case(flags_840=0, lower_state=lower, lower_how=how)
+        for lower in "fghbe":
+            yield make_case(v59c=0, tag_a=1, lower_state=lower, lower_how=how)
+    yield make_case(sub1=3, trig_c=1)
+    # The actor is replaced while a string is compared or created
+    yield make_case(v59c=0, tag_a=1, lower_state="g", sub0=1, swap_in_sub0=1)
+    yield make_case(v59c=0, tag_a=1, lower_state="h", sub0=2, swap_in_sub0=1)
+    yield make_case(anim_a="none", tag_a=1, tail_eq=1, as11_ready=1, swap_in_tail=1)
+    yield make_case(sub1=1, tag_a=1, tail_eq=1, as11_ready=1, swap_in_tail=1)
+
+
+def zora_ride_enter_cases(linked):
+    as_ctrl = 0x88024000
+    as_state = 0x88025000
+    matrix = 0x88026000
+
+    def make_case(*, busy=0, found=1, angles=(0.0, 0.0)):
+        case = TraceCase(0x02CFC63C, [AI, NAME])
+        set_word(case, AI, PLAYER)
+        set_word(case, PLAYER + 0xE8, VTABLE)
+        set_word(case, VTABLE + 0x9A4, 0x04F009A4)
+        set_word(case, PLAYER + 0x390, as_state)
+        set_word(case, PLAYER + 0x394, as_ctrl)
+        set_word(case, PLAYER + 0x8E0, 0)
+        set_word(case, as_state + 0xD0, busy << 23)
+        for offset, value in [(0x204, 7.5), (0x214, 1.0), (0x224, -3.25)]:
+            case.mem_patches.append(
+                TraceMemPatch(PLAYER + offset, struct.pack(">f", value))
+            )
+        for offset, value in [(0x08, 0.5), (0x0C, 2.25), (0x28, 0.25), (0x2C, 4.0)]:
+            case.mem_patches.append(
+                TraceMemPatch(matrix + offset, struct.pack(">f", value))
+            )
+        base_enter = [0x04004FD8, 0x02D5A5A4] if linked else [0x02C64378]
+        case.calls = [TraceCallMock(target) for target in base_enter]
+        if busy:
+            case.calls.append(TraceCallMock(0x02D4AD40))
+            return case
+        case.calls.append(TraceCallMock(0x03172CC0, found))
+        if found:
+            for angle in angles:
+                if not linked:
+                    case.calls.append(TraceCallMock(0x030E3A9C, matrix))
+                case.calls.append(TraceCallMock(0x04210E90, ret_f1=angle))
+        case.calls += [
+            TraceCallMock(0x03713060),
+            TraceCallMock(0x02D4AD40),
+            TraceCallMock(0x04F009A4),
+            TraceCallMock(0x031F9D20 if linked else 0x031F9D70),
+        ]
+        return case
+
+    yield make_case(busy=1)
+    yield make_case(found=0)
+    # The product is not rounded before the subtraction.
+    for angles in [
+        (0.5, 0.75),
+        (1.100000023841858, -2.299999952316284),
+        (1.0, 1.0000001192092896),
+    ]:
+        yield make_case(angles=angles)
 
 
 def ai_zora_ride_calc_cases(linked):
@@ -1013,11 +1142,8 @@ def ai_zora_ride_calc_cases(linked):
     alt_str = 0x88028400
     copy_str = 0x88028200
 
-    def mock(target, ret=0):
-        return TraceCallMock(target, ret)
-
-    def compare_pair(calls):
-        calls.extend([mock(0x04F00000), mock(0x04F00000), mock(0x04F00000)])
+    def mock(target, ret=0, out_writes=None):
+        return TraceCallMock(target, ret, out_writes=out_writes or [])
 
     def make_case(
         *,
@@ -1062,9 +1188,10 @@ def ai_zora_ride_calc_cases(linked):
         set_word(case, PLAYER + 0x844, flag_844)
         set_word(case, PLAYER + 0x8E0, 0)
         set_word(case, PLAYER + 0x1298, sub_1298)
+        case.mem_patches.append(TraceMemPatch(0x101E2638, b"EventsE\0"))
         case.mem_patches.append(TraceMemPatch(base_str, b"Alpha\0"))
         case.mem_patches.append(TraceMemPatch(copy_str, b"Alpha\0"))
-        case.mem_patches.append(TraceMemPatch(alt_str, b"Beta\0"))
+        case.mem_patches.append(TraceMemPatch(alt_str, b"Alpine\0"))
         set_string(case, PLAYER + 0x91C, base_str)
         set_string(
             case,
@@ -1082,8 +1209,11 @@ def ai_zora_ride_calc_cases(linked):
         def check_sub(idx, mode):
             if not linked:
                 calls.append(mock(0x02D331B4, 0x10523770 + idx * 8))
-            compare_pair(calls)
-            return mode in (1, 2)
+            # Mode 3 moves the left text while the right string is terminated.
+            move = [TraceOutWrite(1, 0, PLAYER + 0x91C, struct.pack(">I", alt_str))]
+            calls.extend([mock(0x04F00000), mock(0x04F00000)])
+            calls.append(mock(0x04F00000, out_writes=move if mode == 3 else None))
+            return mode in (1, 2, 3)
 
         if not init_done:
             calls.append(mock(0x0378AF6C, mgr if mgr_valid else 0))
@@ -1146,6 +1276,8 @@ def ai_zora_ride_calc_cases(linked):
     yield make_case(init_done=1, flag_844=0, sub_ret=0, has_g=1, sub6=0, sub5=0, flag_91=0, final_mgr=0)
     yield make_case(init_done=1, flag_844=0, sub_ret=1)
     yield make_case(init_done=1, has_g=0, sub5=1, key_b=1, final_mgr=1)
+    yield make_case(init_done=1, has_g=0, sub5=3, key_b=0)
+    yield make_case(init_done=1, has_g=1, sub6=0, sub5=3, key_b=0)
 
 
 def cases(linked=True):
@@ -1154,4 +1286,5 @@ def cases(linked=True):
     yield from message_and_horse_cases()
     yield from caller_cases(linked)
     yield from zora_ride_cases(linked)
+    yield from zora_ride_enter_cases(linked)
     yield from ai_zora_ride_calc_cases(linked)
