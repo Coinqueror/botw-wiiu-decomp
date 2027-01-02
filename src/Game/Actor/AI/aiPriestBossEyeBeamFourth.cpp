@@ -20,10 +20,13 @@ constexpr u32 kPriestBossSetDynamicParamVec3 = 0x02818a1cu;
 constexpr u32 kPriestBossSetAITreeVarVec3 = 0x0281885cu;
 constexpr u32 kPriestBossGetAimWorldPos = 0x02b62a40u;
 
+// The whole source is read before the destination is written, because they can overlap.
 void copyVec3Bits(void* dst, const void* src_x, const void* src_y, const void* src_z) {
-    std::memcpy(dst, src_x, sizeof(u32));
-    std::memcpy(static_cast<u8*>(dst) + 4, src_y, sizeof(u32));
-    std::memcpy(static_cast<u8*>(dst) + 8, src_z, sizeof(u32));
+    u32 bits[3];
+    std::memcpy(&bits[0], src_x, sizeof(u32));
+    std::memcpy(&bits[1], src_y, sizeof(u32));
+    std::memcpy(&bits[2], src_z, sizeof(u32));
+    std::memcpy(dst, bits, sizeof(bits));
 }
 
 void setTargetPosParam(ksys::act::ai::ActionBase* child, void* value, const char* key_name) {

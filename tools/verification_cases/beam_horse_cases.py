@@ -18,6 +18,51 @@ def _mp(addr, *vals):
     )
 
 
+# The oracle only compares strings that are printable ASCII. The Japanese child names are replaced
+# with short tags (they have to fit in the original string), so that a check for the wrong child is
+# found.
+PRIEST_NAME_TAGS = {
+    0x1013D6C8: b"Search",
+    0x1013D6D0: b"Aim",
+    0x1013D6D8: b"Fire",
+    0x1013D6E0: b"Wait",
+    0x1013D6F4: b"FastAim",
+    0x1013D704: b"Charge",
+}
+HORSE_NAME_TAGS = {
+    0x102AA554: b"Obey",
+    0x102AA55C: b"Throw",
+    0x102AA56C: b"Buck",
+}
+
+# Vectors on the stack are only compared if their bytes are a printable string, too.
+VEC3_TEXT = b"ABCDEFGHIJK\0"
+
+
+def _name_tags(tags):
+    return [TraceMemPatch(addr, tag + b"\0") for addr, tag in tags.items()]
+
+
+def _vec3_params(nodes, hashes):
+    """Vec3 parameters of an action, so that the values that are set are compared."""
+    return [
+        _mp(
+            nodes + 0x40 * i,
+            nodes + 0x40 * (i + 1) if i + 1 < len(hashes) else 0,
+            name_hash,
+            0,
+            nodes + 0x40 * i + 0x20,
+            0x00030000,
+        )
+        for i, name_hash in enumerate(hashes)
+    ]
+
+
+def _set_word(addr, *vals):
+    """A change that a mocked call makes, to compare what is read again after the call."""
+    return TraceOutWrite(1, 0, addr, _pack(*vals))
+
+
 def _priest_boss_eye_beam_fourth_cases(linked):
     entry = 0x02817BB8
     base = 0x88100000
@@ -34,6 +79,10 @@ def _priest_boss_eye_beam_fourth_cases(linked):
     child_vt = base + 0x3200
     sub_child_vt = base + 0x3400
     aim_world_pos = base + 0x3600
+    actor2 = base + 0x4000
+    params = base + 0x4400
+    hash_target_pos = 0x1000
+    hash_aim_target_pos = 0x1001
 
     fn_v34 = 0x0400A100
     fn_v35 = 0x0400A104
@@ -51,10 +100,12 @@ def _priest_boss_eye_beam_fourth_cases(linked):
     fn_child_cur = 0x0400A134
     fn_meta_rtti = 0x0400A138
 
-    def base_patches(flag_a0=0, flag_a1=0, child_flags=0, sub_flags=0, rtti_ok=1, child_count=1):
+    def base_patches(flag_a0=0, flag_a1=0, child_flags=0, dest=dest_pos):
         return [
+            *_name_tags(PRIEST_NAME_TAGS),
+            *_vec3_params(params, [hash_target_pos, hash_aim_target_pos]),
             _mp(self_ptr, actor, 0, 0, self_vt),
-            _mp(self_ptr + 0x94, dest_pos),
+            _mp(self_ptr + 0x94, dest),
             _mp(self_ptr + 0x9C, meta_unit),
             TraceMemPatch(self_ptr + 0xA0, bytes([flag_a0, flag_a1, 0, 0])),
             _mp(actor + 0x204, 0x3F800000),
@@ -72,27 +123,31 @@ def _priest_boss_eye_beam_fourth_cases(linked):
             _mp(self_vt + 0x15C, fn_v42),
             _mp(self_vt + 0x164, fn_v43),
             _mp(self_vt + 0x16C, fn_v44),
-            _mp(child + 0x08, child_flags, child_vt),
+            _mp(actor2 + 0x204, 5.0),
+            _mp(actor2 + 0x214, 6.0),
+            _mp(actor2 + 0x224, 7.0),
+            _mp(child + 0x04, params, child_flags, child_vt),
             _mp(child_vt + 0x24, fn_child_fail),
             _mp(child_vt + 0x2C, fn_child_fin),
             _mp(child_vt + 0xC4, fn_child_num),
             _mp(child_vt + 0xD4, fn_child_cur),
             _mp(child_vt + 0xF4, fn_child_get),
-            _mp(sub_child + 0x08, sub_flags, sub_child_vt),
+            _mp(sub_child + 0x04, params, 0, sub_child_vt),
             _mp(sub_child_vt + 0xC4, fn_child_num),
             _mp(sub_child_vt + 0xD4, fn_child_cur),
             _mp(sub_child_vt + 0xF4, fn_child_get),
-            _mp(child2 + 0x08, 0, sub_child_vt),
+            _mp(child2 + 0x04, params, 0, sub_child_vt),
             _mp(aim_world_pos, 10.0, 20.0, 30.0),
-            _mp(0x10486FBC, rtti_ok),
+            _mp(0x10549DD0, 10.0, 20.0, 30.0),
+            _mp(0x10486FBC, 1),
             _mp(0x1048712C, 0x1013D680),
             _mp(0x10463F38, 0),
         ]
 
-    def mock_clear_beam(res=0):
+    def mock_clear_beam(res=0, out_writes=()):
         if not linked:
-            return [TraceCallMock(0x02817770)]
-        out = [TraceCallMock(0x037966A8, res)]
+            return [TraceCallMock(0x02817770, out_writes=list(out_writes))]
+        out = [TraceCallMock(0x037966A8, res, out_writes=list(out_writes))]
         if res:
             out.extend([TraceCallMock(0x0344AE90), TraceCallMock(0x0344AFC8)])
         return out
@@ -110,34 +165,28 @@ def _priest_boss_eye_beam_fourth_cases(linked):
             out.append(TraceCallMock(0x031F9D20))
         return out
 
-    def mock_set_param(flags, *, recurse_count=1, with_parent=False):
+    def mock_set_param(flags, *, name_hash=hash_target_pos, recurse_count=1, with_parent=False):
+        set_param = TraceCallMock(0x030EB970, name_hash) if linked else TraceCallMock(0x0281885C, 1)
         out = []
         if flags & 0x80:
             out.append(TraceCallMock(fn_child_num, recurse_count))
             for _ in range(recurse_count):
                 out.append(TraceCallMock(fn_child_get, sub_child))
-                if not linked:
-                    out.append(TraceCallMock(0x02818A1C, 1))
-                else:
-                    out.append(TraceCallMock(0x030EC10C, 0))
+                out.append(set_param if linked else TraceCallMock(0x02818A1C, 1))
         else:
-            if not linked:
-                out.append(TraceCallMock(0x0281885C, 1))
-            else:
-                out.append(TraceCallMock(0x030EC10C, 0))
+            out.append(set_param)
             if flags & 0x10:
                 out.append(TraceCallMock(fn_child_cur, child2 if with_parent else 0))
                 if with_parent:
-                    if not linked:
-                        out.append(TraceCallMock(0x0281885C, 1))
-                    else:
-                        out.append(TraceCallMock(0x030EC10C, 0))
+                    out.append(set_param)
         return out
 
     def mock_aim_world():
-        if not linked:
-            return [TraceCallMock(0x02B62A40, aim_world_pos)]
-        return [TraceCallMock(0x02D49F40, aim_world_pos)]
+        # Without an object to aim at, the position is Vector3f::zero.
+        return [] if linked else [TraceCallMock(0x02B62A40, aim_world_pos)]
+
+    def mock_target_pos(out_writes=()):
+        return TraceCallMock(fn_v35, out_writes=[TraceOutWrite(0, 1, 0, VEC3_TEXT), *out_writes])
 
     def mock_set_failed():
         return [] if linked else [TraceCallMock(0x030EA2E0)]
@@ -153,23 +202,31 @@ def _priest_boss_eye_beam_fourth_cases(linked):
         calls=[TraceCallMock(fn_v34, 1)],
     )
 
-    # 2. Target info missing -> setFailed.
-    yield TraceCase(
-        entry,
-        [self_ptr],
-        mem_patches=base_patches(),
-        calls=[
-            TraceCallMock(fn_v34, 0),
-            TraceCallMock(fn_v35, 0, out_writes=[TraceOutWrite(0, 1, 0, _pack(1.0, 2.0, 3.0))]),
-            TraceCallMock(0x037966A8, 0),
-        ]
-        + mock_set_failed(),
-    )
+    # 2. Target info missing -> setFailed. The actor is read again after each call, and the whole
+    # position is read before it is written.
+    for dest, v34_writes, v35_writes in (
+        (dest_pos, [], []),
+        (dest_pos, [_set_word(self_ptr, actor2)], []),
+        (dest_pos, [], [_set_word(self_ptr, actor2)]),
+        (actor + 0x214, [], []),
+        (actor + 0x220, [], []),
+    ):
+        yield TraceCase(
+            entry,
+            [self_ptr],
+            mem_patches=base_patches(dest=dest),
+            calls=[
+                TraceCallMock(fn_v34, 0, out_writes=v34_writes),
+                mock_target_pos(v35_writes),
+                TraceCallMock(0x037966A8, 0),
+            ]
+            + mock_set_failed(),
+        )
 
     def make_prefix(is_fin, is_fail):
         calls = [
             TraceCallMock(fn_v34, 0),
-            TraceCallMock(fn_v35, 0, out_writes=[TraceOutWrite(0, 1, 0, _pack(4.0, 5.0, 6.0))]),
+            mock_target_pos(),
             TraceCallMock(0x037966A8, 1),
             TraceCallMock(fn_get_cur, child),
             TraceCallMock(fn_child_fin, is_fin),
@@ -204,6 +261,12 @@ def _priest_boss_eye_beam_fourth_cases(linked):
                 mem_patches=base_patches(flag_a0=1, flag_a1=flag_a1),
                 calls=c,
             )
+
+    # "索敵" finished: flag_a0 is read after the beam is cleared.
+    c = make_prefix(1, 0) + [TraceCallMock(0x037B82E8, 1)]
+    c.extend(mock_clear_beam(out_writes=[_set_word(self_ptr + 0xA0, 0x01010000)]))
+    c.extend(mock_set_finished())
+    yield TraceCase(entry, [self_ptr], mem_patches=base_patches(), calls=c)
 
     # "照準" finished: flag_a0=0, flag_a0=1 (a1=0/1).
     c = make_prefix(1, 0) + [
@@ -250,23 +313,38 @@ def _priest_boss_eye_beam_fourth_cases(linked):
                 c.append(TraceCallMock(fn_v41))
         c.append(TraceCallMock(0x037B82E8, 1))  # is_search -> 1 -> AimTargetPos + TargetPos
         c.append(TraceCallMock(fn_get_cur, child))
-        c.extend(mock_set_param(0))
+        c.extend(mock_set_param(0, name_hash=hash_aim_target_pos))
         c.append(TraceCallMock(fn_get_cur, child))
         c.extend(mock_aim_world())
         c.extend(mock_set_param(0))
         yield TraceCase(entry, [self_ptr], mem_patches=base_patches(child_flags=0), calls=c)
 
-    # Running "照準" + Flag_80 recursion on first setDynamicParam + Flag_80 (0 children) on second.
-    c = make_prefix(0, 0) + [TraceCallMock(0x037B82E8, 0), TraceCallMock(0x037B82E8, 1)]
-    c.extend(mock_update_flags(has_as=0))
-    c.append(TraceCallMock(0x037B82E8, 0))  # is_search -> 0
-    c.append(TraceCallMock(0x037B82E8, 1))  # is_aim -> 1 -> AimTargetPos + TargetPos
-    c.append(TraceCallMock(fn_get_cur, child))
-    c.extend(mock_set_param(0x80, recurse_count=2))
-    c.append(TraceCallMock(fn_get_cur, child))
-    c.extend(mock_aim_world())
-    c.extend(mock_set_param(0x80, recurse_count=0))
-    yield TraceCase(entry, [self_ptr], mem_patches=base_patches(child_flags=0x80), calls=c)
+    # Running "照準": Flag_80 recursion and the Flag_DynamicParamChild loop for both parameters.
+    for child_flags, aim_count, pos_count, aim_parent, pos_parent in (
+        (0x80, 2, 0, False, False),
+        (0x80, 0, 2, False, False),
+        (0x10, 0, 0, True, False),
+        (0x10, 0, 0, False, True),
+    ):
+        c = make_prefix(0, 0) + [TraceCallMock(0x037B82E8, 0), TraceCallMock(0x037B82E8, 1)]
+        c.extend(mock_update_flags(has_as=0))
+        c.append(TraceCallMock(0x037B82E8, 0))  # is_search -> 0
+        c.append(TraceCallMock(0x037B82E8, 1))  # is_aim -> 1 -> AimTargetPos + TargetPos
+        c.append(TraceCallMock(fn_get_cur, child))
+        c.extend(
+            mock_set_param(
+                child_flags,
+                name_hash=hash_aim_target_pos,
+                recurse_count=aim_count,
+                with_parent=aim_parent,
+            )
+        )
+        c.append(TraceCallMock(fn_get_cur, child))
+        c.extend(mock_aim_world())
+        c.extend(mock_set_param(child_flags, recurse_count=pos_count, with_parent=pos_parent))
+        yield TraceCase(
+            entry, [self_ptr], mem_patches=base_patches(child_flags=child_flags), calls=c
+        )
 
     # Running other child + Flag_DynamicParamChild loop (with parent) + TargetPos branch.
     c = make_prefix(0, 0) + [
@@ -304,6 +382,14 @@ def _beam_move_cases(linked):
     hit_obj = base + 0x1A00
     self_vt = base + 0x2000
     rng_obj = base + 0x2200
+    actor2 = base + 0x2300
+    bodies2 = [base + 0x2400 + 0x100 * i for i in range(3)]
+    body38_3 = base + 0x2700
+    body30_3 = base + 0x2800
+    sub64_2 = base + 0x2900
+    sub64_3 = base + 0x2A00
+    list08_2 = base + 0x2B00
+    list08_3 = base + 0x2B40
 
     fn_v104 = 0x0400A200
     fn_v10c = 0x0400A204
@@ -334,6 +420,10 @@ def _beam_move_cases(linked):
             _mp(self_vt + 0x124, fn_v124),
             _mp(body30 + 0x64, s64),
             _mp(sub64 + 0x08, lst, mask0, mask1, 0, 0),
+            _mp(bodies2[0] + 0x64, sub64_2),
+            _mp(body30_3 + 0x64, sub64_3),
+            _mp(sub64_2 + 0x08, list08_2, mask0, mask1, 0, 0),
+            _mp(sub64_3 + 0x08, list08_3, mask0, mask1, 0, 0),
             _mp(0x1046C948, rng_obj),
             _mp(rng_obj, 0x12345678, 0x9ABCDEF0, 0x0F0F0F0F, 0xF0F0F0F0),
             _mp(0x10549DD0, 0.0, 0.0, 0.0),
@@ -380,10 +470,17 @@ def _beam_move_cases(linked):
     # 4. Has hit: v104=0, v114=1 -> bounce math (various dir/body38/sub64/idx combos).
     id_mtx = _pack(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
     zero_mtx = _pack(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-    for b38, s64, dx, dz, rot_bytes, idx4, idx3 in (
-        (body38, sub64, 3.0, 4.0, id_mtx, 0, 1),
-        (0, sub64, 0.0, 0.0, id_mtx, 2, 0),
-        (0, 0, 1.0, 0.0, zero_mtx, 0, 0),
+    rot_mtx = _pack(0.5, 3.0, -0.25, 1.5, -7.0, 0.75, -2.0, 11.0, 0.125)
+    nan = float("nan")
+    for b38, s64, dx, dz, rot_bytes, idx4, idx3, bit4, bit3 in (
+        (body38, sub64, 3.0, 4.0, id_mtx, 0, 1, 5, 7),
+        (0, sub64, 0.0, 0.0, id_mtx, 2, 0, 5, 7),
+        (0, 0, 1.0, 0.0, zero_mtx, 0, 0, 5, 7),
+        # All elements of the matrix; only 6 bits of the shift count are used.
+        (body38, sub64, 3.0, -4.0, rot_mtx, 1, 0, 32, 69),
+        (body38, sub64, -0.3, 0.7, rot_mtx, 0, 1, 31, 63),
+        (0, sub64, nan, 2.0, rot_mtx, 0xFFFFFFFF, 1, 64, 127),
+        (0, 0, float("inf"), 2.0, rot_mtx, 0, 0, 0, 0),
     ):
         calls = [
             TraceCallMock(0x02C19940, 1),
@@ -409,9 +506,9 @@ def _beam_move_cases(linked):
             calls.extend(
                 [
                     TraceCallMock(0x0332EBE4, idx4),
-                    TraceCallMock(0x0332EC60, 5),
+                    TraceCallMock(0x0332EC60, bit4),
                     TraceCallMock(0x0332EBE4, idx3),
-                    TraceCallMock(0x0332EC60, 7),
+                    TraceCallMock(0x0332EC60, bit3),
                 ]
             )
         yield TraceCase(
@@ -420,6 +517,48 @@ def _beam_move_cases(linked):
             mem_patches=base_patches(b38=b38, s64=s64, dx=dx, dz=dz),
             calls=calls,
         )
+
+    # Values that are read again after calls: the bodies, the direction and the speed. The matrix and
+    # the velocity are printable strings, so that they are compared.
+    mtx_text = bytes(range(0x30, 0x5F)) + b"\0"
+    x, y, z = struct.unpack(">3f", VEC3_TEXT)
+    calls = [
+        TraceCallMock(0x02C19940, 1, out_writes=[_set_word(self_ptr, actor2)]),
+        TraceCallMock(0x02C19904, hit_obj),
+        TraceCallMock(fn_v104, 0),
+        TraceCallMock(fn_v114, 1),
+    ]
+    if not linked:
+        calls.extend([TraceCallMock(0x030C499C, 0x40000000), TraceCallMock(0x030C499C, 0)])
+    calls.extend(
+        [
+            TraceCallMock(0x020344EC, out_writes=[TraceOutWrite(0, 0, 0, rot_mtx)]),
+            TraceCallMock(
+                0x037D045C,
+                out_writes=[TraceOutWrite(0, 0, 0, mtx_text), _set_word(self_ptr + 0x30, *bodies2)],
+            ),
+            TraceCallMock(0x03486CD4),
+            TraceCallMock(
+                0x03486CD4, out_writes=[_set_word(self_ptr + 0x20, x / 2, y / 2, z / 2, 2.0)]
+            ),
+            TraceCallMock(0x03489708),
+            TraceCallMock(0x03489708),
+            TraceCallMock(0x03486CD4, out_writes=[_set_word(self_ptr + 0x38, body38_3)]),
+            TraceCallMock(0x03489708),
+            TraceCallMock(0x0332EBE4, 0),
+            TraceCallMock(0x0332EC60, 5, out_writes=[_set_word(self_ptr + 0x30, body30_3)]),
+            TraceCallMock(0x0332EBE4, 1),
+            TraceCallMock(0x0332EC60, 7),
+        ]
+    )
+    # Vector3f::zero and Vector3f::ey, which are only told apart by their contents.
+    vector_texts = [
+        TraceMemPatch(0x10549DD0, b"ZeroVector.\0"),
+        TraceMemPatch(0x10549DE8, b"UnitVectorY\0"),
+    ]
+    yield TraceCase(
+        entry, [self_ptr], mem_patches=base_patches(dx=3.0, dz=4.0) + vector_texts, calls=calls
+    )
 
     # 5. No hit: sub64=0, list08=0, iter_check mismatch -> action_helper_02110e1c.
     def helper_mocks():
@@ -506,6 +645,31 @@ def _beam_move_cases(linked):
         calls.extend(mock_set_finished_bm())
         yield TraceCase(entry, [self_ptr], mem_patches=base_patches(b38=b38), calls=calls)
 
+    # The stop path again: the bodies and the list are read again after calls. The iterators, the
+    # matrix and the position are printable strings, so that they are compared.
+    def mock_iter(target, data, *writes):
+        return TraceCallMock(target, out_writes=[TraceOutWrite(0, 0, 0, data), *writes])
+
+    calls = [
+        TraceCallMock(0x02C19940, 0),
+        mock_iter(0x034CEFAC, _pack(1, 0, 2, 0, 0), _set_word(self_ptr + 0x30, *bodies2)),
+        mock_iter(0x034CEFAC, _pack(1, 0, 2, 0, 0), _set_word(sub64_2 + 0x08, list08_3)),
+        mock_iter(0x034CEFAC, b"IteratorBegin......\0", _set_word(sub64_2 + 0x08, list08_2)),
+        mock_iter(0x034CF0B4, b"PastTheLastOne.....\0"),
+        TraceCallMock(0x034CF17C, out_writes=[TraceOutWrite(0, 1, 0, VEC3_TEXT)]),
+        TraceCallMock(0x03488A30, out_writes=[TraceOutWrite(0, 1, 0, mtx_text)]),
+        TraceCallMock(0x03486CD4, out_writes=[_set_word(self_ptr + 0x34, body34)]),
+        TraceCallMock(0x03486CD4, out_writes=[_set_word(self_ptr + 0x30, body30_3)]),
+        TraceCallMock(0x03489708),
+        TraceCallMock(0x03489708),
+        TraceCallMock(0x03486CD4, out_writes=[_set_word(self_ptr + 0x38, body38_3)]),
+        TraceCallMock(0x03489708),
+        *mock_set_finished_bm(),
+    ]
+    yield TraceCase(
+        entry, [self_ptr], mem_patches=base_patches() + vector_texts, calls=calls
+    )
+
     # 7. BeamMove::enter_ case with mCount240 == 8 to cover boundary mutant on idx2.
     enter_entry = 0x02110B50
     sub39c = base + 0x3000
@@ -577,6 +741,7 @@ def _horse_ridden_ai_cases(linked):
     actor_param = base + 0x4000
     ai_program = base + 0x4200
     ai_def = base + 0x4600
+    actor2 = base + 0x5000
 
     fn_get_ctrl = 0x0400A300
     fn_ctrl_21 = 0x0400A304
@@ -603,6 +768,8 @@ def _horse_ridden_ai_cases(linked):
         reg_val=reg,
     ):
         return [
+            *_name_tags(HORSE_NAME_TAGS),
+            _mp(actor2 + 0xE8, actor_vt),
             _mp(self_ptr, actor, 0, 0, self_vt),
             TraceMemPatch(self_ptr + 0x20, bytes([ai_flags, 0, 0, 0])),
             _mp(self_vt + 0xD4, fn_get_cur),
@@ -632,24 +799,21 @@ def _horse_ridden_ai_cases(linked):
             _mp(0x1046D780, reg_val),
         ]
 
-    def mock_set_failed_h():
-        return [] if linked else [TraceCallMock(0x030EA2E0)]
-
-    def mock_set_finished_h():
-        return [] if linked else [TraceCallMock(0x030EA2CC)]
+    # setFailed, setFinished and getName are never mocked: enter_ uses ActionBase::setFailed, so that
+    # ActionBase is a part of the library for the mutation tests, too.
 
     # 1. Null ctrl / zero state -> setFailed.
     yield TraceCase(
         entry,
         [self_ptr],
         mem_patches=base_patches(),
-        calls=[TraceCallMock(fn_get_ctrl, 0)] + mock_set_failed_h(),
+        calls=[TraceCallMock(fn_get_ctrl, 0)],
     )
     yield TraceCase(
         entry,
         [self_ptr],
         mem_patches=base_patches(sub100=0),
-        calls=[TraceCallMock(fn_get_ctrl, ctrl)] + mock_set_failed_h(),
+        calls=[TraceCallMock(fn_get_ctrl, ctrl)],
     )
 
     # 2. Current child "落馬させる" with state=1 mgr updates.
@@ -658,6 +822,7 @@ def _horse_ridden_ai_cases(linked):
         (mgr, 0, 0, flag_4fc, 0x20000, 0, 1),
         (0, 0, 0, flag_4fc, 0, 0x08, 0),
         (0, 0, 0, 0, 0, 0x20, 0),
+        (0, 0, 0, flag_4fc, 0xFFFDFFFF, 0x28, 1),
     ):
         yield TraceCase(
             entry,
@@ -678,8 +843,25 @@ def _horse_ridden_ai_cases(linked):
             ],
         )
 
+    # "落馬させる": the actor and the flags are read after the check.
+    yield TraceCase(
+        entry,
+        [self_ptr],
+        mem_patches=base_patches(actor_fc=0) + [_mp(actor2 + 0xFC, 1)],
+        calls=[
+            TraceCallMock(fn_get_ctrl, ctrl),
+            TraceCallMock(0x03519AA8, mgr),
+            TraceCallMock(
+                0x037B82E8,
+                1,
+                out_writes=[_set_word(self_ptr, actor2), _set_word(ctrl + 0x108, 0x20)],
+            ),
+            TraceCallMock(0x0330BEAC, out_writes=[_set_word(self_ptr + 0x20, 0x40000000)]),
+        ],
+    )
+
     # "落馬させる" with none of the override bits set, ai_flags=1 and ai_flags=0.
-    for ai_flags in (0, 1):
+    for ai_flags, p4fc in ((0, 0), (1, flag_4fc)):
         calls = [
             TraceCallMock(fn_get_ctrl, ctrl),
             TraceCallMock(0x03519AA8, mgr),
@@ -696,16 +878,17 @@ def _horse_ridden_ai_cases(linked):
             ]
         )
         yield TraceCase(
-            entry, [self_ptr], mem_patches=base_patches(ai_flags=ai_flags), calls=calls
+            entry,
+            [self_ptr],
+            mem_patches=base_patches(ai_flags=ai_flags, p4fc=p4fc, val4fc=0xFFFDFFFF),
+            calls=calls,
         )
 
     def mock_get_name():
-        return [TraceCallMock(fn_child_type, 0)] if linked else [TraceCallMock(0x030EA5E4, name_buf)]
+        return [TraceCallMock(fn_child_type, 0)]
 
     # 3. Finished child: "暴れる" (flags00/ret9/reg combos), "落馬させる", other.
-    name_buck = "\xe6\x9a\xb4\xe3\x82\x8c\xe3\x82\x8b\0".encode("latin1")
-    name_throw = "\xe8\x90\xbd\xe9\xa6\xac\xe3\x81\x95\xe3\x81\x9b\xe3\x82\x8b\0".encode("latin1")
-    name_obey = "\xe5\xbe\x93\xe3\x81\x86\0".encode("latin1")
+    name_obey, name_throw, name_buck = (tag + b"\0" for tag in HORSE_NAME_TAGS.values())
     for ctrl_f00, ret9, reg_val in ((0x800, 9, reg), (0, 1, 0)):
         calls = [
             TraceCallMock(fn_get_ctrl, ctrl),
@@ -718,10 +901,11 @@ def _horse_ridden_ai_cases(linked):
         if ctrl_f00 & 0x800:
             calls.append(TraceCallMock(0x03308924))
         calls.append(TraceCallMock(0x0331E3D0, ret9))
+        # The last call before the actor is registered replaces the actor.
         if ret9 == 9:
-            calls.append(TraceCallMock(fn_ctrl_28))
-        if reg_val and not linked:
-            calls.append(TraceCallMock(0x03317400))
+            calls.append(TraceCallMock(fn_ctrl_28, out_writes=[_set_word(self_ptr, actor2)]))
+        if reg_val:
+            calls.append(TraceCallMock(fn_get_ctrl, 0) if linked else TraceCallMock(0x03317400))
         calls.append(TraceCallMock(0x037B8284))
         yield TraceCase(
             entry,
@@ -733,7 +917,7 @@ def _horse_ridden_ai_cases(linked):
         )
 
     for nm, extra in (
-        (name_throw, [TraceCallMock(fn_ctrl_21)] + mock_set_finished_h()),
+        (name_throw, [TraceCallMock(fn_ctrl_21)]),
         (
             b"Other\0",
             mock_get_name() + [TraceCallMock(0x037B8284)],
@@ -757,7 +941,7 @@ def _horse_ridden_ai_cases(linked):
         (name_buck, 2, 2, [TraceCallMock(0x037B8284)]),
         (name_obey, 0, 0x402, [TraceCallMock(0x037B8284)]),
         (name_obey, 0, 2, [TraceCallMock(0x037B8284)]),
-        (b"Other\0", 0, 2, [TraceCallMock(fn_ctrl_21)] + mock_set_finished_h()),
+        (b"Other\0", 0, 2, [TraceCallMock(fn_ctrl_21)]),
     ):
         calls = [
             TraceCallMock(fn_get_ctrl, ctrl),
@@ -860,11 +1044,17 @@ def _assassin_boss_iron_magic_charge_shot_cases(linked):
     flags = base + 0x3400
     life_val = base + 0x3500
     actor_link = base + 0x3600
+    balls2 = base + 0x3800
+    actor2 = base + 0x4000
+    actor2_vt = base + 0x4800
+    as_ctrl2 = base + 0x4C00
+    atk_param2 = base + 0x4D00
 
     fn_cur_life = 0x0400A400
     fn_max_life = 0x0400A404
     fn_is_boss = 0x0400A408
     fn_assure_parts = 0x0400A40C
+    fn_max_life2 = 0x0400A410
 
     def base_patches(
         num=2,
@@ -895,6 +1085,14 @@ def _assassin_boss_iron_magic_charge_shot_cases(linked):
             _mp(actor + 0x214, 2.5),
             _mp(actor + 0x224, 3.5),
             _mp(actor + 0x394, as_ctrl),
+            _mp(actor2 + 0xE8, actor2_vt),
+            _mp(actor2 + 0x204, 4.5),
+            _mp(actor2 + 0x214, 5.5),
+            _mp(actor2 + 0x224, 6.5),
+            _mp(actor2 + 0x394, as_ctrl2),
+            _mp(actor2_vt + 0x0C, fn_is_boss),
+            _mp(actor2_vt + 0xF4, fn_max_life2),
+            _mp(atk_param2, 34),
             _mp(actor_vt + 0x0C, fn_is_boss),
             _mp(actor_vt + 0xF4, fn_max_life),
             _mp(actor_vt + 0x2BC, fn_cur_life),
@@ -904,16 +1102,17 @@ def _assassin_boss_iron_magic_charge_shot_cases(linked):
             _mp(0x104867BC, boss_init),
             _mp(0x104867B8, 0x1001E3C0),
             _mp(0x10549DD0, 0.0, 0.0, 0.0),
+            TraceMemPatch(0x1001E2C0, b"PmfText\0"),
         ]
 
-    def mock_dispatch_ball():
+    def mock_dispatch_ball(link_writes=(), reset_writes=(), fence_writes=()):
         out = [
             TraceCallMock(fn_assure_parts),
-            TraceCallMock(0x030B0E10),
-            TraceCallMock(0x031271F0, actor_link),
-            TraceCallMock(0x0378DCE8),
+            TraceCallMock(0x030B0E10, out_writes=[TraceOutWrite(0, 0, 0x0C, b"IronBall1\0")]),
+            TraceCallMock(0x031271F0, actor_link, out_writes=list(link_writes)),
+            TraceCallMock(0x0378DCE8, out_writes=list(reset_writes)),
             TraceCallMock(0x0378DC60),
-            TraceCallMock(0x02022594),
+            TraceCallMock(0x02022594, out_writes=list(fence_writes)),
         ]
         if not linked:
             out.append(TraceCallMock(0x02B38A6C, 1))
@@ -944,6 +1143,62 @@ def _assassin_boss_iron_magic_charge_shot_cases(linked):
                 TraceCallMock(0x0370F324, 0),
             ],
         )
+
+    # The same with a ball, which gets the result: null life, signed life and equal values.
+    for cur_ptr, life, max_l, ratio in (
+        (0, 50, 1, 0.5),
+        (life_val, -50, 100, 0.5),
+        (life_val, -50, -100, 0.5),
+        (life_val, 50, -100, 0.5),
+        (life_val, 51, 100, 0.5),
+        (life_val, 51, 100, float("nan")),
+    ):
+        calls = [
+            TraceCallMock(fn_cur_life, cur_ptr),
+            TraceCallMock(fn_max_life, max_l & 0xFFFFFFFF),
+            TraceCallMock(0x0370F324, 1),
+            TraceCallMock(fn_is_boss, 1),
+        ]
+        if not linked:
+            calls.append(TraceCallMock(0x030B0FBC))
+        calls.extend(mock_dispatch_ball())
+        calls.append(TraceCallMock(0x0370F324, 0))
+        yield TraceCase(
+            entry, [self_ptr], mem_patches=base_patches(num=1, ratio=ratio, life=life), calls=calls
+        )
+
+    # Values that are read again after calls: the actor, the attack type and the buffers.
+    # Vector3f::zero is read once for all balls of the charge, but after the calls for the shot.
+    link_writes = [_set_word(self_ptr, actor2), _set_word(self_ptr + 0x14, atk_param2)]
+    reset_writes = [_set_word(0x10549DD0, 7.0, 8.0, 9.0)]
+    fence_writes = [_set_word(self_ptr + 0x24, 2, balls2)]
+    for charge in (1, 0):
+        calls = [
+            TraceCallMock(fn_cur_life, life_val),
+            TraceCallMock(fn_max_life, 100),
+            TraceCallMock(0x0370F324, charge),
+        ]
+        if not charge:
+            calls.append(TraceCallMock(0x0370F324, 1))
+        calls.append(TraceCallMock(fn_is_boss, 1))
+        if not linked:
+            calls.append(TraceCallMock(0x030B0FBC))
+        calls.extend(mock_dispatch_ball(link_writes, reset_writes, fence_writes))
+        if charge:
+            calls.extend(mock_dispatch_ball())
+            calls.append(TraceCallMock(0x0370F324, 0))
+        yield TraceCase(entry, [self_ptr], mem_patches=base_patches(flag0=0), calls=calls)
+    yield TraceCase(
+        entry,
+        [self_ptr],
+        mem_patches=base_patches(),
+        calls=[
+            TraceCallMock(fn_cur_life, life_val, out_writes=[_set_word(self_ptr, actor2)]),
+            TraceCallMock(fn_max_life2, 100, out_writes=[_set_word(self_ptr, actor)]),
+            TraceCallMock(0x0370F324, 0),
+            TraceCallMock(0x0370F324, 0),
+        ],
+    )
 
     # 2. Charge fired with boss_init=0, is_boss=1 (2 balls, also out-of-range ball_size=1).
     for ball_size, boss_init in ((2, 0), (1, 1)):
