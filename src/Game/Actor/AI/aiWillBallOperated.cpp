@@ -69,8 +69,9 @@ bool queryStaticTypeFlag(void* actor, u32 guard_addr, u32 node_addr, u32 empty_s
 #endif
 }
 
-void checkAttackedOutOfRange(WillBallOperated* self, void* actor, f32 max_dist) {
-    if (max_dist < 0.0f) {
+void checkAttackedOutOfRange(WillBallOperated* self, void* actor,
+                             const gptr<const be<f32>>& change_dist) {
+    if (static_cast<f32>(*rawPtr(change_dist)) < 0.0f) {
         botw::abi::call<void>(0x029776d4u, self);
         return;
     }
@@ -112,7 +113,7 @@ void checkAttackedOutOfRange(WillBallOperated* self, void* actor, f32 max_dist) 
     if (sq_dist > 0.0f)
         inv = invSqrt(sq_dist);
     const f32 dist = inv * sq_dist;
-    if (dist < max_dist)
+    if (dist < static_cast<f32>(*rawPtr(change_dist)))
         botw::abi::call<void>(0x029776d4u, self);
     botw::abi::call<void>(0x031f9d70u, link.ptr(), 2u);
 }
@@ -129,8 +130,7 @@ void updateWillBallTargetPos(WillBallOperated* self, ksys::act::ai::ActionBase* 
 
     ksys::act::ai::ActionBase* action = child;
     while (action != nullptr) {
-        const u8 flags = detail::readField<u8>(action, 0x0b);
-        if ((flags & 0x80u) != 0u) {
+        if ((detail::readField<u8>(action, 0x0b) & 0x80u) != 0u) {
             const s32 count = action->vcallGetNumChildren();
             for (s32 i = 0; i < count; ++i) {
                 ksys::act::ai::ActionBase* sub = action->vcallGetChild(i);
@@ -142,10 +142,22 @@ void updateWillBallTargetPos(WillBallOperated* self, ksys::act::ai::ActionBase* 
         }
         botw::abi::call<bool>(0x02979208u, reinterpret_cast<u8*>(action) + 0x04u, target_pos.ptr(),
                               key.ptr());
-        if ((flags & 0x10u) == 0u)
+        if ((detail::readField<u8>(action, 0x0b) & 0x10u) == 0u)
             break;
         action = action->vcallGetCurrentChild();
     }
+}
+
+// Names of the child actions.
+const char* waitName() { return rodataStr<0x1017290cu>("\xe5\xbe\x85\xe6\xa9\x9f"); }
+const char* omenName() { return rodataStr<0x10172914u>("\xe4\xba\x88\xe5\x85\x86"); }
+const char* attackName() { return rodataStr<0x1017291cu>("\xe6\x94\xbb\xe6\x92\x83"); }
+const char* warpName() { return rodataStr<0x10172924u>("\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x97"); }
+const char* liftName() {
+    return rodataStr<0x10172948u>("\xe6\x8c\x81\xe3\x81\xa1\xe4\xb8\x8a\xe3\x81\x92");
+}
+const char* throwAttackName() {
+    return rodataStr<0x10172958u>("\xe6\x94\xbe\xe7\x89\xa9\xe6\x94\xbb\xe6\x92\x83");
 }
 
 bool isWillBallCurrentChild(WillBallOperated* self, const char* name) {
@@ -227,35 +239,32 @@ void WillBallOperated::calc_() {
 
     auto* child = vcallGetCurrentChild();
     if (virtualCall<bool>(child, 0x0cu, 4u) || virtualCall<bool>(child, 0x0cu, 3u)) {
-        if (isWillBallCurrentChild(
-                this, rodataStr<0x10172924u>("\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x97"))) {
+        if (isWillBallCurrentChild(this, liftName())) {
             if (virtualCall<bool>(child, 0x0cu, 3u))
                 botw::abi::call<void>(0x029778a8u, this);
             else
                 botw::abi::call<void>(0x02977348u, this);
             return;
         }
-        if (isWillBallCurrentChild(this, rodataStr<0x1017290cu>("\xe5\xbe\x85\xe6\xa9\x9f"))) {
+        if (isWillBallCurrentChild(this, warpName())) {
             botw::abi::call<void>(0x02977348u, this);
             return;
         }
-        (void)isWillBallCurrentChild(this, rodataStr<0x1017291cu>("\xe6\x94\xbb\xe6\x92\x83"));
+        (void)isWillBallCurrentChild(this, waitName());
         botw::abi::call<void>(0x030ea2ccu, this);
         return;
     }
 
     if (virtualCall<bool>(child, 0x0cu, 5u)) {
-        const bool is_attack_or_omen =
-            isWillBallCurrentChild(this, rodataStr<0x1017291cu>("\xe6\x94\xbb\xe6\x92\x83")) ||
-            isWillBallCurrentChild(this, rodataStr<0x10172914u>("\xe4\xba\x88\xe5\x85\x86"));
-        if (is_attack_or_omen && mFlag5c != 0u) {
+        const bool is_wait_or_omen =
+            isWillBallCurrentChild(this, waitName()) || isWillBallCurrentChild(this, omenName());
+        if (is_wait_or_omen && mFlag5c != 0u) {
             botw::abi::call<void>(0x0379241cu, &mTimer3c, -1.0f);
             if (!(static_cast<f32>(mTimer3c) > 0.0f)) {
                 const u32 state = static_cast<u32>(static_cast<s32>(mStateA4));
                 switch (state) {
                 case 0:
-                    if (!isWillBallCurrentChild(this,
-                                                rodataStr<0x1017291cu>("\xe6\x94\xbb\xe6\x92\x83")))
+                    if (!isWillBallCurrentChild(this, waitName()))
                         botw::abi::call<void>(0x02977960u, this);
                     break;
                 case 2:
@@ -274,8 +283,7 @@ void WillBallOperated::calc_() {
                     botw::abi::call<void>(0x02977798u, this);
                     break;
                 case 8:
-                    if (!isWillBallCurrentChild(this,
-                                                rodataStr<0x10172914u>("\xe4\xba\x88\xe5\x85\x86")))
+                    if (!isWillBallCurrentChild(this, omenName()))
                         botw::abi::call<void>(0x029777b8u, this);
                     break;
                 default:
@@ -289,12 +297,9 @@ void WillBallOperated::calc_() {
         }
     }
 
-    const bool is_parabolic_or_warp =
-        isWillBallCurrentChild(
-            this, rodataStr<0x10172958u>("\xe6\x94\xbe\xe7\x89\xa9\xe6\x94\xbb\xe6\x92\x83")) ||
-        isWillBallCurrentChild(this,
-                               rodataStr<0x10172924u>("\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x97"));
-    if (is_parabolic_or_warp) {
+    const bool is_throw_or_attack = isWillBallCurrentChild(this, throwAttackName()) ||
+                                    isWillBallCurrentChild(this, attackName());
+    if (is_throw_or_attack) {
         if (mFlag5c != 0u) {
             const u32 state = static_cast<u32>(static_cast<s32>(mStateA4));
             bool reset_receiver = true;
@@ -310,19 +315,19 @@ void WillBallOperated::calc_() {
                 botw::abi::call<void>(0x02977960u, this);
             } else if (state == 5u || state == 6u) {
                 const bool can_check =
-                    state == 6u || isWillBallCurrentChild(
-                                       this, rodataStr<0x1017291cu>("\xe6\x94\xbb\xe6\x92\x83"));
+                    state == 6u || isWillBallCurrentChild(this, throwAttackName());
                 if (can_check) {
-                    if (*rawPtr(mIsAttackedTimeAffect_s))
+                    bool waiting = false;
+                    if (*rawPtr(mIsAttackedTimeAffect_s)) {
                         botw::abi::call<void>(0x0379241cu, &mTimer3c, -1.0f);
-                    if (static_cast<f32>(mTimer3c) > 0.0f) {
+                        waiting = static_cast<f32>(mTimer3c) > 0.0f;
+                    }
+                    if (waiting) {
                         reset_receiver = false;
                     } else {
                         void* actor = rawPtr(mActor);
-                        if (queryStaticTypeFlag(actor, 0x104864c8u, 0x104864ccu, 0x101727f0u)) {
-                            const f32 change_dist = static_cast<f32>(*rawPtr(mAttakedChangeDist_s));
-                            checkAttackedOutOfRange(this, actor, change_dist);
-                        }
+                        if (queryStaticTypeFlag(actor, 0x104864c8u, 0x104864ccu, 0x101727f0u))
+                            checkAttackedOutOfRange(this, actor, mAttakedChangeDist_s);
                     }
                 }
             } else if (state == 7u) {
@@ -340,10 +345,9 @@ void WillBallOperated::calc_() {
         return;
     }
 
-    const bool is_attack_or_omen =
-        isWillBallCurrentChild(this, rodataStr<0x1017291cu>("\xe6\x94\xbb\xe6\x92\x83")) ||
-        isWillBallCurrentChild(this, rodataStr<0x10172914u>("\xe4\xba\x88\xe5\x85\x86"));
-    if (is_attack_or_omen)
+    const bool is_wait_or_omen =
+        isWillBallCurrentChild(this, waitName()) || isWillBallCurrentChild(this, omenName());
+    if (is_wait_or_omen)
         updateWillBallTargetPos(this, child);
 }
 

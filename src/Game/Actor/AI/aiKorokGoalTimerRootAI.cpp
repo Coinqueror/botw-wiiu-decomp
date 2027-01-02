@@ -246,11 +246,14 @@ void KorokGoalTimerRootAI::calc_() {
     if (!run_state_blocks) {
         if (static_cast<f32>(mElapsed) > kZero) {
             const auto* actor = reinterpret_cast<const KorokActorPosView*>(rawPtr(mActor));
+            const f32 actor_x = actor->mPosX;
+            const f32 actor_y = actor->mPosY;
+            const f32 actor_z = actor->mPosZ;
             const auto* player_pos = botw::abi::call<const sead::Vector3f*>(0x02b62a40u);
             botw::GuestLocal<sead::Vector3f> diff;
-            diff->x = static_cast<f32>(actor->mPosX) - static_cast<f32>(player_pos->x);
-            diff->y = static_cast<f32>(actor->mPosY) - static_cast<f32>(player_pos->y);
-            diff->z = static_cast<f32>(actor->mPosZ) - static_cast<f32>(player_pos->z);
+            diff->x = actor_x - static_cast<f32>(player_pos->x);
+            diff->y = actor_y - static_cast<f32>(player_pos->y);
+            diff->z = actor_z - static_cast<f32>(player_pos->z);
             const f32 player_dist = botw::abi::call<f32>(0x03c6fcf0u, diff.ptr());
             if (!(player_dist < static_cast<f32>(mDist) + kResetMargin)) {
                 const s32 start_idx = 10 - static_cast<s32>(static_cast<u32>(mState158));
@@ -322,10 +325,10 @@ void KorokGoalTimerRootAI::calc_() {
             std::fma(y_off, (dist_sq / kDistSqScale) + kOne, static_cast<f32>(actor->mPosY));
         target->z = actor->mPosZ;
 
+        const f32 speed = mSpeed;
         const f32 dt = readKorokFrameScale();
-        const bool reached = botw::abi::call<bool>(0x020077e4u, &mGoalPos, target.ptr(),
-                                                   static_cast<f32>(mSpeed) * dt);
-        bool update_sign = true;
+        const bool reached =
+            botw::abi::call<bool>(0x020077e4u, &mGoalPos, target.ptr(), speed * dt);
         if (reached) {
             mFlag140 = 1u;
             emitKorokXLink(rawPtr(mActor), rodataStr<0x10118558u>("Korog_GoalAppear"), mXLink19C);
@@ -336,13 +339,6 @@ void KorokGoalTimerRootAI::calc_() {
                 emitKorokXLink(rawPtr(mActor), rodataStr<0x1011856cu>("AppearGoal"), mXLink19C);
                 mFlag142 = 1u;
                 mFlag13E = 1u;
-                botw::abi::call<void>(0x0383f3d8u, mXLink18C, &mGoalPos);
-                botw::GuestLocal<sead::Vector3f> diff;
-                diff->x = static_cast<f32>(mGoalPos.x) - static_cast<f32>(mStartPos.x);
-                diff->y = static_cast<f32>(mGoalPos.y) - static_cast<f32>(mStartPos.y);
-                diff->z = static_cast<f32>(mGoalPos.z) - static_cast<f32>(mStartPos.z);
-                (void)botw::abi::call<f32>(0x03c6fcf0u, diff.ptr());
-                update_sign = false;
             } else {
                 mElapsed = mGoalTimer;
                 if (mState158 == 0u) {
@@ -356,16 +352,14 @@ void KorokGoalTimerRootAI::calc_() {
                 }
             }
         }
-        if (update_sign) {
-            botw::abi::call<void>(0x0383f3d8u, mXLink18C, &mGoalPos);
-            botw::GuestLocal<sead::Vector3f> diff;
-            diff->x = static_cast<f32>(mGoalPos.x) - static_cast<f32>(mStartPos.x);
-            diff->y = static_cast<f32>(mGoalPos.y) - static_cast<f32>(mStartPos.y);
-            diff->z = static_cast<f32>(mGoalPos.z) - static_cast<f32>(mStartPos.z);
-            const f32 traveled = botw::abi::call<f32>(0x03c6fcf0u, diff.ptr());
-            if (!(traveled < static_cast<f32>(mDist) * kSignDistRatio))
-                botw::abi::call<void>(0x0383f67cu, mXLink18C);
-        }
+        botw::abi::call<void>(0x0383f3d8u, mXLink18C, &mGoalPos);
+        botw::GuestLocal<sead::Vector3f> diff;
+        diff->x = static_cast<f32>(mGoalPos.x) - static_cast<f32>(mStartPos.x);
+        diff->y = static_cast<f32>(mGoalPos.y) - static_cast<f32>(mStartPos.y);
+        diff->z = static_cast<f32>(mGoalPos.z) - static_cast<f32>(mStartPos.z);
+        const f32 traveled = botw::abi::call<f32>(0x03c6fcf0u, diff.ptr());
+        if (!(traveled < static_cast<f32>(mDist) * kSignDistRatio))
+            botw::abi::call<void>(0x0383f67cu, mXLink18C);
     }
 
     if (mFlag13E == 0u && mFlag13D == 0u)
@@ -377,7 +371,6 @@ void KorokGoalTimerRootAI::calc_() {
 
     if (mFlag141 != 0u) {
         if (static_cast<f32>(mElapsed) < kZero) {
-            const f32 fade_limit = botw::global_at<be<f32>, 0x104df40cu>();
             for (s32 i = 0; i < 10; ++i) {
                 TimerSegment& seg = segmentAt(mSegments, i);
                 if (mFlag142 != 0u) {
@@ -394,6 +387,7 @@ void KorokGoalTimerRootAI::calc_() {
                     const f32 cur = static_cast<f32>(seg.fade);
                     seg.fade = std::fma(kFadeTarget - cur, kOne - decay, cur);
                 }
+                const f32 fade_limit = botw::global_at<be<f32>, 0x104df40cu>();
                 if (!(static_cast<f32>(seg.fade) < fade_limit)) {
                     seg.fade = kFadeTarget;
                     botw::abi::call<void>(0x0339a25cu, rawPtr(mActor));
@@ -423,8 +417,10 @@ void KorokGoalTimerRootAI::calc_() {
     seg.scale = std::fma(kFadeTarget - cur, kOne - decay, cur);
 
     const f32 scale_limit = botw::global_at<be<f32>, 0x104df410u>();
-    if (!(static_cast<f32>(seg.scale) < scale_limit)) {
-        seg.scale = kFadeTarget;
+    TimerSegment& current =
+        segmentAt(mSegments, 10 - static_cast<s32>(static_cast<u32>(mState158)));
+    if (!(static_cast<f32>(current.scale) < scale_limit)) {
+        current.scale = kFadeTarget;
         if (static_cast<s32>(static_cast<u32>(mState158)) == 10) {
             botw::abi::call<void>(0x0339a25cu, rawPtr(mActor));
             mFlag13F = 0u;

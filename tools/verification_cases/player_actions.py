@@ -558,6 +558,20 @@ def cases(linked=True):
         wb_mtx = 0x8800B800
         wb_base = 0x8800BC00
 
+        # The names of the child actions are Japanese, and diff_runner compares printable strings
+        # only. With these names in their place, a check for the wrong child action is a mismatch.
+        wb_names = [
+            TraceMemPatch(addr, name + bytes(1))
+            for addr, name in (
+                (0x1017290C, b"Wait"),
+                (0x10172914, b"Omen"),
+                (0x1017291C, b"Attack"),
+                (0x10172924, b"Warp"),
+                (0x10172948, b"Lift"),
+                (0x10172958, b"ThrowAttack"),
+            )
+        ]
+
         def make_wb(
             *,
             flag5c=0,
@@ -617,119 +631,73 @@ def cases(linked=True):
                 TraceMemPatch(0x10549864 + 0x2C, struct.pack(">f", 0.0)),
                 TraceMemPatch(0x104864C8, struct.pack(">II", 0, 0)),
                 TraceMemPatch(0x10485CD8, struct.pack(">II", 0, 0)),
-            ] + list(extra_patches)
+            ] + wb_names + list(extra_patches)
             return TraceCase(0x02977BC4, [wb], mem_patches=patches, calls=list(calls))
 
-        def call_helper(addr):
-            if linked:
-                return [
-                    TraceCallMock(0x0420CBD8, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x037B8284, 0),
-                    TraceCallMock(0x0420CD64, 0),
-                ]
-            return [TraceCallMock(addr, 0)]
+        def call_change_child(addr, *, target=True, params=1):
+            """A linked helper looks the target up, adds parameters and changes the child action."""
+            if not linked:
+                return [TraceCallMock(addr, 0)]
+            return (
+                [TraceCallMock(0x031F9DC0, 0), TraceCallMock(0x031F9D20, 0)] * target
+                + [TraceCallMock(0x030EC7DC, 0)] * params
+                + [TraceCallMock(0x037B8284, 0)]
+                + [TraceCallMock(0x0378DA14, 0)] * 32
+            )
 
         def call_wait():
-            if linked:
-                return [
-                    TraceCallMock(0x0420CBD8, 0),
-                    TraceCallMock(0x031F9DC0, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x037B8284, 0),
-                    TraceCallMock(0x0420CD64, 0),
-                ]
-            return [TraceCallMock(0x02977348, 0)]
+            return call_change_child(0x02977348)
 
         def call_disappear():
-            if linked:
-                return [TraceCallMock(0x037B8284, 0)]
-            return [TraceCallMock(0x02977798, 0)]
+            return [TraceCallMock(0x037B8284 if linked else 0x02977798, 0)]
 
         def call_lift():
-            return call_helper(0x02977960)
+            return call_change_child(0x02977960, target=False)
 
         def call_warp():
-            return call_helper(0x029778A8)
+            return call_change_child(0x029778A8, target=False)
 
         def call_attack():
-            if linked:
-                return [
-                    TraceCallMock(0x0420CBD8, 0),
-                    TraceCallMock(0x031F9DC0, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x037B8284, 0),
-                    TraceCallMock(0x0420CD64, 0),
-                ]
-            return [TraceCallMock(0x0297740C, 0)]
+            return call_change_child(0x0297740C, params=2)
 
-        def call_parabolic():
-            if linked:
-                return [
-                    TraceCallMock(0x0420CBD8, 0),
-                    TraceCallMock(0x031F9DC0, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x037B8284, 0),
-                    TraceCallMock(0x0420CD64, 0),
-                ]
-            return [TraceCallMock(0x029774FC, 0)]
+        def call_throw_attack():
+            return call_change_child(0x029774FC, params=3)
 
         def call_omen():
-            if linked:
-                return [
-                    TraceCallMock(0x0420CBD8, 0),
-                    TraceCallMock(0x031F9DC0, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x030EC67C, 0),
-                    TraceCallMock(0x037B8284, 0),
-                    TraceCallMock(0x0420CD64, 0),
-                ]
-            return [TraceCallMock(0x029777B8, 0)]
+            return call_change_child(0x029777B8)
 
         def call_drop():
-            if linked:
-                return [
-                    TraceCallMock(0x0420CBD8, 0),
-                    TraceCallMock(0x031F9DC0, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x037B8284, 0),
-                    TraceCallMock(0x0420CD64, 0),
-                ]
-            return [TraceCallMock(0x02977610, 0)]
+            return call_change_child(0x02977610)
 
         def call_lost():
-            if linked:
-                return [
-                    TraceCallMock(0x0420CBD8, 0),
-                    TraceCallMock(0x031F9DC0, 0),
-                    TraceCallMock(0x030EC7DC, 0),
-                    TraceCallMock(0x037B8284, 0),
-                    TraceCallMock(0x0420CD64, 0),
-                ]
-            return [TraceCallMock(0x029776D4, 0)]
+            return call_change_child(0x029776D4)
+
+        def call_release_link():
+            return [TraceCallMock(0x031F9D20 if linked else 0x031F9D70, 0)]
 
         def call_reset():
             return [TraceCallMock(0x0378DA14, 0), TraceCallMock(0x0500001C, 0)]
 
         def call_update_target(child_flags=0):
-            out = [TraceCallMock(0x031F9DC0, 0)] if linked else [TraceCallMock(0x029771FC, 0)]
+            if linked:
+                out = [TraceCallMock(0x031F9DC0, 0), TraceCallMock(0x031F9D20, 0)]
+            else:
+                out = [TraceCallMock(0x029771FC, 0)]
             if child_flags & 0x80:
                 out += [
                     TraceCallMock(0x050000C4, 1),
                     TraceCallMock(0x050000F4, wb_sub),
+                    TraceCallMock(0x030EB970 if linked else 0x02979870, 0),
                 ]
-                if not linked:
-                    out.append(TraceCallMock(0x02979870, 0))
-                else:
-                    out.append(TraceCallMock(0x030EC10C, 0))
                 return out
-            out.append(TraceCallMock(0x030EC10C, 0) if linked else TraceCallMock(0x02979208, 0))
+            out.append(TraceCallMock(0x030EB970 if linked else 0x02979208, 0))
             if child_flags & 0x10:
                 out.append(TraceCallMock(0x050000D4, 0))
             return out
+
+        def set_state(state):
+            """State 7 leaves calc_ at once, so the command arrives during an earlier call."""
+            return [TraceOutWrite(1, 0, wb + 0xA4, struct.pack(">I", state))]
 
         def prefix(s4=0, s3=0, s5=0):
             cs = [TraceCallMock(0x050000D4, wb_child), TraceCallMock(0x0500002C, s4)]
@@ -773,7 +741,7 @@ def cases(linked=True):
             0: (call_lift, 0),
             1: (call_lift, None),
             2: (call_attack, None),
-            3: (call_parabolic, None),
+            3: (call_throw_attack, None),
             4: (call_lift, None),
             5: (call_drop, None),
             6: (call_lost, None),
@@ -784,12 +752,12 @@ def cases(linked=True):
         for st, (fn, extra_match) in state_calls.items():
             cs = (
                 prefix(s5=1)
-                + [TraceCallMock(0x037B82E8, 1), TraceCallMock(0x0379241C, 0)]
+                + [TraceCallMock(0x037B82E8, 1), TraceCallMock(0x0379241C, 0, out_writes=set_state(st))]
             )
             if extra_match is not None:
                 cs.append(TraceCallMock(0x037B82E8, extra_match))
             cs += fn() + call_reset()
-            yield make_wb(flag5c=1, state=st, timer=0.0, calls=cs)
+            yield make_wb(flag5c=1, state=0, timer=0.0, calls=cs)
 
         for st in (0, 8):
             yield make_wb(
@@ -806,7 +774,7 @@ def cases(linked=True):
                 + call_reset(),
             )
 
-        # slot5 == 1 with timer still positive (falls through to parabolic/warp).
+        # slot5 == 1 with timer still positive (falls through to throw/attack).
         yield make_wb(
             flag5c=1,
             state=0,
@@ -824,7 +792,7 @@ def cases(linked=True):
             child_flags=0x10,
         )
 
-        # Parabolic/warp branch with mFlag5c == 1 for states 0..4, 7, 8.
+        # Throw/attack branch with mFlag5c == 1 for states 0..4, 7, 8.
         for st, body in (
             (0, call_wait),
             (1, lambda: [TraceCallMock(0x0383E968, 0)] + call_lift()),
@@ -836,15 +804,15 @@ def cases(linked=True):
         ):
             yield make_wb(
                 flag5c=1,
-                state=st,
+                state=0,
                 calls=prefix(s5=0)
-                + [TraceCallMock(0x037B82E8, 1)]
+                + [TraceCallMock(0x037B82E8, 1, out_writes=set_state(st))]
                 + body()
                 + call_reset()
                 + call_update_target(0),
             )
 
-        # Parabolic/warp branch with states 5 and 6 (timer, actor RTTI, distance checks).
+        # Throw/attack branch with states 5 and 6 (timer, actor RTTI, distance checks).
         yield make_wb(
             flag5c=1,
             state=6,
@@ -859,7 +827,7 @@ def cases(linked=True):
                 TraceCallMock(0x031F9DC0, 0),
             ]
             + ([] if linked else [TraceCallMock(0x030E3A9C, wb_mtx)])
-            + ([] if linked else [TraceCallMock(0x031F9D70, 0)])
+            + call_release_link()
             + call_reset()
             + call_update_target(0),
         )
@@ -881,7 +849,7 @@ def cases(linked=True):
                 TraceCallMock(0x030BB69C, 0),
             ]
             + ([] if linked else [TraceCallMock(0x030E3A9C, wb_mtx)])
-            + ([] if linked else [TraceCallMock(0x031F9D70, 0)])
+            + call_release_link()
             + call_reset()
             + call_update_target(0),
         )
@@ -910,7 +878,7 @@ def cases(linked=True):
                 TraceCallMock(0x0378D8DC, 0),
             ]
             + ([] if linked else [TraceCallMock(0x030E3A9C, wb_mtx)])
-            + ([] if linked else [TraceCallMock(0x031F9D70, 0)])
+            + call_release_link()
             + call_reset()
             + call_update_target(0),
         )
@@ -961,12 +929,13 @@ def cases(linked=True):
                 TraceCallMock(0x031F9DC0, 0),
             ]
             + ([] if linked else [TraceCallMock(0x030E3A9C, wb_mtx)])
-            + ([] if linked else [TraceCallMock(0x031F9D70, 0)])
+            + call_release_link()
             + call_reset()
             + call_update_target(0),
         )
         for tgt_ok, near_target in ((0, False), (1, True), (1, False)):
-            pos = (10.0, 2.0, 20.0) if near_target else (1.0, 2.0, 3.0)
+            # Without an actor in the link, the linked lookup returns a matrix at the origin.
+            pos = (10.0, 2.0, 20.0) if near_target != linked else (1.0, 2.0, 3.0)
             calls = (
                 prefix(s5=0)
                 + [
@@ -980,7 +949,7 @@ def cases(linked=True):
                 ]
                 + ([] if linked else [TraceCallMock(0x030E3A9C, wb_mtx)])
                 + (call_lost() if near_target else [])
-                + ([] if linked else [TraceCallMock(0x031F9D70, 0)])
+                + call_release_link()
                 + call_reset()
                 + call_update_target(0)
             )
@@ -994,7 +963,59 @@ def cases(linked=True):
                 calls=calls,
             )
 
-        # Parabolic/warp false -> attack/omen target update (with Flag_80 and plain).
+        # The timer holds the command back only while attacks are slowed down with time.
+        for st in (5, 6):
+            yield make_wb(
+                flag5c=1,
+                state=st,
+                timer=5.0,
+                time_affect=0,
+                change_dist=-1.0,
+                calls=prefix(s5=0)
+                + [TraceCallMock(0x037B82E8, 1)] * (2 if st == 5 else 1)
+                + [TraceCallMock(0x0500000C, 1)]
+                + call_lost()
+                + call_reset()
+                + call_update_target(0),
+            )
+        # The distance limit is read again after the position of the target was looked up.
+        yield make_wb(
+            flag5c=1,
+            state=6,
+            timer=0.0,
+            change_dist=0.0,
+            slot_id=3,
+            actor_pos=(10.0, 2.0, 20.0),
+            calls=prefix(s5=0)
+            + [
+                TraceCallMock(0x037B82E8, 1),
+                TraceCallMock(0x0500000C, 1),
+                TraceCallMock(
+                    0x0378D87C,
+                    wb_lock,
+                    out_writes=[TraceOutWrite(1, 0, wb_params + 4, struct.pack(">f", 1000.0))],
+                ),
+                TraceCallMock(0x0378D8DC, wb_target),
+                TraceCallMock(0x0500000C, 1),
+                TraceCallMock(0x031F9DC0, 0),
+                TraceCallMock(0x030BB69C, 0),
+            ]
+            + ([] if linked else [TraceCallMock(0x030E3A9C, wb_mtx)])
+            + call_lost()
+            + call_release_link()
+            + call_reset()
+            + call_update_target(0),
+        )
+        # The child flags are read again after the target position was stored.
+        update = call_update_target(0x10)
+        update[-2].out_writes = [TraceOutWrite(1, 0, wb_child + 0x0B, bytes([0x10]))]
+        yield make_wb(
+            flag5c=0,
+            child_flags=0,
+            calls=prefix(s5=0) + [TraceCallMock(0x037B82E8, 1)] + update,
+        )
+
+        # Throw/attack false -> wait/omen target update (with Flag_80 and plain).
         yield make_wb(
             flag5c=0,
             child_flags=0x80,
@@ -1037,6 +1058,7 @@ def cases(linked=True):
         w_mgr = 0x88004000
         f_ptr = 0x88005000
         p_pos = 0x88006000
+        event = 0x88007000
 
         def make_korok(
             *,
@@ -1053,6 +1075,7 @@ def cases(linked=True):
             fade_limit=1.0,
             scale_limit=1.0,
             actor_pos=(0.0, 0.0, 0.0),
+            sign_event=0,
             calls=(),
         ):
             f13c, f13d, f13e, f13f, f140, f141, f142, fpad = flags
@@ -1087,7 +1110,7 @@ def cases(linked=True):
                     ),
                 ),
                 TraceMemPatch(ai + 0x188, bytes([flag188])),
-                TraceMemPatch(ai + 0x18C, bytes(0x30)),
+                TraceMemPatch(ai + 0x18C, struct.pack(">II", sign_event, 7) + bytes(0x28)),
                 TraceMemPatch(k_actor + 0x204, struct.pack(">f", actor_pos[0])),
                 TraceMemPatch(k_actor + 0x214, struct.pack(">f", actor_pos[1])),
                 TraceMemPatch(k_actor + 0x224, struct.pack(">f", actor_pos[2])),
@@ -1102,6 +1125,10 @@ def cases(linked=True):
                 TraceMemPatch(0x104DF408, struct.pack(">fff", y_off, fade_limit, scale_limit)),
                 TraceMemPatch(p_pos, struct.pack(">fff", 10.0, 2.0, 5.0)),
             ]
+            if sign_event:
+                patches.append(
+                    TraceMemPatch(sign_event, struct.pack(">IIIIII", 0, 0, 0, 7, t_mgr, f_ptr))
+                )
             if linked:
                 patches.append(TraceMemPatch(0x10463F38, struct.pack(">I", 0)))
                 patches.append(TraceMemPatch(0x10549DD0, struct.pack(">fff", 10.0, 2.0, 5.0)))
@@ -1126,6 +1153,15 @@ def cases(linked=True):
 
         def call_dt(core=0):
             return [TraceCallMock(0x04005070, core)]
+
+        def inactive_time():
+            """While time is active, flag188 is set and calc_ skips everything with flag141 == 0."""
+            return [
+                TraceCallMock(0x031CA674, 0),
+                TraceCallMock(0x031CB284, 0),
+                TraceCallMock(0x0339A0D0, 0),
+                TraceCallMock(0x0339A268, 0),
+            ]
 
         # Block A: active/inactive time toggles.
         yield make_korok(
@@ -1170,7 +1206,12 @@ def cases(linked=True):
                 TraceCallMock(0x0339A250, 0),
                 TraceCallMock(0x0383E968, 0),
                 TraceCallMock(0x0339A268, 0),
-            ],
+            ]
+            + call_player_pos()
+            + call_dt()
+            + [TraceCallMock(0x020077E4, 0)]
+            + call_apply_color()
+            + [TraceCallMock(0x03C6FCF0, ret_f1=1.0)],
         )
 
         # Block C: mFlag13D == 1 countdown (elapsed > 0 and elapsed <= 0).
@@ -1251,42 +1292,35 @@ def cases(linked=True):
             (0, 0, 0, 1.0),
             (0, 0, 0, 20.0),
             (1, 1, 0, 1.0),
+            (1, 1, 0, 20.0),
             (1, 0, 0, 20.0),
             (1, 0, 1, 1.0),
             (1, 0, 10, 20.0),
         ):
-            cs = [
-                TraceCallMock(0x031CA674, 1),
-                TraceCallMock(0x0339A0D0, 0),
-                TraceCallMock(0x0339A268, 0),
-            ] + call_player_pos() + call_dt() + [TraceCallMock(0x020077E4, reached)]
+            cs = inactive_time() + call_player_pos() + call_dt() + [TraceCallMock(0x020077E4, reached)]
             if reached:
                 cs.append(TraceCallMock(0x0383E968, 0))
                 if f141:
-                    cs += [
-                        TraceCallMock(0x0339A080, 0),
-                        TraceCallMock(0x0383E968, 0),
-                    ] + call_apply_color() + [
-                        TraceCallMock(0x03C6FCF0, ret_f1=travel),
-                        TraceCallMock(0x026EAF70, 0),
-                    ]
-                else:
-                    if st == 0:
-                        cs += call_reset_handle() + [TraceCallMock(0x0383E968, 0)]
-                    cs += call_apply_color() + [TraceCallMock(0x03C6FCF0, ret_f1=travel)]
-                    if not (travel < 20.0 * 0.875):
-                        cs += call_reset_handle()
-                    cs.append(TraceCallMock(0x026EAF70, 0))
-            else:
-                cs += call_apply_color() + [TraceCallMock(0x03C6FCF0, ret_f1=travel)]
-                if not (travel < 20.0 * 0.875):
-                    cs += call_reset_handle()
-                cs.append(TraceCallMock(0x026EAF70, 0))
+                    cs += [TraceCallMock(0x0339A080, 0), TraceCallMock(0x0383E968, 0)]
+                elif st == 0:
+                    cs += call_reset_handle() + [TraceCallMock(0x0383E968, 0)]
+            cs += call_apply_color() + [TraceCallMock(0x03C6FCF0, ret_f1=travel)]
+            if not (travel < 20.0 * 0.875):
+                # A linked reset of the live sign effect logs twice and stops it.
+                live = f141 and linked
+                cs += (
+                    [TraceCallMock(addr, 0) for addr in (0x03B9F470, 0x03BA12A8, 0x03B95AD8)]
+                    if live
+                    else call_reset_handle()
+                )
+            if reached and f141:
+                cs += call_dt() + [TraceCallMock(0x02034490, 0), TraceCallMock(0x026EAF70, 0)]
             yield make_korok(
-                flags=(0, 0, 1, 1, 0, f141, 0, 0),
+                flags=(0, 0, 0, 1, 0, f141, 0, 0),
                 elapsed=0.0,
                 state=st,
                 dist=20.0,
+                sign_event=event if f141 else 0,
                 calls=cs,
             )
 
@@ -1299,6 +1333,8 @@ def cases(linked=True):
                 TraceCallMock(0x0339A0D0, 0),
                 TraceCallMock(0x0339A268, 0),
             ]
+            + call_player_pos()
+            + [TraceCallMock(0x03C6FCF0, ret_f1=1.0)]
             + call_dt()
             + [TraceCallMock(0x02034490, 0), TraceCallMock(0x026EAF70, 0)],
         )
@@ -1372,17 +1408,61 @@ def cases(linked=True):
             + [TraceCallMock(0x0383E968, 0), TraceCallMock(0x026EAF70, 0)],
         )
 
+        # The fade limit is read again for every segment.
+        yield make_korok(
+            flags=(0, 0, 1, 1, 1, 1, 0, 0),
+            elapsed=-1.0,
+            seg_fade=0.2,
+            fade_limit=1.0,
+            calls=[
+                TraceCallMock(0x031CA674, 1),
+                TraceCallMock(0x0339A0D0, 0),
+                TraceCallMock(0x0339A268, 0),
+                TraceCallMock(0x04005070, 0),
+                TraceCallMock(
+                    0x0421067C,
+                    ret_f1=0.5,
+                    out_writes=[TraceOutWrite(1, 0, 0x104DF40C, struct.pack(">f", 0.0))],
+                ),
+                TraceCallMock(0x0339A25C, 0),
+            ]
+            + [
+                c
+                for _ in range(9)
+                for c in (
+                    TraceCallMock(0x04005070, 0),
+                    TraceCallMock(0x0421067C, ret_f1=0.5),
+                    TraceCallMock(0x0339A25C, 0),
+                )
+            ]
+            + [TraceCallMock(0x0383E968, 0), TraceCallMock(0x026EAF70, 0)],
+        )
+        # The number of segments is read again after the segment has grown.
+        yield make_korok(
+            flags=(0, 0, 1, 1, 1, 0, 0, 0),
+            state=5,
+            seg_scale=1.4,
+            scale_limit=1.0,
+            calls=inactive_time()
+            + call_dt()
+            + [
+                TraceCallMock(
+                    0x0421067C,
+                    ret_f1=0.5,
+                    out_writes=[TraceOutWrite(1, 0, ai + 0x158, struct.pack(">I", 7))],
+                )
+            ]
+            + call_reset_handle()
+            + [TraceCallMock(0x0383E968, 0), TraceCallMock(0x026EAF70, 0)],
+        )
+
         # Block F2: flag141 == 0 (growing segment: below limit, complete at 10, advance < 10).
         yield make_korok(
             flags=(0, 0, 1, 1, 1, 0, 0, 0),
             state=10,
             seg_scale=0.3,
             scale_limit=2.0,
-            calls=[
-                TraceCallMock(0x031CA674, 1),
-                TraceCallMock(0x0339A0D0, 0),
-                TraceCallMock(0x0339A268, 0),
-            ]
+            calls=inactive_time()
             + call_dt()
             + [TraceCallMock(0x0421067C, ret_f1=0.5), TraceCallMock(0x026EAF70, 0)],
         )
@@ -1391,11 +1471,7 @@ def cases(linked=True):
             state=12,
             seg_scale=1.4,
             scale_limit=1.0,
-            calls=[
-                TraceCallMock(0x031CA674, 1),
-                TraceCallMock(0x0339A0D0, 0),
-                TraceCallMock(0x0339A268, 0),
-            ]
+            calls=inactive_time()
             + call_dt()
             + [TraceCallMock(0x0421067C, ret_f1=0.5)]
             + call_reset_handle()
@@ -1406,11 +1482,7 @@ def cases(linked=True):
             state=9,
             seg_scale=1.4,
             scale_limit=1.0,
-            calls=[
-                TraceCallMock(0x031CA674, 1),
-                TraceCallMock(0x0339A0D0, 0),
-                TraceCallMock(0x0339A268, 0),
-            ]
+            calls=inactive_time()
             + call_dt()
             + [TraceCallMock(0x0421067C, ret_f1=0.5)]
             + call_reset_handle()
@@ -1421,11 +1493,7 @@ def cases(linked=True):
             state=5,
             seg_scale=0.3,
             scale_limit=2.0,
-            calls=[
-                TraceCallMock(0x031CA674, 1),
-                TraceCallMock(0x0339A0D0, 0),
-                TraceCallMock(0x0339A268, 0),
-            ]
+            calls=inactive_time()
             + call_dt()
             + [TraceCallMock(0x0421067C, ret_f1=0.5), TraceCallMock(0x026EAF70, 0)],
         )
@@ -1434,11 +1502,7 @@ def cases(linked=True):
             state=10,
             seg_scale=1.4,
             scale_limit=1.0,
-            calls=[
-                TraceCallMock(0x031CA674, 1),
-                TraceCallMock(0x0339A0D0, 0),
-                TraceCallMock(0x0339A268, 0),
-            ]
+            calls=inactive_time()
             + call_dt()
             + [
                 TraceCallMock(0x0421067C, ret_f1=0.5),
@@ -1451,11 +1515,7 @@ def cases(linked=True):
             state=5,
             seg_scale=1.4,
             scale_limit=1.0,
-            calls=[
-                TraceCallMock(0x031CA674, 1),
-                TraceCallMock(0x0339A0D0, 0),
-                TraceCallMock(0x0339A268, 0),
-            ]
+            calls=inactive_time()
             + call_dt()
             + [TraceCallMock(0x0421067C, ret_f1=0.5)]
             + call_reset_handle()
