@@ -1,5 +1,6 @@
 // Adapted from zeldaret/botw (see CREDITS.md) and verified against Wii U v208.
 #include "KingSystem/ActorSystem/actInfoData.h"
+#include "KingSystem/Utils/Byaml/ByamlHashIter.h"
 #include "KingSystem/Utils/Byaml/ByamlLocal.h"
 #include "codec/seadHashCRC32.h"
 #include "prim/seadSafeString.h"
@@ -633,6 +634,91 @@ bool InfoData::getActorIter(al::ByamlIter* iter, const char* actor, bool log_fai
     return false;
 }
 
+bool InfoData::hasTag(const al::ByamlIter& iter, u32 tag) const {
+    al::ByamlData data;
+    if (!al::ByamlHashIter(iter.getRootNode()).getDataByKey(&data, mTagsIdx))
+        return false;
+    const al::ByamlIter tags(iter.getData(),
+                             al::offsetByamlPtr<u8>(iter.getData(), data.getValue()));
+    if (!tags.isValid())
+        return false;
+
+    // The tags are sorted by their hash.
+    const al::ByamlHashPair* pairs = al::ByamlHashIter(tags.getRootNode()).getPairTable();
+    s32 lower = 0;
+    s32 upper = tags.getSize();
+    while (lower < upper) {
+        const s32 middle = (lower + upper) / 2;
+        const auto* pair =
+            al::offsetByamlPtr<al::ByamlHashPair>(pairs, static_cast<u32>(middle) * 8u);
+        if (!pair)
+            return false;
+        data.set(pair);
+        be<u32> value;
+        if (!tags.tryConvertUInt(&value, &data))
+            return false;
+        if (value > tag)
+            upper = middle;
+        else if (value < tag)
+            lower = middle + 1;
+        else
+            return true;
+    }
+    return false;
+}
+
+void InvalidConditions::NameList::add(const sead::SafeString& name) {
+#if BOTW_GUEST_LAYOUT
+    constexpr u32 cAssignVtableOffset = 0x14;
+    const u32 index = mSize;
+    const sead::SafeString* entry = &mNames[index < cMaxNames ? index : 0];
+    const auto* vtable = static_cast<const u8*>(static_cast<const void*>(entry->mVtable));
+    botw::abi::call<void>(*reinterpret_cast<const be<u32>*>(vtable + cAssignVtableOffset), entry,
+                          &name);
+    mSize += 1;
+#else
+    (void)name;
+#endif
+}
+
+void InvalidConditions::addTime(const sead::SafeString& name) { mTimes.add(name); }
+
+void InvalidConditions::addWeather(const sead::SafeString& name) { mWeathers.add(name); }
+
+bool InvalidConditions::isInvalidAt(const sead::Vector3f& position) const {
+    constexpr u32 cIsInvalidTimeAddr = 0x03110f90u;
+    constexpr u32 cIsInvalidWeatherAddr = 0x031113d4u;
+    return botw::abi::call<u32>(cIsInvalidTimeAddr, this, &position) != 0 ||
+           botw::abi::call<u32>(cIsInvalidWeatherAddr, this, &position) != 0;
+}
+
+void InfoData::getInvalidConditions(const char* actor, InvalidConditions* conditions) const {
+    botw::GuestLocal<al::ByamlIter> iter;
+    if (!getActorIter(iter.ptr(), actor, true))
+        return;
+    const al::ByamlHashIter values(iter->getRootNode());
+
+    const auto forEachString = [&](s32 key, const auto& add) {
+        al::ByamlData data;
+        if (!values.getDataByKey(&data, key))
+            return;
+        const al::ByamlIter list(iter->getData(),
+                                 al::offsetByamlPtr<u8>(iter->getData(), data.getValue()));
+        const s32 size = list.getSize();
+        for (s32 i = 0; i < size; ++i) {
+            gptr<const char> string = nullptr;
+            if (!list.tryGetStringByIndex(reinterpret_cast<const char**>(&string), i))
+                continue;
+            botw::GuestLocal<sead::SafeString> name(static_cast<const char*>(string));
+            add(*name);
+        }
+    };
+    forEachString(mInvalidTimesIdx,
+                  [&](const sead::SafeString& name) { conditions->addTime(name); });
+    forEachString(mInvalidWeathersIdx,
+                  [&](const sead::SafeString& name) { conditions->addWeather(name); });
+}
+
 bool InfoData::logFailure(const sead::SafeString& actor) const {
 #if BOTW_GUEST_LAYOUT
     if (!botw::abi::call<bool>(0x0310e2e8u, this))
@@ -745,6 +831,11 @@ void InfoData::getRecipeInfo(const char* actor, RecipeInfo& info) const {
 BOTW_EXPORT(0x0310e064, &InfoData::init);
 BOTW_EXPORT(0x0310e370, &InfoData::logFailure);
 BOTW_EXPORT(0x0310e564, &InfoData::getActorIter);
+BOTW_EXPORT(0x0310e678, &InfoData::hasTag);
+BOTW_EXPORT(0x0311070c, &InvalidConditions::addTime);
+BOTW_EXPORT(0x03110768, &InvalidConditions::addWeather);
+BOTW_EXPORT(0x031107c4, &InfoData::getInvalidConditions);
+BOTW_EXPORT(0x03111590, &InvalidConditions::isInvalidAt);
 BOTW_EXPORT(0x0310eb98, &InfoData::getScale);
 BOTW_EXPORT(0x0310ebb0, &InfoData::getTraverseDist);
 BOTW_EXPORT(0x0310ebc8, &InfoData::getInstSize);
