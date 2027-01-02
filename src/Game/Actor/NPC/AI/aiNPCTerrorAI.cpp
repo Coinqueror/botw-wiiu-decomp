@@ -72,22 +72,26 @@ void NPCTerrorAI::enter_() {
     mTerrorState = terror_level;
     switch (terror_level) {
     case 1u:
-        aiChangeChildRaw(this, rodataStr<0x102b15acu>(""), pack);
+        aiChangeChildRaw(
+            this, rodataStr<0x102b15acu>("\xe8\xba\xab\xe6\xa7\x8b\xe3\x81\x88\xe3\x82\x8b"), pack);
         break;
     case 2u:
-        aiChangeChildRaw(this, rodataStr<0x102b1504u>(""), pack);
+        aiChangeChildRaw(this, rodataStr<0x102b1504u>("\xe9\xa9\x9a\xe3\x81\x8f"), pack);
         break;
     case 3u:
-        aiChangeChildRaw(this, rodataStr<0x102b1580u>(""), pack);
+        aiChangeChildRaw(this, rodataStr<0x102b1580u>("\xe6\x95\xb5\xe9\x81\xad\xe9\x81\x87"),
+                         pack);
         break;
     case 4u:
-        aiChangeChildRaw(this, rodataStr<0x102b150cu>(""), pack);
+        aiChangeChildRaw(this, rodataStr<0x102b150cu>("\xe9\x80\x83\xe8\xb5\xb0"), pack);
         break;
     case 5u:
-        aiChangeChildRaw(this, rodataStr<0x102b15bcu>(""), pack);
+        aiChangeChildRaw(
+            this, rodataStr<0x102b15bcu>("\xe5\x85\xa8\xe5\x8a\x9b\xe9\x80\x83\xe8\xb5\xb0"), pack);
         break;
     default:
-        aiChangeChildRaw(this, rodataStr<0x102b15acu>(""), pack);
+        aiChangeChildRaw(
+            this, rodataStr<0x102b15acu>("\xe8\xba\xab\xe6\xa7\x8b\xe3\x81\x88\xe3\x82\x8b"), pack);
         aiSetFailed(this);
         break;
     }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import struct
 
-from trace_io import TraceCallMock, TraceCase, TraceMemPatch
+from trace_io import TraceCallMock, TraceCase, TraceMemPatch, TraceOutWrite
 
 HEAP = 0x88000000
 
@@ -55,8 +55,7 @@ FN_SEND_ACTOR_MSG = 0x02B38984
 FN_PARAM_ADD_VEC3 = 0x030EC7DC
 FN_CALC_STRING_HASH = 0x030EB970
 FN_GET_ANIM_NAME = 0x0370E458
-FN_PARAM_ARRAY_CTOR = 0x0283E818
-FN_PARAM_ARRAY_DTOR = 0x0283E8B4
+FN_DESTROY_MSG_IMPL = 0x031F9D20  # Called by FN_DESTROY_MSG.
 
 # Distinct un-exported stub addresses for mocked virtual calls returning arbitrary values.
 VFN_GET_CHILD = 0x02000100
@@ -69,7 +68,7 @@ VFN_VOID_38 = 0x02000118
 VFN_GET_CHILD_IDX = 0x0200011C
 VFN_GET_NUM_CHILDREN = 0x02000120
 
-# Guest .rodata string addresses (verified against Wii U v208).
+# Un-exported callees of NPCTerrorAI::enter_.
 FN_GET_CUR_AS_NAME = 0x03712FD0
 FN_CHANGE_AS = 0x0370EE34
 FN_PARAM_ADD_BOOL = 0x030EC860
@@ -77,7 +76,7 @@ FN_PARAM_ADD_ACTOR = 0x030EC8D0
 FN_PARAM_ADD_INT = 0x030EC67C
 FN_BASE_PROC_LINK_RESET = 0x0378DA14
 FN_SET_FAILED = 0x030EA2E0
-STR_TERROR = 0x102B1514
+
 # Guest .rodata string addresses (verified against Wii U v208).
 STR_BLOWN_GETUP = 0x100D4EBC
 STR_BLOWN_FROZEN = 0x100D4EAC
@@ -88,6 +87,21 @@ STR_PRIEST_WAIT_READY = 0x101430B4
 STR_PRIEST_ATTACK = 0x10143094
 STR_PRIEST_AFTER_ATTACK = 0x101430A8
 STR_PRIEST_CALL_CLONE_END = 0x101430C8
+
+# The oracle only compares strings that are printable ASCII. The Japanese state names are replaced
+# with short tags (they have to fit in the original string), so that a check for the wrong state is
+# found.
+BLOWN_STATE_TAGS = {
+    STR_BLOWN_GETUP: b"GetUp",
+    STR_BLOWN_FROZEN: b"Frozen",
+    STR_BLOWN_DROWN: b"Drown",
+    STR_BLOWN_GETUP_FROZEN: b"GetUpFrozen",
+}
+PRIEST_STATE_TAGS = {
+    STR_PRIEST_WAIT_READY: b"WaitReady",
+    STR_PRIEST_ATTACK: b"Attack",
+    STR_PRIEST_AFTER_ATTACK: b"AttackEnd",
+}
 
 # Guest RTTI globals.
 RTTI_BLOWN_INIT = 0x10486330
@@ -104,8 +118,35 @@ def _bef32(x: float) -> bytes:
     return struct.pack(">f", x)
 
 
-def _beu32_from_f32(x: float) -> int:
-    return struct.unpack(">I", struct.pack(">f", x))[0]
+def _f32(x: float) -> float:
+    return struct.unpack(">f", struct.pack(">f", x))[0]
+
+
+def _state_name_tags(tags: dict[int, bytes]) -> list[TraceMemPatch]:
+    return [TraceMemPatch(addr, tag + b"\0") for addr, tag in tags.items()]
+
+
+EPSILON = 1.1920928955078125e-07
+
+# AIDefParamType values.
+PARAM_INT = 1
+PARAM_VEC3 = 3
+PARAM_BOOL = 4
+
+
+def _param_pack(nodes: int, types: list[int]) -> list[TraceMemPatch]:
+    """Parameters 0x1000, 0x1001, ... of an action, so that the values that are set are compared."""
+    patches = []
+    for i, param_type in enumerate(types):
+        node = nodes + 0x40 * i
+        next_node = node + 0x40 if i + 1 < len(types) else 0
+        patches.append(
+            TraceMemPatch(
+                node,
+                struct.pack(">IIIIHBB", next_node, 0x1000 + i, 0, node + 0x20, param_type, 0, 0) + b"\xee" * 0x2C,
+            )
+        )
+    return patches
 
 
 # ---------------------------------------------------------------------------
@@ -147,11 +188,13 @@ def _blown_off_case(
     sub126_state6: int = 0,
     front_y: float = 0.0,
     asin_ret: float = 1.5707964,
+    swap_actor: bool = False,
     linked: bool = True,
 ) -> TraceCase:
     self_addr = HEAP + 0x0000
     child_addr = HEAP + 0x0400
     actor_addr = HEAP + 0x0800
+    actor2_addr = HEAP + 0x3000
     sub_addr = HEAP + 0x0C00
     vtbl_self = HEAP + 0x1000
     vtbl_child = HEAP + 0x1400
@@ -162,6 +205,7 @@ def _blown_off_case(
     p_ice = HEAP + 0x2020
 
     patches = [
+        *_state_name_tags(BLOWN_STATE_TAGS),
         TraceMemPatch(RTTI_BLOWN_INIT, _be32(0 if rtti_cold else 1)),
         TraceMemPatch(RTTI_BLOWN_PTR, _be32(0 if rtti_cold else 0x100D4E34)),
         TraceMemPatch(self_addr + 0x00, _be32(0 if actor_null else actor_addr)),
@@ -179,7 +223,9 @@ def _blown_off_case(
         TraceMemPatch(vtbl_child + 0x2C, _be32(FN_RET_1 if child_finished else FN_RET_0)),
         TraceMemPatch(vtbl_child + 0x34, _be32(FN_RET_1 if child_changeable else FN_RET_0)),
         TraceMemPatch(actor_addr + 0xE8, _be32(vtbl_actor)),
-        TraceMemPatch(actor_addr + 0x210, _bef32(front_y)),
+        TraceMemPatch(actor_addr + 0x210, _bef32(0.25 if swap_actor else front_y)),
+        TraceMemPatch(actor2_addr + 0xE8, _be32(vtbl_actor)),
+        TraceMemPatch(actor2_addr + 0x210, _bef32(front_y)),
         TraceMemPatch(vtbl_actor + 0x0C, _be32(FN_RET_1 if actor_rtti_ok else FN_RET_0)),
         TraceMemPatch(vtbl_actor + 0x3FC, _be32(VFN_ACTOR_SUB126)),
         TraceMemPatch(vtbl_actor + 0x4BC, _be32(VFN_ACTOR_STATE)),
@@ -188,6 +234,9 @@ def _blown_off_case(
     ]
 
     calls: list[TraceCallMock] = []
+
+    # The last check of the actor's state can replace the actor, which is read again afterwards.
+    swap = [TraceOutWrite(1, 0, self_addr, _be32(actor2_addr))] if swap_actor else []
 
     def mock_vbool(fn: int, val: int) -> None:
         if not linked:
@@ -225,7 +274,7 @@ def _blown_off_case(
         mock_vbool(FN_RET_1 if child_failed else FN_RET_0, child_failed)
 
     if child_finished or child_failed:
-        calls.append(TraceCallMock(target=FN_IS_CURRENT_CHILD, ret_r3=is_drown))
+        calls.append(TraceCallMock(target=FN_IS_CURRENT_CHILD, ret_r3=is_drown, out_writes=swap if is_drown else []))
         if is_drown:
             calls.append(TraceCallMock(target=FN_DELETE_ACTOR))
             return TraceCase(entry_addr=0x025152FC, gpr=[self_addr], mem_patches=patches, calls=calls)
@@ -250,16 +299,16 @@ def _blown_off_case(
                     if state_8_done:
                         mock_drown()
                         return TraceCase(entry_addr=0x025152FC, gpr=[self_addr], mem_patches=patches, calls=calls)
-                calls.append(TraceCallMock(target=VFN_ACTOR_STATE, ret_r3=state_3_done))
+                calls.append(TraceCallMock(target=VFN_ACTOR_STATE, ret_r3=state_3_done, out_writes=swap))
                 if state_3_done:
                     mock_change(FN_BLOWN_TO_FROZEN)
                     return TraceCase(entry_addr=0x025152FC, gpr=[self_addr], mem_patches=patches, calls=calls)
         if force_getup:
             calls.append(TraceCallMock(target=VFN_VOID_33))
             return TraceCase(entry_addr=0x025152FC, gpr=[self_addr], mem_patches=patches, calls=calls)
-        calls.append(TraceCallMock(target=FN_ASINF, ret_f1=_beu32_from_f32(asin_ret)))
-        eps = 1.1920928955078125e-07
-        abs_ang = abs(asin_ret)
+        calls.append(TraceCallMock(target=FN_ASINF, ret_f1=_f32(asin_ret)))
+        eps = EPSILON
+        abs_ang = abs(_f32(asin_ret))
         if not (-eps > abs_ang) and not (abs_ang > eps):
             if not linked:
                 calls.append(TraceCallMock(target=FN_SET_FINISHED))
@@ -285,7 +334,7 @@ def _blown_off_case(
             return TraceCase(entry_addr=0x025152FC, gpr=[self_addr], mem_patches=patches, calls=calls)
 
     if ice_break:
-        calls.append(TraceCallMock(target=FN_IS_CURRENT_CHILD, ret_r3=is_frozen_ice))
+        calls.append(TraceCallMock(target=FN_IS_CURRENT_CHILD, ret_r3=is_frozen_ice, out_writes=swap))
         if is_frozen_ice:
             calls.append(TraceCallMock(target=VFN_ACTOR_SUB126, ret_r3=0 if sub126_null else sub_addr))
             if not sub126_null:
@@ -350,14 +399,26 @@ def _blown_off_cases(linked: bool) -> list[TraceCase]:
         c(child_finished=1, is_getup_done=0, drown_depth=-1.0, force_getup=1),
         # Finished non-GetUp -> actor null, force_getup=1 -> vcall 33
         c(child_finished=1, is_getup_done=0, actor_null=True, force_getup=1),
-        # Finished non-GetUp -> actor non-null, front_y < 1.0 (clamped to 1.0), asin=0 -> setFinished
+        # Finished non-GetUp -> front_y in range, asin=0 -> setFinished
         c(child_finished=1, is_getup_done=0, drown_depth=0.0, front_y=0.0, asin_ret=0.0),
-        # Finished non-GetUp -> front_y >= 1.0 (clamped to -1.0), asin=-1.57 -> vcall 33
+        # Finished non-GetUp -> front_y > 1.0 (clamped to 1.0), asin=-1.57 -> vcall 33
         c(child_finished=1, is_getup_done=0, drown_depth=0.0, front_y=2.0, asin_ret=-1.5707964),
-        # Finished non-GetUp -> actor cast fails (null), front_y = 1.0 (clamped to 1.0), asin=1e-7 -> setFinished
-        c(child_finished=1, is_getup_done=0, actor_rtti_ok=0, front_y=1.0, asin_ret=1.0e-7),
+        # Finished non-GetUp -> front_y < -1.0 (clamped to -1.0), asin=1.57 -> vcall 33
+        c(child_finished=1, is_getup_done=0, drown_depth=0.0, front_y=-2.0, asin_ret=1.5707964),
+        # Finished non-GetUp -> front_y < -1.0 (clamped to -1.0), asin=-epsilon -> setFinished
+        c(child_finished=1, is_getup_done=0, drown_depth=0.0, front_y=-1.5, asin_ret=-EPSILON),
+        # Finished non-GetUp -> actor cast fails (null), asin=epsilon -> setFinished
+        c(child_finished=1, is_getup_done=0, actor_rtti_ok=0, front_y=1.0, asin_ret=EPSILON),
+        # Finished non-GetUp -> asin just above epsilon -> vcall 33
+        c(child_finished=1, is_getup_done=0, actor_rtti_ok=0, front_y=-0.5, asin_ret=EPSILON * 1.0000002),
         # Finished non-GetUp -> actor cast fails (null), front_y = NaN, asin = NaN -> setFinished
         c(child_finished=1, is_getup_done=0, actor_rtti_ok=0, front_y=float("nan"), asin_ret=float("nan")),
+        # Finished Drown -> the actor is read again for deleteActor
+        c(child_finished=1, is_drown=1, swap_actor=True),
+        # Finished non-GetUp -> the actor is read again for front_y
+        c(child_finished=1, is_getup_done=0, drown_depth=0.0, front_y=0.75, swap_actor=True),
+        # Running -> ice_break + Frozen -> the actor is read again for sub126 and the state checks
+        c(ice_break=1, is_frozen_ice=1, sub126_state6=22, swap_actor=True),
         # Running -> Frozen + checkWaterDrown -> Drown
         c(is_frozen_run=1, water_drown_run=1),
         # Running -> GetUpFrozen + checkWaterDrown -> Drown
@@ -419,8 +480,10 @@ def _npc_terror_case(
     p_tpos = HEAP + 0x2040
     p_tvel = HEAP + 0x2050
     p_emit = HEAP + 0x2060
+    params = HEAP + 0x2800
 
     patches = [
+        *_param_pack(params, [PARAM_VEC3, PARAM_BOOL, PARAM_INT, PARAM_VEC3, PARAM_BOOL, PARAM_INT]),
         TraceMemPatch(self_addr + 0x00, _be32(actor_addr)),
         TraceMemPatch(self_addr + 0x0B, bytes([0])),
         TraceMemPatch(self_addr + 0x0C, _be32(vtbl_self)),
@@ -443,7 +506,7 @@ def _npc_terror_case(
         TraceMemPatch(vtbl_self + 0x24, _be32(FN_RET_1 if self_failed else FN_RET_0)),
         TraceMemPatch(vtbl_self + 0x2C, _be32(FN_RET_1 if self_finished else FN_RET_0)),
         TraceMemPatch(vtbl_self + 0xD4, _be32(VFN_GET_CHILD)),
-        TraceMemPatch(child_addr + 0x04, _be32(0)),  # empty ParamPack
+        TraceMemPatch(child_addr + 0x04, _be32(params)),
         TraceMemPatch(child_addr + 0x0B, bytes([child_flags])),
         TraceMemPatch(child_addr + 0x0C, _be32(vtbl_child)),
         TraceMemPatch(vtbl_child + 0x24, _be32(FN_RET_1 if cur_failed else FN_RET_0)),
@@ -451,41 +514,41 @@ def _npc_terror_case(
         TraceMemPatch(vtbl_child + 0xC4, _be32(VFN_GET_NUM_CHILDREN)),
         TraceMemPatch(vtbl_child + 0xD4, _be32(VFN_GET_CHILD)),
         TraceMemPatch(vtbl_child + 0xF4, _be32(VFN_GET_CHILD_IDX)),
-        TraceMemPatch(child2_addr + 0x04, _be32(0)),
+        TraceMemPatch(child2_addr + 0x04, _be32(params)),
         TraceMemPatch(child2_addr + 0x0B, bytes([0])),
         TraceMemPatch(child2_addr + 0x0C, _be32(vtbl_child2)),
     ]
 
     calls: list[TraceCallMock] = []
     dyn_entries = [
-        (FN_NPC_SET_DYN_VEC3, FN_NPC_SET_VAR_VEC3),
-        (FN_NPC_SET_DYN_BOOL, FN_NPC_SET_VAR_BOOL),
-        (FN_NPC_SET_DYN_INT, FN_NPC_SET_VAR_INT),
-        (FN_NPC_SET_DYN_VEC3, FN_NPC_SET_VAR_VEC3),
-        (FN_NPC_SET_DYN_BOOL, FN_NPC_SET_VAR_BOOL),
-        (FN_NPC_SET_DYN_ACTOR, FN_PARAM_SET_ACTOR),
-        (FN_NPC_SET_DYN_INT, FN_NPC_SET_VAR_INT),
+        (FN_NPC_SET_DYN_VEC3, FN_NPC_SET_VAR_VEC3, 0x1000),
+        (FN_NPC_SET_DYN_BOOL, FN_NPC_SET_VAR_BOOL, 0x1001),
+        (FN_NPC_SET_DYN_INT, FN_NPC_SET_VAR_INT, 0x1002),
+        (FN_NPC_SET_DYN_VEC3, FN_NPC_SET_VAR_VEC3, 0x1003),
+        (FN_NPC_SET_DYN_BOOL, FN_NPC_SET_VAR_BOOL, 0x1004),
+        (FN_NPC_SET_DYN_ACTOR, FN_PARAM_SET_ACTOR, 0),
+        (FN_NPC_SET_DYN_INT, FN_NPC_SET_VAR_INT, 0x1005),
     ]
-    for recurse_fn, setter_fn in dyn_entries:
+    for recurse_fn, setter_fn, param_hash in dyn_entries:
         calls.append(TraceCallMock(target=VFN_GET_CHILD, ret_r3=child_addr))
         if child_flags & 0x80:
             calls.append(TraceCallMock(target=VFN_GET_NUM_CHILDREN, ret_r3=num_children))
             for _ in range(num_children):
                 calls.append(TraceCallMock(target=VFN_GET_CHILD_IDX, ret_r3=child2_addr))
                 if linked:
-                    calls.append(TraceCallMock(target=FN_CALC_STRING_HASH))
+                    calls.append(TraceCallMock(target=FN_CALC_STRING_HASH, ret_r3=param_hash))
                 else:
                     calls.append(TraceCallMock(target=recurse_fn))
         else:
             if linked:
-                calls.append(TraceCallMock(target=FN_CALC_STRING_HASH))
+                calls.append(TraceCallMock(target=FN_CALC_STRING_HASH, ret_r3=param_hash))
             else:
                 calls.append(TraceCallMock(target=setter_fn))
             if child_flags & 0x10:
                 calls.append(TraceCallMock(target=VFN_GET_CHILD, ret_r3=child2_addr if chain_child else 0))
                 if chain_child:
                     if linked:
-                        calls.append(TraceCallMock(target=FN_CALC_STRING_HASH))
+                        calls.append(TraceCallMock(target=FN_CALC_STRING_HASH, ret_r3=param_hash))
                     else:
                         calls.append(TraceCallMock(target=setter_fn))
 
@@ -515,7 +578,7 @@ def _npc_terror_cases(linked: bool) -> list[TraceCase]:
 
     return [
         # Normal child, sub404 present, nothing finished
-        c(terror_level=2.75, is_time_over=0, is_need_unequip=0),
+        c(terror_level=2.75, is_time_over=0, is_need_unequip=1),
         # Flag_DynamicParamChild chain with 2 children, sub404 null
         c(child_flags=0x10, chain_child=True, sub404_null=True, terror_level=-3.9),
         # Flag_DynamicParamChild with null next child, self finished -> Flag_Changeable + setFinished
@@ -549,6 +612,8 @@ def _priest_calc_case(
     unit_null: bool = False,
     unit_rtti_ok: int = 1,
     unit_query_ok: int = 1,
+    chain_child: bool = False,
+    swap_actor: bool = False,
     cur_finished: int = 0,
     cur_failed: int = 0,
     anim_str: bytes = b"OtherAnim\0",
@@ -561,6 +626,8 @@ def _priest_calc_case(
     child2_addr = HEAP + 0x0480
     actor_addr = HEAP + 0x0800
     as_ctrl_addr = HEAP + 0x0900
+    actor2_addr = HEAP + 0x3000
+    as_ctrl2_addr = HEAP + 0x3800
     unit_ptr_slot = HEAP + 0x0A00
     unit_addr = HEAP + 0x0C00
     vtbl_self = HEAP + 0x1000
@@ -570,8 +637,11 @@ def _priest_calc_case(
     anim_obj = HEAP + 0x2000
     anim_buf = HEAP + 0x2100
     target_pos_buf = HEAP + 0x2200
+    params = HEAP + 0x2800
 
     patches = [
+        *_state_name_tags(PRIEST_STATE_TAGS),
+        *_param_pack(params, [PARAM_VEC3]),
         TraceMemPatch(RTTI_PRIEST_UNIT_INIT, _be32(0 if rtti_cold else 1)),
         TraceMemPatch(RTTI_PRIEST_UNIT_PTR, _be32(0 if rtti_cold else 0x10143004)),
         TraceMemPatch(self_addr + 0x00, _be32(actor_addr)),
@@ -585,20 +655,22 @@ def _priest_calc_case(
         TraceMemPatch(unit_addr + 0x00, _be32(vtbl_unit)),
         TraceMemPatch(vtbl_unit + 0x0C, _be32(FN_RET_1 if unit_rtti_ok else FN_RET_0)),
         TraceMemPatch(actor_addr + 0x394, _be32(as_ctrl_addr)),
+        TraceMemPatch(actor2_addr + 0x394, _be32(as_ctrl2_addr)),
         TraceMemPatch(vtbl_self + 0xD4, _be32(VFN_GET_CHILD)),
         TraceMemPatch(vtbl_self + 0x114, _be32(VFN_VOID_33)),
         TraceMemPatch(vtbl_self + 0x11C, _be32(VFN_VOID_34)),
         TraceMemPatch(vtbl_self + 0x124, _be32(FN_RET_1 if v35 else FN_RET_0)),
         TraceMemPatch(vtbl_self + 0x12C, _be32(FN_RET_1 if v36 else FN_RET_0)),
         TraceMemPatch(vtbl_self + 0x13C, _be32(VFN_VOID_38)),
-        TraceMemPatch(child_addr + 0x04, _be32(0)),
+        TraceMemPatch(child_addr + 0x04, _be32(params)),
         TraceMemPatch(child_addr + 0x0B, bytes([child_flags])),
         TraceMemPatch(child_addr + 0x0C, _be32(vtbl_child)),
         TraceMemPatch(vtbl_child + 0x24, _be32(FN_RET_1 if cur_failed else FN_RET_0)),
         TraceMemPatch(vtbl_child + 0x2C, _be32(FN_RET_1 if cur_finished else FN_RET_0)),
         TraceMemPatch(vtbl_child + 0xC4, _be32(VFN_GET_NUM_CHILDREN)),
+        TraceMemPatch(vtbl_child + 0xD4, _be32(VFN_GET_CHILD)),
         TraceMemPatch(vtbl_child + 0xF4, _be32(VFN_GET_CHILD_IDX)),
-        TraceMemPatch(child2_addr + 0x04, _be32(0)),
+        TraceMemPatch(child2_addr + 0x04, _be32(params)),
         TraceMemPatch(child2_addr + 0x0B, bytes([0])),
         TraceMemPatch(vtbl_str + 0x1C, _be32(FN_STR_NOOP)),
         TraceMemPatch(anim_buf, anim_str),
@@ -609,33 +681,42 @@ def _priest_calc_case(
         TraceMemPatch(target_pos_buf, _bef32(10.0) + _bef32(20.0) + _bef32(30.0)),
     ]
 
+    # The first call can replace the actor, which is read again for every later use.
+    swap = [TraceOutWrite(1, 0, self_addr, _be32(actor2_addr))] if swap_actor else []
     calls: list[TraceCallMock] = [
         TraceCallMock(target=VFN_GET_CHILD, ret_r3=child_addr),
-        TraceCallMock(target=FN_GET_TARGET_POS, ret_r3=target_pos_buf),
+        TraceCallMock(target=FN_GET_TARGET_POS, ret_r3=target_pos_buf, out_writes=swap),
     ]
     if child_flags & 0x80:
         calls.append(TraceCallMock(target=VFN_GET_NUM_CHILDREN, ret_r3=num_children))
         for _ in range(num_children):
             calls.append(TraceCallMock(target=VFN_GET_CHILD_IDX, ret_r3=child2_addr))
             if linked:
-                calls.append(TraceCallMock(target=FN_CALC_STRING_HASH))
+                calls.append(TraceCallMock(target=FN_CALC_STRING_HASH, ret_r3=0x1000))
             else:
                 calls.append(TraceCallMock(target=FN_PRIEST_SET_DYN_VEC3))
-    elif linked:
-        calls.append(TraceCallMock(target=FN_CALC_STRING_HASH))
     else:
-        calls.append(TraceCallMock(target=FN_PRIEST_SET_VAR_VEC3))
+        set_param = (
+            TraceCallMock(target=FN_CALC_STRING_HASH, ret_r3=0x1000)
+            if linked
+            else TraceCallMock(target=FN_PRIEST_SET_VAR_VEC3)
+        )
+        calls.append(set_param)
+        if child_flags & 0x10:
+            calls.append(TraceCallMock(target=VFN_GET_CHILD, ret_r3=child2_addr if chain_child else 0))
+            if chain_child:
+                calls.append(set_param)
 
-    def mock_change_with_target_pos() -> None:
-        if linked:
-            calls.extend(TraceCallMock(target=FN_PARAM_ARRAY_CTOR) for _ in range(32))
-        else:
+    def mock_change_with_target_pos(notify: bool = False) -> None:
+        if not linked:
             calls.append(TraceCallMock(target=FN_CONSTRUCT_ARRAY))
         calls.append(TraceCallMock(target=FN_GET_TARGET_POS, ret_r3=target_pos_buf))
         calls.append(TraceCallMock(target=FN_PARAM_ADD_VEC3))
         calls.append(TraceCallMock(target=FN_CHANGE_CHILD))
+        if notify:
+            calls.append(TraceCallMock(target=VFN_VOID_33))
         if linked:
-            calls.extend(TraceCallMock(target=FN_PARAM_ARRAY_DTOR) for _ in range(32))
+            calls.extend(TraceCallMock(target=FN_BASE_PROC_LINK_RESET) for _ in range(32))
         else:
             calls.append(TraceCallMock(target=FN_DESTROY_ARRAY))
 
@@ -646,7 +727,7 @@ def _priest_calc_case(
         if v36:
             calls.append(TraceCallMock(target=VFN_VOID_33))
         calls.append(TraceCallMock(target=FN_TICK_TIMER))
-        eps = 1.1920928955078125e-07
+        eps = EPSILON
         if not (timer > eps):
             if not unit_null:
                 if not linked:
@@ -658,9 +739,8 @@ def _priest_calc_case(
                     if unit_query_ok:
                         calls.append(TraceCallMock(target=FN_GET_MSG_TARGET, ret_r3=HEAP + 0x3000))
                         calls.append(TraceCallMock(target=FN_SEND_ACTOR_MSG))
-                    if not linked:
-                        calls.append(TraceCallMock(target=FN_DESTROY_MSG))
-            mock_change_with_target_pos()
+                    calls.append(TraceCallMock(target=FN_DESTROY_MSG_IMPL if linked else FN_DESTROY_MSG))
+            mock_change_with_target_pos(notify=not v36)
     else:
         calls.append(TraceCallMock(target=FN_IS_CURRENT_CHILD, ret_r3=is_attack))
         if is_attack:
@@ -715,9 +795,16 @@ def _priest_calc_cases(linked: bool) -> list[TraceCase]:
         # WaitReady, timer = NaN (falls through!), unit query_ok=0
         c(is_wait_ready=1, timer=float("nan"), unit_query_ok=0, flag_2c8=1),
         # WaitReady, unit null
-        c(is_wait_ready=1, timer=1.1920928955078125e-07, unit_null=True),
+        c(is_wait_ready=1, timer=EPSILON, unit_null=True),
         # WaitReady, unit RTTI mismatch
         c(is_wait_ready=1, timer=0.0, unit_rtti_ok=0),
+        # WaitReady, v36=0, timer <= eps -> change to Attack + vcall 33
+        c(is_wait_ready=1, v36=0, timer=0.0),
+        # WaitReady, the actor is read again for the message and the target position
+        c(is_wait_ready=1, timer=-1.0, swap_actor=True),
+        # Flag_DynamicParamChild chain without and with a next child
+        c(child_flags=0x10),
+        c(child_flags=0x10, chain_child=True),
         # Attack, v36=0, v35=1, cur finished -> change to AfterAttack
         c(is_attack=1, v36=0, v35=1, cur_finished=1),
         # Attack, cur failed -> change to AfterAttack
@@ -730,6 +817,8 @@ def _priest_calc_cases(linked: bool) -> list[TraceCase]:
         c(is_after_attack=1, v36=1, v35=1, anim_same_ptr=True),
         # AfterAttack, non-matching anim string
         c(is_after_attack=1, v36=1, v35=1, anim_str=b"CallCloneEndX\0"),
+        # AfterAttack, the actor is read again for the anim name
+        c(is_after_attack=1, v36=0, v35=1, swap_actor=True),
         # AfterAttack, v35=0 -> skips anim check
         c(is_after_attack=1, v36=1, v35=0),
         # None matched -> epilogue only
@@ -749,6 +838,7 @@ def _priest_leave_case(
     unit_rtti_ok: int = 1,
     slot_hits: list[int] | None = None,
     unit_query_ok: int = 1,
+    swap_actor: bool = False,
     linked: bool = True,
 ) -> TraceCase:
     if slot_hits is None:
@@ -776,20 +866,20 @@ def _priest_leave_case(
         if not linked:
             calls.append(TraceCallMock(target=FN_RET_1 if unit_rtti_ok else FN_RET_0, ret_r3=unit_rtti_ok))
         if unit_rtti_ok:
+            # The queries can replace the actor, which is read afterwards.
+            swap = [TraceOutWrite(1, 0, self_addr, _be32(HEAP + 0x3800))] if swap_actor else []
             for hit in slot_hits:
-                calls.append(TraceCallMock(target=FN_UNIT_QUERY_SLOT, ret_r3=hit))
+                calls.append(TraceCallMock(target=FN_UNIT_QUERY_SLOT, ret_r3=hit, out_writes=swap))
                 if hit and not linked:
                     calls.append(TraceCallMock(target=FN_SLEEP_ACTOR))
-                if not linked:
-                    calls.append(TraceCallMock(target=FN_DESTROY_MSG))
+                calls.append(TraceCallMock(target=FN_DESTROY_MSG_IMPL if linked else FN_DESTROY_MSG))
             calls.append(TraceCallMock(target=FN_ACQUIRE_LINK))
             calls.append(TraceCallMock(target=FN_MEMORY_BARRIER))
             calls.append(TraceCallMock(target=FN_UNIT_QUERY_ACTOR, ret_r3=unit_query_ok))
             if unit_query_ok:
                 calls.append(TraceCallMock(target=FN_GET_MSG_TARGET, ret_r3=HEAP + 0x3000))
                 calls.append(TraceCallMock(target=FN_SEND_ACTOR_MSG))
-            if not linked:
-                calls.append(TraceCallMock(target=FN_DESTROY_MSG))
+            calls.append(TraceCallMock(target=FN_DESTROY_MSG_IMPL if linked else FN_DESTROY_MSG))
 
     return TraceCase(entry_addr=0x0283D894, gpr=[self_addr], mem_patches=patches, calls=calls)
 
@@ -807,6 +897,8 @@ def _priest_leave_cases(linked: bool) -> list[TraceCase]:
         c(slot_hits=[1, 0, 1, 0, 0, 1, 0, 1], unit_query_ok=1),
         # All slot misses, unit query fail
         c(slot_hits=[0] * 8, unit_query_ok=0),
+        # The actor is read again after the slots
+        c(slot_hits=[0, 1, 0, 1, 1, 0, 1, 0], swap_actor=True),
     ]
 
 
@@ -823,6 +915,7 @@ def _npc_terror_enter_case(
     is_return_demo: int = 0,
     is_time_over: int = 0,
     is_need_unequip: int = 0,
+    swap_actor: bool = False,
     linked: bool = True,
 ) -> TraceCase:
     self_addr = HEAP + 0x0000
@@ -849,6 +942,7 @@ def _npc_terror_enter_case(
         TraceMemPatch(self_addr + 0x3C, _be32(p_tvel)),
         TraceMemPatch(self_addr + 0x40, _be32(p_emit)),
         TraceMemPatch(actor_addr + 0x394, _be32(as_ctrl_addr)),
+        TraceMemPatch(HEAP + 0x3000 + 0x394, _be32(HEAP + 0x3800)),
         TraceMemPatch(cur_as_buf, cur_as),
         TraceMemPatch(p_layer, _be32(terror_layer)),
         TraceMemPatch(p_level, _bef32(terror_level)),
@@ -861,7 +955,9 @@ def _npc_terror_enter_case(
     ]
 
     lvl_i = int(terror_level)
-    calls: list[TraceCallMock] = [TraceCallMock(target=FN_GET_CUR_AS_NAME, ret_r3=cur_as_buf)]
+    # The call can replace the actor, which is read again to change the AS.
+    swap = [TraceOutWrite(1, 0, self_addr, _be32(HEAP + 0x3000))] if swap_actor else []
+    calls: list[TraceCallMock] = [TraceCallMock(target=FN_GET_CUR_AS_NAME, ret_r3=cur_as_buf, out_writes=swap)]
     if not linked:
         calls.extend(TraceCallMock(target=FN_STR_NOOP) for _ in range(3))
     if cur_as != b"SitOnObject\0":
@@ -874,7 +970,7 @@ def _npc_terror_enter_case(
     if not linked:
         calls.append(TraceCallMock(target=FN_PARAM_ADD_INT))  # TerrorLevel
     calls.append(TraceCallMock(target=FN_PARAM_ADD_BOOL))  # IsNeedUnEquipWeapon
-    calls.append(TraceCallMock(target=FN_PARAM_ADD_BOOL))  # IsSameAS
+    calls.append(TraceCallMock(target=FN_PARAM_ADD_BOOL))  # IsSitting
     calls.append(TraceCallMock(target=FN_PARAM_ADD_VEC3))  # TargetVel
     calls.append(TraceCallMock(target=FN_PARAM_ADD_ACTOR))  # TerrorEmitter
     if not linked:
@@ -902,6 +998,7 @@ def _npc_terror_enter_cases(linked: bool) -> list[TraceCase]:
         c(terror_level=4.0, cur_as=b"Wait\0"),
         c(terror_level=5.0, cur_as=b"SitOnObject\0"),
         c(terror_level=6.0, cur_as=b"Wait\0"),
+        c(terror_level=2.9, cur_as=b"SitOnObjectX\0", swap_actor=True),
     ]
 
 
