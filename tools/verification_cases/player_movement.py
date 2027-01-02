@@ -710,9 +710,60 @@ def _motorcycle_calc_cases(linked):
     yield make_case(s_other, m_state=0, cur_as_addr=s_close, carried=0)
 
 
+def _motorcycle_disappear_cases(linked):
+    self_ptr = 0x88001000
+    actor = 0x88002000
+    result = 0x88003000
+    name = 0x88003100
+    name_vt = 0x88003200
+    mgr = 0x88004000
+    other_mgr = 0x88005000
+    fn_assure = 0x88009000
+
+    def make_case(mgr_ptr, can_clear=0, query_writes=()):
+        mem = [
+            _words(self_ptr, actor),
+            _words(self_ptr + 0x3C, 0x12345678, 0x9ABCDEF0, 0xA5408000),
+            _words(result, 0xFFFFFFFF),
+            _words(name, 0x88003300, name_vt),
+            _words(name_vt + 0x1C, fn_assure),
+            _cstr(0x88003300, "Name"),
+            TraceMemPatch(mgr + 0xFE, b"\x5a"),
+            TraceMemPatch(other_mgr + 0xFE, b"\x5a"),
+            _words(0x104637C0, mgr_ptr),
+        ]
+        calls = [] if linked else [TraceCallMock(0x0420CBD8, 0)]
+        calls.append(TraceCallMock(fn_assure, 0))
+        if not linked:
+            calls.append(TraceCallMock(0x030EC604, 0))
+        calls.append(TraceCallMock(0x037B8284, 0))
+        calls.append(TraceCallMock(0x0339BD70, 0))
+        if mgr_ptr:
+            calls.append(TraceCallMock(0x02A33EBC, can_clear, out_writes=list(query_writes)))
+        if linked:
+            calls.extend(TraceCallMock(0x0378DA14, 0) for _ in range(32))
+        else:
+            calls.append(TraceCallMock(0x0420CD64, 0))
+        return TraceCase(0x027700C0, [self_ptr, result, name], mem_patches=mem, calls=calls)
+
+    yield make_case(0)
+    yield make_case(mgr)
+    yield make_case(mgr, can_clear=1)
+    # The query sets the flag that keeps the manager's byte.
+    yield make_case(mgr, can_clear=1, query_writes=[TraceOutWrite(1, 0, self_ptr + 0x44, b"\x01")])
+    # The query replaces or clears the global; the first manager is still the one updated.
+    for value in (other_mgr, 0):
+        yield make_case(
+            mgr,
+            can_clear=1,
+            query_writes=[TraceOutWrite(1, 0, 0x104637C0, struct.pack(">I", value))],
+        )
+
+
 def cases(linked=True):
     player = 0x88001000
     yield from _speed_cases(player, linked)
     yield from _turn_cases(player)
     yield from _orientation_cases(player)
     yield from _motorcycle_calc_cases(linked)
+    yield from _motorcycle_disappear_cases(linked)
