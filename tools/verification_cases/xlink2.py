@@ -272,6 +272,25 @@ def _front_cases(linked):
     yield build_front(dump_flag=0, use_rom_hdr=False, empty=False)
     yield build_front(dump_flag=1, use_rom_hdr=True, empty=True)
 
+    # The curve table is looked up again for every line: the first curve line moves the table.
+    other_curve_tbl = 0x88002A00
+    lines = _dump_mocks(28, linked)
+    lines[15].out_writes = [TraceOutWrite(1, 0, common + 0x3C, _be32(other_curve_tbl))]
+    yield TraceCase(
+        0x03BA4A6C,
+        [common, accessor, 1, 0],
+        mem_patches=[
+            TraceMemPatch(common, bytes(0x1C) + _be32(1) + bytes(0x1C) + _be32(curve_tbl) + bytes(0x10)),
+            TraceMemPatch(accessor, _be32(rom_hdr, bin_hdr, 0, 0, 0, 0)),
+            TraceMemPatch(rom_hdr + 0x18, _be32(0x1111)),
+            TraceMemPatch(curve_tbl, struct.pack(">HHHHIihH", 1, 2, 3, 4, 0x88002900, 5, 6, 0)),
+            TraceMemPatch(
+                other_curve_tbl, struct.pack(">HHHHIihH", 11, 12, 13, 14, 0x88002920, 15, 16, 0)
+            ),
+        ],
+        calls=lines,
+    )
+
 
 def _user_bin_cases(linked):
     ubin = 0x88003000

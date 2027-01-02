@@ -400,16 +400,19 @@ void ResourceParamCreator::dumpCommonResourceFront_(const CommonResourceParam* c
             appendDump(out_buf, 0x103c7520u);
         } else {
             for (u32 i = 0u; i < common->numCurveTable.get(); ++i) {
-                const ResCurveCallEntry& entry = common->curveTable.get()[i];
+                // The table is looked up again for every line.
+                const auto entry = [common, i]() -> const ResCurveCallEntry& {
+                    return common->curveTable.get()[i];
+                };
                 appendDump(out_buf, 0x103c7578u, i,
-                           static_cast<u32>(entry.curvePointStartPos.get()));
-                appendDump(out_buf, 0x103c7648u, i, static_cast<u32>(entry.numPoint.get()));
-                appendDump(out_buf, 0x103c7840u, i, static_cast<u32>(entry.curveType.get()));
-                appendDump(out_buf, 0x103c7660u, i, static_cast<u32>(entry.isPropGlobal.get()));
-                appendDump(out_buf, 0x103c7858u, i, entry.propName.raw());
-                appendDump(out_buf, 0x103c75ecu, i, entry.propIdx.get());
+                           static_cast<u32>(entry().curvePointStartPos.get()));
+                appendDump(out_buf, 0x103c7648u, i, static_cast<u32>(entry().numPoint.get()));
+                appendDump(out_buf, 0x103c7840u, i, static_cast<u32>(entry().curveType.get()));
+                appendDump(out_buf, 0x103c7660u, i, static_cast<u32>(entry().isPropGlobal.get()));
+                appendDump(out_buf, 0x103c7858u, i, entry().propName.raw());
+                appendDump(out_buf, 0x103c75ecu, i, entry().propIdx.get());
                 appendDump(out_buf, 0x103c767cu, i,
-                           static_cast<s32>(entry.localPropertyNameIdx.get()));
+                           static_cast<s32>(entry().localPropertyNameIdx.get()));
             }
         }
         appendDump(out_buf, 0x103c74e3u);
