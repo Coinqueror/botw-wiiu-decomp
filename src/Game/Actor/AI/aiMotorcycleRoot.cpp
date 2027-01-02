@@ -257,12 +257,11 @@ void MotorcycleRoot::calc_() {
             triggerMotoDisappear(this, state_obj, 0x104e39b8u);
             return;
         }
-        if ((flags_b78 & 0x04u) != 0u) {
-            if ((static_cast<u32>(fieldAt<be<u32>>(state_obj, 0x00u)) & 0xffu) == 0u ||
-                (flags_b78 & 0x10u) != 0u) {
-                triggerMotoDisappear(this, state_obj, 0x104e39b8u);
-                return;
-            }
+        if (((flags_b78 & 0x04u) != 0u &&
+             (static_cast<u32>(fieldAt<be<u32>>(state_obj, 0x00u)) & 0xffu) == 0u) ||
+            (flags_b78 & 0x10u) != 0u) {
+            triggerMotoDisappear(this, state_obj, 0x104e39b8u);
+            return;
         }
 
         auto* world_mgr = rawPtr(botw::global_at<gptr<u8>, kWorldMgrAddr>());

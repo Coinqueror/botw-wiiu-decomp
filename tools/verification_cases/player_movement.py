@@ -366,12 +366,12 @@ def _motorcycle_calc_cases(linked):
             if not linked:
                 calls.append(TraceCallMock(0x027700C0, 0))
             else:
-                calls.append(TraceCallMock(0x0420CBD8, 0))
                 calls.append(TraceCallMock(0x037B8284, 0))
                 calls.append(TraceCallMock(0x0339BD70, 0))
                 if mgr_ptr:
                     calls.append(TraceCallMock(0x02A33EBC, mgr_ret_in_helper))
-                calls.append(TraceCallMock(0x0420CD64, 0))
+                # The parameter pack destroys its 32 entries.
+                calls.extend(TraceCallMock(0x0378DA14, 0) for _ in range(32))
 
         def emit_0276fa44():
             if not linked:
@@ -404,9 +404,9 @@ def _motorcycle_calc_cases(linked):
             if not linked:
                 calls.append(TraceCallMock(0x0276FD5C, carried))
             else:
-                calls.append(TraceCallMock(0x03172CC0, carried))
+                held = [TraceOutWrite(0, 1, 4, struct.pack(">I", actor))] if carried else []
+                calls.append(TraceCallMock(0x03172CC0, carried, out_writes=held))
                 if carried:
-                    calls.append(TraceCallMock(0x030DFFAC, 1))
                     calls.append(TraceCallMock(0x03172D3C, 0x01800027))
                 calls.append(TraceCallMock(0x031F9D20, 0))
 
@@ -420,13 +420,13 @@ def _motorcycle_calc_cases(linked):
         def emit_02770404():
             if not linked:
                 calls.append(TraceCallMock(0x02770404, 0))
-            elif not mgr_ptr and (state_f0 & 0xFF):
-                calls.append(TraceCallMock(0x0209C230, 0))
+            else:
+                if (not mgr_ptr or mgr_f20 > 0.0) and (state_f0 & 0xFF):
+                    calls.append(TraceCallMock(0x0209C230, 0))
                 calls.append(TraceCallMock(0x0294E104, 0))
 
         def emit_0277090c():
-            if not linked:
-                calls.append(TraceCallMock(0x0277090C, 0))
+            calls.append(TraceCallMock(0x0339BD70 if linked else 0x0277090C, 0))
 
         calls = []
         seq_mgr = list(mgr_check_seq) if mgr_check_seq is not None else None
@@ -571,7 +571,7 @@ def _motorcycle_calc_cases(linked):
             if flags_b78 & 0x08:
                 emit_disappear()
                 return TraceCase(0x02770A14, [self_ptr], mem_patches=mem, calls=calls)
-            if (flags_b78 & 0x04) and ((state_f0 & 0xFF) == 0 or (flags_b78 & 0x10)):
+            if ((flags_b78 & 0x04) and (state_f0 & 0xFF) == 0) or (flags_b78 & 0x10):
                 emit_disappear()
                 return TraceCase(0x02770A14, [self_ptr], mem_patches=mem, calls=calls)
             if world_ptr and world_45c > 6 and fog_ptr and fog_val > 0.5:
@@ -606,8 +606,8 @@ def _motorcycle_calc_cases(linked):
         target_as = s_open if ((not mgr_ptr or mgr_f20 < 1000.0) and carried) else s_close
         calls.append(TraceCallMock(0x0370E458, cur_as_ss))
         emit_is_equal()
-        if cur_as_addr != target_as and not linked:
-            calls.append(TraceCallMock(0x0370DCF8, 0))
+        if cur_as_addr != target_as:
+            calls.append(TraceCallMock(0x0370DBDC if linked else 0x0370DCF8, 0))
         emit_02770404()
         calls.append(TraceCallMock(0x027704E0, 0))
         if cur_state == 0:
@@ -669,6 +669,8 @@ def _motorcycle_calc_cases(linked):
     yield make_case(s_other, child_changeable=1, flags_b78=0x08)
     yield make_case(s_other, child_changeable=1, flags_b78=0x04, state_f0=0)
     yield make_case(s_other, child_changeable=1, flags_b78=0x14, state_f0=1)
+    yield make_case(s_other, child_changeable=1, flags_b78=0x10, state_f0=0)
+    yield make_case(s_other, child_changeable=1, flags_b78=0x10, state_f0=1)
     yield make_case(s_other, child_changeable=1, flags_b78=0x04, state_f0=1)
 
     # 9. Forest fog check.
