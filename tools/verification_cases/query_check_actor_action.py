@@ -874,45 +874,45 @@ def _ganon_throw_multi_destroy_cases(linked=True):
             *part_patches(mask),
         ]
         calls = []
+
+        def emit_unregister():
+            """Resolve one part's actor, release it, and drop its registration."""
+            calls.append(TraceCallMock(fn_find_link, link_data))
+            held = False
+            if link_idx != -1:
+                calls.append(TraceCallMock(fn_lock, lock_ret))
+                calls.append(TraceCallMock(fn_resolve, resolve_ret))
+                if resolve_ret:
+                    calls.append(TraceCallMock(fn_child_rtti, child_rtti))
+                    held = bool(set_nonzero and child_rtti)
+                    # The access handle in r3 keeps its actor at +4.
+                    writes = [TraceOutWrite(0, 0, 4, struct.pack(">I", child))] if held else []
+                    calls.append(TraceCallMock(fn_set_proc, 0, out_writes=writes))
+                if lock_ret:
+                    calls.append(TraceCallMock(fn_unlock, 0))
+            else:
+                calls.append(TraceCallMock(fn_set_proc, 0))
+            if held:
+                if linked:
+                    calls.append(TraceCallMock(fn_child_rtti, 1))
+                    calls.append(TraceCallMock(0x0378A374, 0))
+                else:
+                    calls.append(TraceCallMock(fn_release_part, 0))
+            calls.append(TraceCallMock(fn_unregister, 0))
+            calls.append(TraceCallMock(fn_access_release if linked else fn_access_dtor, 0))
+
         if self_ptr:
             if actor_ptr:
                 calls.append(TraceCallMock(fn_actor_rtti, actor_rtti))
             for i in range(8):
-                if not (mask & (1 << i)):
-                    continue
-                calls.append(TraceCallMock(fn_find_link, link_data))
-                wrote_nonzero = False
-                if link_idx != -1:
-                    calls.append(TraceCallMock(fn_lock, lock_ret))
-                    calls.append(TraceCallMock(fn_resolve, resolve_ret))
-                    if resolve_ret:
-                        calls.append(TraceCallMock(fn_child_rtti, child_rtti))
-                        if set_nonzero and child_rtti:
-                            calls.append(
-                                TraceCallMock(
-                                    fn_set_proc,
-                                    0,
-                                    out_writes=[TraceOutWrite(0, 4, 0, struct.pack(">I", child))],
-                                )
-                            )
-                            wrote_nonzero = True
-                        else:
-                            calls.append(TraceCallMock(fn_set_proc, 0))
-                    if lock_ret:
-                        calls.append(TraceCallMock(fn_unlock, 0))
-                else:
-                    calls.append(TraceCallMock(fn_set_proc, 0))
-                if wrote_nonzero:
-                    if linked:
-                        calls.append(TraceCallMock(fn_child_rtti, 1))
-                        calls.append(TraceCallMock(0x0378A374, 0))
-                    else:
-                        calls.append(TraceCallMock(fn_release_part, 0))
-                calls.append(TraceCallMock(fn_unregister, 0))
-                calls.append(TraceCallMock(fn_access_release if linked else fn_access_dtor, 0))
+                if mask & (1 << i):
+                    emit_unregister()
             if linked:
+                # The base destructor runs for real and unregisters its own part.
                 if actor_ptr:
                     calls.append(TraceCallMock(fn_actor_rtti, actor_rtti))
+                    if actor_rtti:
+                        emit_unregister()
                 calls.append(TraceCallMock(fn_ai_dtor, 0))
             else:
                 calls.append(TraceCallMock(fn_base_destroy, 0))
@@ -931,6 +931,11 @@ def _ganon_throw_multi_destroy_cases(linked=True):
     yield make_case(mask=0xFF, link_idx=2, lock_ret=lock, resolve_ret=child, child_rtti=1, set_nonzero=False)
     yield make_case(mask=0xFF, link_idx=2, lock_ret=lock, resolve_ret=child, child_rtti=1, set_nonzero=True, flags=1)
     yield make_case(mask=0x55, link_idx=-1, flags=1)
+    # No lock to give back while an actor is held.
+    yield make_case(mask=0xFF, link_idx=2, lock_ret=0, set_nonzero=True)
+    # Parts are still unregistered when the actor is missing or of another type.
+    yield make_case(actor_ptr=0, mask=0xFF, link_idx=2, set_nonzero=True)
+    yield make_case(actor_rtti=0, mask=0xFF, link_idx=-1)
 
 
 def _ganon_throw_multi_init_cases(linked=True):
