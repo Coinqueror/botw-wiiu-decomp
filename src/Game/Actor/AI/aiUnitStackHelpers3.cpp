@@ -544,9 +544,10 @@ void helperStack_MoriblinSpearNearBattle_0276dd08(void* self) {
 }
 
 void helperStack_MotorcycleRoot_027700c0(void* self, void* param_b, void* param_c) {
-    botw::GuestLocal<LocalStorage<0x690u>> local_buf;
+    botw::GuestLocal<LocalStorage<0x694u>> local_buf;
     botw::abi::call<void>(0x0420cbd8u, (reinterpret_cast<u8*>(local_buf.ptr()) + 0x10u), 0x20u,
                           0x34u, 0x2772990u);
+    fieldAt<be<u32>>(local_buf.ptr(), 0x690u) = 0x0u;
     fieldAt<be<u32>>(local_buf.ptr(), 0xcu) = 0x10263910u;
     fieldAt<be<u32>>(local_buf.ptr(), 0x8u) = 0x10129d3cu;
     virtualCall<void>(param_c, 0x4u, 2u);
