@@ -210,11 +210,11 @@ bool AssassinBossIronMagicChargeShot::init_(sead::Heap* heap) {
 
 void AssassinBossIronMagicChargeShot::calc_() {
     void* actor = detail::ptrOf(mActor);
-    const auto* cur_life_ptr = detail::vcallAt<const be<u32>*>(actor, 0xe8, 0x2bc);
-    const u32 cur_life = cur_life_ptr != nullptr ? static_cast<u32>(*cur_life_ptr) : 1u;
+    const auto* cur_life_ptr = detail::vcallAt<const be<s32>*>(actor, 0xe8, 0x2bc);
+    const s32 cur_life = cur_life_ptr != nullptr ? static_cast<s32>(*cur_life_ptr) : 1;
     const f32 cur_life_f = static_cast<f32>(static_cast<f64>(cur_life));
 
-    const u32 max_life = detail::vcallAt<u32>(detail::ptrOf(mActor), 0xe8, 0xf4);
+    const s32 max_life = detail::vcallAt<s32>(detail::ptrOf(mActor), 0xe8, 0xf4);
     const f32 max_life_f = static_cast<f32>(static_cast<f64>(max_life));
     const f32 ratio = detail::readField<f32>(detail::ptrOf(mLevel2AttackLifeRatio_s), 0x0);
     const u32 is_level2 = !(cur_life_f > max_life_f * ratio) ? 1u : 0u;
@@ -279,6 +279,7 @@ bool AssassinBossIronMagicChargeShot::checkDerivedRuntimeTypeInfo(
 
 BOTW_EXPORT(0x020f0cd4, &AssassinBossIronMagicChargeShot::destroy);
 BOTW_EXPORT(0x020f0ee0, &AssassinBossIronMagicChargeShot::init_);
+BOTW_EXPORT(0x020f12ec, &AssassinBossIronMagicChargeShot::calc_);
 BOTW_EXPORT(0x020f1950, &AssassinBossIronMagicChargeShot::loadParams_);
 
 BOTW_EXPORT(0x020f194c, &AssassinBossIronMagicChargeShot::leave_);
