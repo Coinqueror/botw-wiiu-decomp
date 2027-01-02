@@ -1796,13 +1796,20 @@ def _player_self_camera_calc_cases(linked):
         pose_angle_b=180.0,
         check_70c=1,
     )
+    # Exactly at the limits: 45 and 135 degrees count as sideways, a stick at 0.05 as released.
+    yield make_case(raw_angle=0x20000000, wrapped_angle=0x20000000)
+    yield make_case(raw_angle=0x60000000, wrapped_angle=0x60000000)
+    yield make_case(stick_len=0.05, cur_as_text="SelfCameraOther", flag_12a8=1)
+    yield make_case(stick_len=0.5, prev_stick_len=0.05, flag_12a8=1)
 
 
 def _player_talk_calc_cases(linked):
     entry = 0x02CE888C
     action = 0x88001000
     actor = 0x88002000
+    other_actor = 0x8800A000
     as_list = 0x88004000
+    other_as_list = 0x88004200
     talk_mgr = 0x88004400
     phys = 0x88004800
     rot_vec = 0x88004C00
@@ -1838,6 +1845,8 @@ def _player_talk_calc_cases(linked):
         zora_ride=0,
         actor_mode="Ride",
         ride_mode="Ride",
+        other_mode=None,
+        as_swaps_actor=False,
         as_demo_wait="Other",
         query_ok=0,
         as_swim_or_turn="Other",
@@ -1861,6 +1870,7 @@ def _player_talk_calc_cases(linked):
         txt_upper = str_pool + 0xC0
         txt_lower = str_pool + 0xE0
         txt_tail = str_pool + 0x100
+        txt_other_mode = str_pool + 0x120
 
         patches = [
             p_u32(0x1046407C, talk_mgr),
@@ -1893,15 +1903,30 @@ def _player_talk_calc_cases(linked):
             TraceMemPatch(txt_tail, as_tail.encode("ascii") + b"\x00"),
         ]
 
+        # other_mode / as_swaps_actor: the action gets another actor while it asks for the Zora ride
+        # or the AS name, and the game reads mActor again afterwards.
+        new_actor = TraceOutWrite(1, 0, action, struct.pack(">I", other_actor))
+        if other_mode is not None or as_swaps_actor:
+            patches += [
+                TraceMemPatch(mp.addr + other_actor - actor, mp.data)
+                for mp in patches
+                if actor <= mp.addr < actor + 0x2000
+            ]
+            patches.append(p_u32(other_actor + 0x394, other_as_list))
+        if other_mode is not None:
+            patches.append(p_u32(other_actor + 0x91C, txt_other_mode, ss_vt))
+            patches.append(TraceMemPatch(txt_other_mode, other_mode.encode("ascii") + b"\x00"))
+
         calls = []
 
         def append_matches_ride():
-            calls.append(TraceCallMock(0x02DA2A88, zora_ride))
+            swap = [new_actor] if other_mode is not None else []
+            calls.append(TraceCallMock(0x02DA2A88, zora_ride, out_writes=swap))
             if zora_ride:
                 if not linked:
                     calls.append(TraceCallMock(0x02D331B4, mode_names + 8))
                 calls.extend(assures(3))
-                return actor_mode == ride_mode
+                return (other_mode or actor_mode) == ride_mode
             return False
 
         if flag_12a8 != 0:
@@ -1913,7 +1938,8 @@ def _player_talk_calc_cases(linked):
                 calls.append(TraceCallMock(0x02D68CEC))
                 calls.append(TraceCallMock(0x0370EE34))
                 if append_matches_ride():
-                    calls.append(TraceCallMock(0x0370E458, ss_demo_wait))
+                    swap = [new_actor] if as_swaps_actor else []
+                    calls.append(TraceCallMock(0x0370E458, ss_demo_wait, out_writes=swap))
                     calls.extend(assures(3))
                     if as_demo_wait != "DemoWait":
                         calls.append(TraceCallMock(0x02D4AD40))
@@ -1945,7 +1971,7 @@ def _player_talk_calc_cases(linked):
                     calls.append(
                         TraceCallMock(
                             0x02D5A5D8,
-                            out_writes=[TraceOutWrite(0, 1, 0, struct.pack(">I", 0))],
+                            out_writes=[TraceOutWrite(0, 1, 0, struct.pack(">I", 0x10000000))],
                         )
                     )
                 calls.append(TraceCallMock(0x037CD5AC, 0x12345678))
@@ -2075,6 +2101,19 @@ def _player_talk_calc_cases(linked):
         as_upper="Other",
         as_lower="Other",
         held_last=1,
+    )
+    yield make_case(
+        flag_12a8=1, zora_ride=1, actor_mode="Normal", other_mode="Ride", as_demo_wait="Talk"
+    )
+    yield make_case(flag_12a8=1, zora_ride=1, actor_mode="Ride", other_mode="Normal")
+    yield make_case(flag_12a8=1, zora_ride=1, as_demo_wait="Talk", as_swaps_actor=True)
+    yield make_case(
+        query_ok=1,
+        as_swim_or_turn="DemoTurn",
+        as_turn_done=1,
+        zora_ride=1,
+        actor_mode="Normal",
+        other_mode="Ride",
     )
 
 
@@ -2302,13 +2341,38 @@ def _player_action_climb_enter_cases(linked):
         phys_pos=(0.0, 0.0, 0.0),
         wall_normal=(0.6, 0.0, 0.8),
     )
+    # 5) general position and normal, once for each side of the dot product
+    for normal in ((0.5, 0.25, 0.75), (-0.5, 0.25, -0.75)):
+        yield make_case(
+            enable_climb_down=1,
+            wall_flags=0x2,
+            target_pos=(3.0, 1.5, 4.0),
+            phys_pos=(1.0, 2.0, -1.5),
+            wall_normal=normal,
+        )
+    # the runner compares text on the stack, so the three negated values are seen in the call
+    yield make_case(
+        enable_climb_down=1,
+        wall_flags=0x2,
+        target_pos=(3.0, 1.5, 4.0),
+        wall_normal=[-x for x in struct.unpack(">3f", b"wall normal\x00")],
+    )
+    # 6) dot == 0 -> keeps normalized horizontal dir
+    yield make_case(
+        enable_climb_down=1,
+        wall_flags=0x2,
+        target_pos=(3.0, 0.0, 4.0),
+        wall_normal=(0.0, 1.0, 0.0),
+    )
 
 
 def _player_talk_enter_cases(linked):
     entry = 0x02CE7D98
     action = 0x88001000
     actor = 0x88002000
+    other_actor = 0x8800A000
     as_list = 0x88004000
+    other_as_list = 0x88004200
     talk_mgr = 0x88004400
     str_pool = 0x88006000
     actor_vtbl = 0x88008000
@@ -2356,6 +2420,9 @@ def _player_talk_enter_cases(linked):
         zora_ride=0,
         actor_mode="Ride",
         ride_mode="Ride",
+        other_mode=None,
+        as_swaps_actor=False,
+        angle_swaps_actor=False,
         query1=0,
         query2=0,
         turn_wrapped=0x40000000,
@@ -2366,6 +2433,7 @@ def _player_talk_enter_cases(linked):
         txt_ride_mode = str_pool + 0x60
         ss_as = str_pool + 0x80
         txt_as = str_pool + 0xA0
+        txt_other_mode = str_pool + 0xC0
 
         patches = [
             p_u32(0x1046407C, talk_mgr),
@@ -2394,6 +2462,24 @@ def _player_talk_enter_cases(linked):
             TraceMemPatch(txt_as, as_name.encode("ascii") + b"\x00"),
         ]
 
+        # other_mode / as_swaps_actor / angle_swaps_actor: the action gets another actor while it
+        # asks for the Zora ride, the AS name or the target angle, and the game reads mActor again
+        # afterwards.
+        new_actor = TraceOutWrite(1, 0, action, struct.pack(">I", other_actor))
+        if other_mode is not None or as_swaps_actor or angle_swaps_actor:
+            patches += [
+                TraceMemPatch(mp.addr + other_actor - actor, mp.data)
+                for mp in patches
+                if actor <= mp.addr < actor + 0x2000
+            ]
+            patches.append(p_u32(other_actor + 0x394, other_as_list))
+        if other_mode is not None:
+            patches.append(p_u32(other_actor + 0x91C, txt_other_mode, ss_vt))
+            patches.append(TraceMemPatch(txt_other_mode, other_mode.encode("ascii") + b"\x00"))
+
+        as_writes = [new_actor] if as_swaps_actor else []
+        angle_writes = [new_actor] if angle_swaps_actor else []
+
         calls = [
             TraceCallMock(fn_saved_state, saved_state),
             TraceCallMock(0x04004FD8),
@@ -2415,24 +2501,25 @@ def _player_talk_enter_cases(linked):
         )
         if query1:
             calls.append(TraceCallMock(0x04210E90, ret_f1=0.5))
-            calls.append(TraceCallMock(0x0421184C, 0, 0x12345678))
+            calls.append(TraceCallMock(0x0421184C, 0, 0x12345678, out_writes=angle_writes))
             if not linked:
                 calls.append(
                     TraceCallMock(
                         0x02D5A5D8,
-                        out_writes=[TraceOutWrite(0, 1, 0, struct.pack(">I", 0))],
+                        out_writes=[TraceOutWrite(0, 1, 0, struct.pack(">I", 0x10000000))],
                     )
                 )
             calls.append(TraceCallMock(0x037CD5AC, turn_wrapped & 0xFFFFFFFF))
             calls.append(TraceCallMock(0x03713060))
 
         def append_matches_ride():
-            calls.append(TraceCallMock(0x02DA2A88, zora_ride))
+            swap = [new_actor] if other_mode is not None else []
+            calls.append(TraceCallMock(0x02DA2A88, zora_ride, out_writes=swap))
             if zora_ride:
                 if not linked:
                     calls.append(TraceCallMock(0x02D331B4, mode_names + 8))
                 calls.extend(assures(3))
-                return actor_mode == ride_mode
+                return (other_mode or actor_mode) == ride_mode
             return False
 
         calls.append(TraceCallMock(fn_is_held, is_held))
@@ -2447,7 +2534,7 @@ def _player_talk_enter_cases(linked):
         elif (flag_8e4 >> 1) & 1:
             pass
         elif saved_state:
-            calls.append(TraceCallMock(0x0370E458, ss_as))
+            calls.append(TraceCallMock(0x0370E458, ss_as, out_writes=as_writes))
             calls.extend(assures(3))
             if as_name != "SwimWait":
                 calls.append(TraceCallMock(0x02D4AD40))
@@ -2463,12 +2550,12 @@ def _player_talk_enter_cases(linked):
             )
             if query2:
                 calls.append(TraceCallMock(0x04210E90, ret_f1=0.5))
-                calls.append(TraceCallMock(0x0421184C, 0, 0x12345678))
+                calls.append(TraceCallMock(0x0421184C, 0, 0x12345678, out_writes=angle_writes))
                 if not linked:
                     calls.append(
                         TraceCallMock(
                             0x02D5A5D8,
-                            out_writes=[TraceOutWrite(0, 1, 0, struct.pack(">I", 0))],
+                            out_writes=[TraceOutWrite(0, 1, 0, struct.pack(">I", 0x10000000))],
                         )
                     )
                 calls.append(TraceCallMock(0x037CD5AC, turn_wrapped & 0xFFFFFFFF))
@@ -2477,7 +2564,7 @@ def _player_talk_enter_cases(linked):
                     calls.append(TraceCallMock(0x03713060))
                     calls.append(TraceCallMock(0x02D4AD40))
             if append_matches_ride():
-                calls.append(TraceCallMock(0x0370E458, ss_as))
+                calls.append(TraceCallMock(0x0370E458, ss_as, out_writes=as_writes))
                 calls.extend(assures(3))
                 if as_name != "DemoWait":
                     calls.append(TraceCallMock(0x02D4AD40))
@@ -2485,7 +2572,7 @@ def _player_talk_enter_cases(linked):
                 calls.append(TraceCallMock(0x0370E458, ss_as))
                 calls.extend(assures(3))
                 if as_name != "DemoTurn":
-                    calls.append(TraceCallMock(0x0370E458, ss_as))
+                    calls.append(TraceCallMock(0x0370E458, ss_as, out_writes=as_writes))
                     calls.extend(assures(3))
                     has_greet = (
                         (talk_flag & 1) != 0
@@ -2507,6 +2594,14 @@ def _player_talk_enter_cases(linked):
         greeting="NoMatch", query2=1, turn_wrapped=0, zora_ride=1, actor_mode="Ride", as_name="Other"
     )
     yield make_case(greeting="NoMatch", query2=0, as_name="DemoTurn")
+    yield make_case(is_held=1, zora_ride=1, actor_mode="Normal", other_mode="Ride")
+    yield make_case(greeting="NoMatch", zora_ride=1, actor_mode="Normal", other_mode="Ride")
+    yield make_case(greeting="NoMatch", zora_ride=1, actor_mode="Ride", other_mode="Normal")
+    yield make_case(greeting="NoMatch", saved_state=1, as_swaps_actor=True)
+    yield make_case(greeting="NoMatch", zora_ride=1, as_swaps_actor=True)
+    yield make_case(greeting="NoMatch", as_swaps_actor=True)
+    yield make_case(greeting="NoMatch", query1=1, angle_swaps_actor=True)
+    yield make_case(greeting="NoMatch", query2=1, angle_swaps_actor=True)
 
 
 def _player_action_climb_calc_cases(linked):

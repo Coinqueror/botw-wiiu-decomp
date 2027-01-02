@@ -45,10 +45,7 @@ void copyVec3Global(void* base, s32 offset, u32 global_addr) {
 }
 
 void copyMatrix34fIdent(void* base, s32 offset) {
-    for (u32 i = 0; i < 12u; ++i) {
-        detail::writeField<u32>(base, offset + static_cast<s32>(i * 4u),
-                                detail::readGlobal<u32>(0x10549864u + i * 4u));
-    }
+    detail::copyWords(detail::fieldPtr(base, offset), detail::globalPtr(0x10549864u), 12u);
 }
 
 } // namespace

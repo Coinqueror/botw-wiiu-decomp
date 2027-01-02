@@ -139,9 +139,10 @@ bool safeStringContainsGuest(const sead::SafeString& lhs, u32 needle_addr) {
     return false;
 }
 
-bool matchesRideAsName(const void* actor) {
-    if (botw::abi::call<u32>(kIsPlayerZoraRideAddr, actor) == 0u)
+bool matchesRideAsName(const ksys::act::ai::ActionBase* self) {
+    if (botw::abi::call<u32>(kIsPlayerZoraRideAddr, detail::ptrOf(self->mActor)) == 0u)
         return false;
+    const void* actor = detail::ptrOf(self->mActor);
     const auto* ride_name =
         botw::abi::call<const sead::SafeString*>(kGetPlayerRideAsNameAddr, actor, 1u);
     const auto* actor_name = detail::fieldPtr<const sead::SafeString>(actor, 0x91c);
@@ -181,10 +182,10 @@ f32 computeDeltaTurnAngle(const void* actor, u32 target_angle) {
     return static_cast<f32>(as_double - bias) * scale;
 }
 
-void requestAsIfDifferent(const void* actor, u32 str_addr, f32 blend_time) {
-    if (!currentAsEquals(actor, str_addr)) {
-        botw::abi::call<void>(kRequestAsAddr, actor, botw::guest_to_host<const char>(str_addr), 1u,
-                              blend_time);
+void requestAsIfDifferent(const ksys::act::ai::ActionBase* self, u32 str_addr, f32 blend_time) {
+    if (!currentAsEquals(detail::ptrOf(self->mActor), str_addr)) {
+        botw::abi::call<void>(kRequestAsAddr, detail::ptrOf(self->mActor),
+                              botw::guest_to_host<const char>(str_addr), 1u, blend_time);
     }
 }
 
@@ -239,7 +240,7 @@ void PlayerTalk::enter_(ksys::act::ai::InlineParamPack* params) {
     if (botw::abi::call<s32>(kQueryTalkTargetAddr, talk_mgr + 0x74, target_pos.ptr()) != 0) {
         actor = detail::ptrOf(mActor);
         const u32 target_angle = computeTargetAngle(actor, *target_pos);
-        const f32 turn_angle = computeDeltaTurnAngle(actor, target_angle);
+        const f32 turn_angle = computeDeltaTurnAngle(detail::ptrOf(mActor), target_angle);
         botw::abi::call<void>(kSetAsFloatParamAddr,
                               detail::readPtr<void>(detail::ptrOf(mActor), 0x394), 11u, 0u,
                               turn_angle);
@@ -252,7 +253,7 @@ void PlayerTalk::enter_(ksys::act::ai::InlineParamPack* params) {
             as_addr = 0x101db158u;
         botw::abi::call<void>(kRequestAsAddr, detail::ptrOf(mActor),
                               botw::guest_to_host<const char>(as_addr), 1u, blend_time);
-        if (!matchesRideAsName(detail::ptrOf(mActor))) {
+        if (!matchesRideAsName(this)) {
             const u32 upper_addr = detail::readField<u8>(detail::ptrOf(mActor), 0x12a9) != 0u
                                        ? 0x101db138u
                                        : 0x101db124u;
@@ -275,7 +276,7 @@ void PlayerTalk::enter_(ksys::act::ai::InlineParamPack* params) {
     }
 
     if (saved_state != 0u) {
-        requestAsIfDifferent(detail::ptrOf(mActor), 0x101db168u, blend_time);
+        requestAsIfDifferent(this, 0x101db168u, blend_time);
         actor = detail::ptrOf(mActor);
         detail::writeField<u8>(actor, 0x12a8, 0u);
         actor = detail::ptrOf(mActor);
@@ -291,7 +292,7 @@ void PlayerTalk::enter_(ksys::act::ai::InlineParamPack* params) {
     if (botw::abi::call<s32>(kQueryTalkTargetAddr, talk_mgr + 0x74, default_pos.ptr()) != 0) {
         actor = detail::ptrOf(mActor);
         const u32 target_angle = computeTargetAngle(actor, *default_pos);
-        const f32 turn_angle = computeDeltaTurnAngle(actor, target_angle);
+        const f32 turn_angle = computeDeltaTurnAngle(detail::ptrOf(mActor), target_angle);
         const f32 threshold = std::bit_cast<f32>(detail::readGlobal<u32>(kTurnThresholdAddr));
         if (std::fabs(turn_angle) > threshold) {
             botw::abi::call<void>(kSetAsFloatParamAddr,
@@ -302,12 +303,12 @@ void PlayerTalk::enter_(ksys::act::ai::InlineParamPack* params) {
         }
     }
 
-    if (matchesRideAsName(detail::ptrOf(mActor))) {
-        requestAsIfDifferent(detail::ptrOf(mActor), 0x101db180u, blend_time);
+    if (matchesRideAsName(this)) {
+        requestAsIfDifferent(this, 0x101db180u, blend_time);
     } else if (!currentAsEquals(detail::ptrOf(mActor), 0x101db174u)) {
         const u32 next_as =
             detail::readField<u8>(detail::ptrOf(mActor), 0x12a9) != 0u ? 0x101db138u : 0x101db124u;
-        requestAsIfDifferent(detail::ptrOf(mActor), next_as, blend_time);
+        requestAsIfDifferent(this, next_as, blend_time);
     }
 
     detail::writeField<u8>(detail::ptrOf(mActor), 0x12a8, 0u);
@@ -343,8 +344,8 @@ void PlayerTalk::calc_() {
                               detail::readPtr<void>(detail::ptrOf(mActor), 0x394), 59u,
                               default_str.ptr(), 0u);
 
-        if (matchesRideAsName(detail::ptrOf(mActor))) {
-            requestAsIfDifferent(detail::ptrOf(mActor), kDemoWaitStrAddr, blend_time);
+        if (matchesRideAsName(this)) {
+            requestAsIfDifferent(this, kDemoWaitStrAddr, blend_time);
         } else {
             botw::abi::call<void>(kStopUpperAsAddr, detail::ptrOf(mActor), 1u);
             botw::abi::call<void>(kRequestAsAddr, detail::ptrOf(mActor),
@@ -380,7 +381,7 @@ void PlayerTalk::calc_() {
                 if (botw::abi::call<u32>(kIsAsFinishedAddr,
                                          detail::readPtr<void>(detail::ptrOf(mActor), 0x394), 0u,
                                          0u) != 0u) {
-                    if (matchesRideAsName(detail::ptrOf(mActor))) {
+                    if (matchesRideAsName(this)) {
                         botw::abi::call<void>(kRequestAsAddr, detail::ptrOf(mActor),
                                               botw::guest_to_host<const char>(kDemoWaitStrAddr), 1u,
                                               blend_time);
