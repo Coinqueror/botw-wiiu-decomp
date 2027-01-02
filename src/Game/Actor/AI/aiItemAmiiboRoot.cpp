@@ -112,7 +112,7 @@ void copySafeStringToFixed48(void* dst_str, const void* src_str, u8 null_ch) {
     if (len >= cap)
         len = cap - 1;
     u8* const dst_chars = ptrFromGuest<u8>(dst_buf_addr);
-    botw::abi::call<void>(kOSBlockMoveAddr, dst_chars, src_chars, static_cast<u32>(len), 0u);
+    botw::abi::call<void>(kOSBlockMoveAddr, dst_chars, src_buf_addr, static_cast<u32>(len), 0u);
     dst_chars[len] = null_ch;
 }
 #endif

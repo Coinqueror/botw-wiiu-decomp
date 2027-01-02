@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import struct
 
-from trace_io import TraceCallMock, TraceCase, TraceMemPatch
+from trace_io import TraceCallMock, TraceCase, TraceMemPatch, TraceOutWrite
 
 HEAP = 0x88000000
 VTBL_STR_NOOP = 0x030B0C38  # SafeString::assureTerminationImpl_ (no-op)
@@ -580,6 +580,7 @@ def _item_amiibo_root_enter_case(
     cold_subtype: bool = False,
     cold_series: bool = False,
     unknown_subtype: bool = False,
+    moved_str: bytes | None = None,
     linked: bool = True,
 ) -> TraceCase:
     self_addr = HEAP + 0x0000
@@ -641,11 +642,22 @@ def _item_amiibo_root_enter_case(
 
     calls: list[TraceCallMock] = []
     if not linked:
-        calls.extend([
-            TraceCallMock(target=0x030B0FBC),
-            TraceCallMock(target=VTBL_STR_NOOP),
-            TraceCallMock(target=VTBL_STR_NOOP),
+        calls.append(TraceCallMock(target=0x030B0FBC))
+    if moved_str is not None:
+        # The second termination check moves the string: the length comes from the new buffer,
+        # the characters from the buffer that was read first.
+        fn_assure = 0x037924F0
+        patches.extend([
+            TraceMemPatch(vtbl_str + 0x1C, _be32(fn_assure)),
+            TraceMemPatch(str_buf + 0x80, moved_str),
         ])
+        moved = TraceOutWrite(mode=0, arg_idx=0, offset=0, data=_be32(str_buf + 0x80))
+        calls.extend([
+            TraceCallMock(target=fn_assure),
+            TraceCallMock(target=fn_assure, out_writes=[moved]),
+        ])
+    elif not linked:
+        calls.extend([TraceCallMock(target=VTBL_STR_NOOP)] * 2)
     calls.append(TraceCallMock(target=0x04004FD0))
     if cold_region:
         if not linked:
@@ -703,6 +715,8 @@ def _item_amiibo_root_enter_cases(linked: bool) -> list[TraceCase]:
         c(region_idx=0, unknown_subtype=True),
         # Subtype hit at last entry (region_idx=12 -> 0x014100 -> 321)
         c(region_idx=12),
+        # String buffer replaced between the two reads of its pointer
+        c(region_idx=0, moved_str=b"Moved\0"),
     ]
 
 
@@ -740,9 +754,9 @@ def _banana_mode_calc_case(
     vtbl_sub_child = HEAP + 0x1800
     p_time_up = HEAP + 0x1A00
     found_actor = HEAP + 0x2000
-    vtbl_found = HEAP + 0x2200
+    vtbl_found = HEAP + 0x2C00
     proc_ref = HEAP + 0x2400
-    mtx_addr = HEAP + 0x2600
+    mtx_addr = found_actor + 0x1F8
     param_node = HEAP + 0x2800
 
     # Dummy link node inside param_pack for ActionBase::setDynamicParamImpl when unlinked.
@@ -794,8 +808,6 @@ def _banana_mode_calc_case(
         patches.append(TraceMemPatch(vtbl_child + 0xD4, _be32(FN_GET_SUB_SENTINEL)))
 
     # Set actor_link.ptr_at_4 via out_write on kActorRefConstructAddr (0x031F9DC0).
-    from trace_io import TraceOutWrite
-
     calls: list[TraceCallMock] = [
         TraceCallMock(target=FN_GET_CHILD_SENTINEL, ret_r3=child_addr),
     ]
@@ -885,9 +897,7 @@ def _banana_mode_calc_case(
         return TraceCase(entry_addr=0x0280D63C, gpr=[self_addr], mem_patches=patches, calls=calls)
 
     if not linked:
-        calls.append(TraceCallMock(target=0x030E3A9C, ret_r3=mtx_addr))
-    else:
-        # Real 0x030E3A9C returns actor matrix offset; use linked=False or mockable stub.
+        # The linked 0x030E3A9C makes no mocked call and returns the matrix in the actor.
         calls.append(TraceCallMock(target=0x030E3A9C, ret_r3=mtx_addr))
     calls.append(TraceCallMock(target=0x030E46B0, ret_r3=is_valid_ret))
     if is_valid_ret or abs(target_y - actor_y) > 2.5:

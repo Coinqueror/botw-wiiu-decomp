@@ -62,7 +62,6 @@ constexpr u32 kHeightDiffLimitAddr = 0x1013bc4cu;
 
 constexpr u32 kAsEventFinishEat = 67u;
 constexpr u32 kAsEventStartEat = 69u;
-#endif
 
 constexpr u16 kFlagEatStarted = 0x0001u;
 constexpr u16 kFlagReleased = 0x0002u;
@@ -72,7 +71,6 @@ constexpr u16 kFlagNotifiedDone = 0x0008u;
 constexpr u32 kOwnerFlagRelease = 0x00000100u;
 constexpr u32 kOwnerFlagEatDone = 0x00000080u;
 
-#if BOTW_GUEST_LAYOUT
 void acquireBananaSpinLock(void* lock_addr) {
     auto* atomic_word = reinterpret_cast<u32*>(lock_addr);
     constexpr u32 kBeOne = std::endian::native == std::endian::little ? 0x01000000u : 0x00000001u;
