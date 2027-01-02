@@ -636,8 +636,522 @@ def caller_cases(linked):
         yield case
 
 
+def zora_ride_cases(linked):
+    as_ctrl = 0x88024000
+    params = 0x88026000
+    ret_ss = 0x88027000
+    base_str = 0x88028000
+    copy_str = 0x88028200
+    alt_str = 0x88028400
+    entry = 0x02CFC8B0
+
+    def mock(target, ret=0, out_writes=None):
+        return TraceCallMock(target, ret, out_writes=out_writes or [])
+
+    def compare_pair(calls, lhs_ptr, rhs_ptr):
+        calls.append(mock(0x04F00000))
+        calls.append(mock(0x04F00000))
+        calls.append(mock(0x04F00000))
+
+    def make_case(
+        *,
+        fc4=0,
+        anim_c="none",
+        c_ready=0,
+        anim_a="none",
+        trig_b=1,
+        v59c=1,
+        disabled=0,
+        flags_840=0x100,
+        flags_83c=0,
+        flag_901=0,
+        aim_active=0,
+        yaw_idx=0,
+        base_yaw=0,
+        timer_val=0.0,
+        lower_state="none",
+        lower_ready=1,
+        tag_a=0,
+        sub0=0,
+        sub6=0,
+        sub1=0,
+        trig_b_2d=0,
+        hold=0,
+        spec_a=0,
+        spec_b=0,
+        trig_c=0,
+        trig_d=0,
+        as11_ready=0,
+        sensor=0,
+        tail_eq=0,
+    ):
+        case = TraceCase(entry, [AI])
+        set_word(case, AI, PLAYER)
+        set_word(case, AI + 0x14, params)
+        set_word(case, AI + 0x18, params + 4)
+        set_word(case, AI + 0x1C, params + 8)
+        set_word(case, AI + 0x20, params + 12)
+        case.mem_patches.append(
+            TraceMemPatch(params, struct.pack(">ffff", 1.5, 0.25, 0.5, 0.75))
+        )
+        set_word(case, AI + 0x24, aim_active << 24)
+        case.mem_patches.append(
+            TraceMemPatch(AI + 0x28, struct.pack(">fff", timer_val, 0.0, -1.0))
+        )
+
+        set_word(case, PLAYER + 0x394, as_ctrl)
+        set_word(case, PLAYER + 0xE8, VTABLE)
+        set_word(case, VTABLE + 0x0C, 0x04F0000C)
+        set_word(case, VTABLE + 0x1C, 0x04F00000)
+        set_word(case, VTABLE + 0x59C, 0x04F0059C)
+        set_word(case, 0x10263910 + 0x1C, 0x04F00000)
+        set_word(case, PLAYER + 0xFC4, fc4 << 24)
+        set_word(case, PLAYER + 0x840, flags_840)
+        set_word(case, PLAYER + 0x83C, flags_83c)
+        set_word(case, PLAYER + 0x901, flag_901 << 24)
+        set_word(case, PLAYER + 0x844, 0x100)
+        set_word(case, PLAYER + 0x8E0, 0)
+        set_word(case, PLAYER + 0x8E4, 0x10)
+
+        set_word(case, 0x1031C9F4, 0xFFFFFFFF)
+        set_word(case, 0x1058039C, struct.unpack(">I", struct.pack(">f", 1.0))[0])
+        set_word(case, 0x10467E08, 0)
+        set_word(case, 0x10580390, base_yaw & 0xFFFFFFFF)
+
+        case.mem_patches.append(TraceMemPatch(base_str, b"Alpha\0"))
+        case.mem_patches.append(TraceMemPatch(copy_str, b"Alpha\0"))
+        case.mem_patches.append(TraceMemPatch(alt_str, b"Beta\0"))
+        set_string(case, PLAYER + 0x91C, base_str)
+        set_string(case, 0x10523770 + 0 * 8, base_str if sub0 == 1 else copy_str if sub0 == 2 else alt_str)
+        set_string(case, 0x10523770 + 1 * 8, base_str if sub1 == 1 else copy_str if sub1 == 2 else alt_str)
+        set_string(case, 0x10523770 + 6 * 8, base_str if sub6 == 1 else copy_str if sub6 == 2 else alt_str)
+
+        calls = case.calls
+        str_idx = 0
+
+        def next_ret_ss(ptr):
+            nonlocal str_idx
+            addr = ret_ss + str_idx * 8
+            str_idx += 1
+            set_string(case, addr, ptr)
+            return addr
+
+        def check_anim(target_addr, mode):
+            if mode == "ptr":
+                ptr = target_addr
+            elif mode == "eq":
+                # Copy string bytes from a known placeholder? Use different addr for mismatch,
+                # or exact addr for match since target string contents aren't copied into repo.
+                ptr = target_addr
+            else:
+                ptr = alt_str
+            ss = next_ret_ss(ptr)
+            calls.append(mock(0x0370E458, ss))
+            compare_pair(calls, ptr, target_addr)
+            return mode in ("ptr", "eq")
+
+        def check_sub(idx, mode):
+            if not linked:
+                ss = 0x10523770 + idx * 8
+                calls.append(mock(0x02D331B4, ss))
+            compare_pair(calls, base_str, base_str)
+            return mode in (1, 2)
+
+        def read_angle():
+            if not linked:
+                calls.append(
+                    mock(
+                        0x02D5A5D8,
+                        out_writes=[TraceOutWrite(0, 1, 0, struct.pack(">I", yaw_idx & 0xFFFFFFFF))],
+                    )
+                )
+                calls.append(
+                    mock(
+                        0x02E65D74,
+                        out_writes=[TraceOutWrite(0, 0, 0, struct.pack(">I", base_yaw & 0xFFFFFFFF))],
+                    )
+                )
+            calls.append(mock(0x037CD5AC, (yaw_idx - base_yaw) & 0xFFFFFFFF))
+
+        def check_tail():
+            calls.append(mock(0x03712D8C, tag_a))
+            if tag_a == 1:
+                if not linked:
+                    calls.append(mock(0x02CFE78C, ret_ss + 0x70))
+                ptr = 0x101DDE48 if tail_eq else alt_str
+                ss = next_ret_ss(ptr)
+                calls.append(mock(0x0370E458, ss))
+                if not linked:
+                    calls.append(mock(0x02CFE6A4, 1 if tail_eq else 0))
+                    calls.append(mock(0x02CFE690))
+                else:
+                    calls.append(mock(0x04F00000))
+                    calls.append(mock(0x04F00000))
+                    calls.append(mock(0x04F00000))
+                    calls.append(mock(0x04F00000))
+                if tail_eq:
+                    calls.append(mock(0x0370E3BC, as11_ready))
+                    if as11_ready:
+                        if not linked:
+                            calls.append(mock(0x02D4B3D4))
+                        else:
+                            calls.append(mock(0x03712D8C, 0))
+
+        # 1. fc4 clear
+        if fc4:
+            check_anim(0x101DDE50, anim_a)
+
+        # 2. anim_c check
+        if check_anim(0x101DDE7C, anim_c):
+            calls.append(mock(0x0370E3BC, c_ready))
+            if not c_ready:
+                return case
+            calls.append(mock(0x02D4AD40))
+
+        # 3. anim_a check
+        in_state_a = check_anim(0x101DDE50, anim_a)
+        skip_sub6 = False
+        if in_state_a:
+            calls.append(mock(0x0370F324, trig_b))
+            if trig_b == 0:
+                skip_sub6 = True
+
+        # 4. v59c + lower state machine
+        if not skip_sub6:
+            calls.append(mock(0x04F0059C, v59c))
+            if v59c:
+                calls.append(mock(0x02D8BA7C))
+            calls.append(mock(0x04F0059C, v59c))
+            if v59c:
+                calls.append(mock(0x02D8A680, disabled))
+                use_aim = bool(disabled) or (
+                    bool((flags_840 >> 8) & 1) and flag_901 == 0
+                )
+                if use_aim:
+                    read_angle()
+                    angle = float(yaw_idx - base_yaw)
+                    if not aim_active:
+                        if angle < -180.0 or angle > 70.0:
+                            if check_anim(0x101DDE8C, "ptr" if lower_state == "d" else "none"):
+                                calls.append(mock(0x02D4B63C))
+                            calls.append(mock(0x03713060))
+                            calls.append(mock(0x02D4B4F8))
+                        else:
+                            ready = True
+                            if check_anim(0x101DDEA0, "ptr" if lower_state == "e" else "none"):
+                                calls.append(mock(0x0370E3BC, lower_ready))
+                                ready = bool(lower_ready)
+                            if ready:
+                                calls.append(mock(0x0370E50C))
+                                calls.append(mock(0x02D4B4F8))
+                    else:
+                        if -110.0 < angle < 0.0:
+                            if check_anim(0x101DDEA0, "ptr" if lower_state == "e" else "none"):
+                                calls.append(mock(0x02D4B63C))
+                            calls.append(mock(0x03713060))
+                            calls.append(mock(0x02D4B4F8))
+                        else:
+                            ready = True
+                            if check_anim(0x101DDE8C, "ptr" if lower_state == "d" else "none"):
+                                calls.append(mock(0x0370E3BC, lower_ready))
+                                ready = bool(lower_ready)
+                            if ready:
+                                calls.append(mock(0x0370E50C))
+                                calls.append(mock(0x02D4B4F8))
+                else:
+                    calls.append(mock(0x037924B4))
+                    if check_anim(0x101DDEB4, "ptr" if lower_state == "f" else "none"):
+                        if not (timer_val > 1.1920928955078125e-7):
+                            calls.append(mock(0x02D4B63C))
+                    elif check_anim(0x101DDEC4, "ptr" if lower_state == "g" else "none"):
+                        calls.append(mock(0x02D4B4F8))
+                    elif check_anim(0x101DDED4, "ptr" if lower_state == "h" else "none"):
+                        if not (timer_val > 1.1920928955078125e-7):
+                            calls.append(mock(0x02D4B4F8))
+                    elif check_anim(0x101DDE68, "ptr" if lower_state == "b" else "none"):
+                        calls.append(mock(0x0370E3BC, lower_ready))
+                        if lower_ready:
+                            calls.append(mock(0x02D4B63C))
+            else:
+                calls.append(mock(0x03712D8C, tag_a))
+                if tag_a == 1:
+                    if check_anim(0x101DDEB4, "ptr" if lower_state == "f" else "none"):
+                        calls.append(mock(0x02D4B63C))
+                    elif check_anim(0x101DDEC4, "ptr" if lower_state == "g" else "none") or check_anim(
+                        0x101DDED4, "ptr" if lower_state == "h" else "none"
+                    ):
+                        if check_sub(0, sub0) and ((flags_83c >> 3) & 1) == 0:
+                            calls.append(mock(0x02D4B4F8))
+                        else:
+                            read_angle()
+                            calls.append(mock(0x03713060))
+                            calls.append(mock(0x02D4B4F8))
+                    elif check_anim(0x101DDE68, "ptr" if lower_state == "b" else "none") or check_anim(
+                        0x101DDEA0, "ptr" if lower_state == "e" else "none"
+                    ):
+                        calls.append(mock(0x0370E3BC, lower_ready))
+                        if lower_ready:
+                            calls.append(mock(0x02D4B63C))
+
+            if check_sub(6, sub6):
+                calls.append(mock(0x02D9E5A4))
+
+        # 5. sub1 branch
+        if check_sub(1, sub1):
+            calls.append(mock(0x03712D8C, tag_a))
+            skip_enter = False
+            if tag_a == 1:
+                if not in_state_a:
+                    skip_enter = True
+                else:
+                    calls.append(mock(0x0370F324, trig_b_2d))
+                    if not trig_b_2d:
+                        skip_enter = True
+            if not skip_enter:
+                calls.append(mock(0x02DA2328, hold))
+                if hold:
+                    calls.append(mock(0x02D353E0, spec_a))
+                    allowed = bool(spec_a)
+                    if not allowed:
+                        if not linked:
+                            calls.append(mock(0x02D43414, spec_b))
+                            allowed = bool(spec_b)
+                    if allowed:
+                        calls.append(mock(0x02D7F180))
+                        calls.append(mock(0x02D4B14C))
+                        calls.append(mock(0x02D4B4F8))
+            calls.append(mock(0x0370F324, trig_c))
+            if trig_c:
+                calls.append(mock(0x02DA3470))
+                if not linked:
+                    calls.append(mock(0x02DA588C, 0))
+                calls.append(mock(0x0294D2D4))
+            else:
+                calls.append(mock(0x0370F324, trig_d))
+                if trig_d:
+                    if not linked:
+                        calls.append(mock(0x02DA588C, 0))
+                        calls.append(mock(0x0294CBCC))
+                    else:
+                        calls.append(mock(0x04F0000C, 0))
+                        calls.append(mock(0x04F0000C, 0))
+            calls.append(mock(0x02D7F180))
+            calls.append(mock(0x0370E3BC, as11_ready))
+            if as11_ready:
+                if not linked:
+                    calls.append(mock(0x02D4B3D4))
+                else:
+                    calls.append(mock(0x03712D8C, 0))
+                calls.append(mock(0x02D4B63C))
+            check_tail()
+        elif check_anim(0x101DDE50, anim_a):
+            if not linked:
+                calls.append(mock(0x02D72A38, sensor))
+            else:
+                calls.append(mock(0x02DA2328, 0))
+                calls.append(mock(0x0370F324, sensor))
+                if not sensor:
+                    calls.append(mock(0x0370E3BC, 0))
+            if sensor:
+                if not linked:
+                    calls.append(mock(0x02D4B3D4))
+                else:
+                    calls.append(mock(0x03712D8C, 0))
+                calls.append(mock(0x02D4B63C))
+            check_tail()
+        else:
+            check_tail()
+
+        return case
+
+    # Early exit and anim_c transition
+    yield make_case(fc4=1, anim_c="ptr", c_ready=0, anim_a="none")
+    yield make_case(fc4=1, anim_c="ptr", c_ready=1, anim_a="ptr", trig_b=0, sub1=0, tag_a=1, tail_eq=1, as11_ready=1)
+    # Use aim angle: aim_active = 1
+    yield make_case(aim_active=1, yaw_idx=-200, lower_state="d", sub6=1, sub1=1, tag_a=0, trig_c=1, as11_ready=1)
+    yield make_case(aim_active=1, yaw_idx=80, lower_state="none", sub6=2, sub1=2, tag_a=1, trig_d=1, as11_ready=1)
+    yield make_case(aim_active=1, yaw_idx=10, lower_state="e", lower_ready=0, sub1=1, tag_a=1, trig_b_2d=1)
+    yield make_case(aim_active=1, yaw_idx=10, lower_state="e", lower_ready=1, sub1=1, spec_a=1, spec_b=0, trig_d=1)
+    # Use aim angle: aim_active = 0
+    yield make_case(aim_active=0, yaw_idx=-50, lower_state="e", sub1=1, hold=1)
+    yield make_case(aim_active=0, yaw_idx=-120, lower_state="d", lower_ready=0, sub1=0, anim_a="ptr", sensor=1)
+    yield make_case(aim_active=0, yaw_idx=20, lower_state="d", lower_ready=1, sub1=0, anim_a="ptr", sensor=0)
+    yield make_case(aim_active=0, yaw_idx=-120, lower_state="none", sub1=0, anim_a="none", tag_a=1, tail_eq=0)
+    # use_aim_angle = False
+    yield make_case(disabled=0, flags_840=0, timer_val=0.0, lower_state="f", sub1=1, anim_a="ptr", trig_b=1, tag_a=1, trig_b_2d=0, trig_c=0, trig_d=0)
+    yield make_case(disabled=0, flags_840=0x100, flag_901=1, timer_val=1.0, lower_state="f")
+    yield make_case(disabled=0, flags_840=0, lower_state="g", sub1=0, anim_a="none", tag_a=0)
+    yield make_case(disabled=0, flags_840=0, timer_val=0.0, lower_state="h")
+    yield make_case(disabled=0, flags_840=0, timer_val=1.0, lower_state="h")
+    yield make_case(disabled=0, flags_840=0, lower_state="b", lower_ready=1)
+    yield make_case(disabled=0, flags_840=0, lower_state="b", lower_ready=0)
+    # v59c = 0 branch
+    yield make_case(v59c=0, tag_a=0, sub1=0, anim_a="none")
+    yield make_case(v59c=0, tag_a=1, lower_state="f")
+    yield make_case(v59c=0, tag_a=1, lower_state="g", sub0=0, flags_83c=8)
+    yield make_case(v59c=0, tag_a=1, lower_state="g", sub0=1, flags_83c=8)
+    yield make_case(v59c=0, tag_a=1, lower_state="h", sub0=2, flags_83c=8)
+    yield make_case(v59c=0, tag_a=1, lower_state="h", sub0=0, flags_83c=0)
+    yield make_case(v59c=0, tag_a=1, lower_state="b", lower_ready=1)
+    yield make_case(v59c=0, tag_a=1, lower_state="e", lower_ready=0)
+    yield make_case(v59c=0, tag_a=1, lower_state="none")
+    # disabled = 1 with flags_840 = 0
+    yield make_case(disabled=1, flags_840=0, aim_active=0, yaw_idx=10, lower_state="none")
+    # Byte-compare miss paths for string equality loops
+    yield make_case(fc4=1, anim_c="none", anim_a="none", lower_state="none")
+    yield make_case(v59c=0, tag_a=1, lower_state="b", lower_ready=0, sub6=2, sub1=0, anim_a="none", tail_eq=1, as11_ready=0)
+
+
+def ai_zora_ride_calc_cases(linked):
+    entry = 0x02D30F5C
+    mgr = 0x88022000
+    child = 0x88023000
+    g_3798 = 0x88024000
+    sub_1298 = 0x88025000
+    as_ctrl = 0x88026000
+    base_str = 0x88028000
+    alt_str = 0x88028400
+    copy_str = 0x88028200
+
+    def mock(target, ret=0):
+        return TraceCallMock(target, ret)
+
+    def compare_pair(calls):
+        calls.extend([mock(0x04F00000), mock(0x04F00000), mock(0x04F00000)])
+
+    def make_case(
+        *,
+        init_done=0,
+        mgr_valid=1,
+        rtti_ok=1,
+        early_ret=0,
+        c2c=0,
+        c24=0,
+        key_a=0,
+        flag_844=0,
+        trig_2=1,
+        sub_ret=0,
+        has_g=1,
+        sub6=0,
+        sub5=0,
+        de42=0,
+        a2d9=0,
+        key_b=0,
+        flag_91=0,
+        final_mgr=0,
+    ):
+        case = TraceCase(entry, [AI])
+        set_word(case, AI, PLAYER)
+        set_word(case, AI + 0xC, VTABLE)
+        set_word(case, AI + 0x34, VTABLE)
+        set_word(case, AI + 0x90, init_done << 24)
+        set_word(case, AI + 0x91, flag_91 << 24)
+        set_word(case, child + 0xC, VTABLE)
+        set_word(case, mgr + 0xE8, VTABLE)
+        set_word(case, VTABLE + 0x0C, 0x04F0000C)
+        set_word(case, VTABLE + 0x1C, 0x04F00000)
+        set_word(case, VTABLE + 0x24, 0x04F00024)
+        set_word(case, VTABLE + 0x2C, 0x04F0002C)
+        set_word(case, VTABLE + 0x34, 0x04F00034)
+        set_word(case, VTABLE + 0x54, 0x04F00054)
+        set_word(case, VTABLE + 0xD4, 0x04F000D4)
+        set_word(case, 0x10263910 + 0x1C, 0x04F00000)
+        set_word(case, 0x10485CD8, 0)
+        set_word(case, 0x10463798, g_3798 if has_g else 0)
+        set_word(case, PLAYER + 0x394, as_ctrl)
+        set_word(case, PLAYER + 0x844, flag_844)
+        set_word(case, PLAYER + 0x8E0, 0)
+        set_word(case, PLAYER + 0x1298, sub_1298)
+        case.mem_patches.append(TraceMemPatch(base_str, b"Alpha\0"))
+        case.mem_patches.append(TraceMemPatch(copy_str, b"Alpha\0"))
+        case.mem_patches.append(TraceMemPatch(alt_str, b"Beta\0"))
+        set_string(case, PLAYER + 0x91C, base_str)
+        set_string(
+            case,
+            0x10523770 + 6 * 8,
+            base_str if sub6 == 1 else copy_str if sub6 == 2 else alt_str,
+        )
+        set_string(
+            case,
+            0x10523770 + 5 * 8,
+            base_str if sub5 == 1 else copy_str if sub5 == 2 else alt_str,
+        )
+
+        calls = case.calls
+
+        def check_sub(idx, mode):
+            if not linked:
+                calls.append(mock(0x02D331B4, 0x10523770 + idx * 8))
+            compare_pair(calls)
+            return mode in (1, 2)
+
+        if not init_done:
+            calls.append(mock(0x0378AF6C, mgr if mgr_valid else 0))
+            if mgr_valid:
+                calls.append(mock(0x04F0000C, rtti_ok))
+                if rtti_ok:
+                    calls.append(mock(0x0378DCE8))
+                    calls.append(mock(0x04F00054))
+                    calls.append(mock(0x03C6FE5C))
+                    calls.append(mock(0x03798804))
+        calls.append(mock(0x037B84EC, early_ret))
+        if early_ret:
+            return case
+        calls.append(mock(0x04F000D4, child))
+        calls.append(mock(0x04F00034))
+        calls.append(mock(0x04F000D4, child))
+        calls.append(mock(0x04F0002C, c2c))
+        if not c2c:
+            calls.append(mock(0x04F00024, c24))
+        if c2c or c24:
+            calls.append(mock(0x037B82E8, key_a))
+            if key_a:
+                calls.append(mock(0x02D30B00))
+                return case
+        do_sub = False
+        if (flag_844 >> 8) & 1:
+            calls.append(mock(0x0370F324, trig_2))
+            if trig_2 == 0:
+                do_sub = True
+        if not do_sub:
+            calls.append(mock(0x02D30BC8, sub_ret))
+            if sub_ret:
+                return case
+        if has_g and check_sub(6, sub6):
+            calls.append(mock(0x02DE42BC, de42))
+            if de42:
+                calls.append(mock(0x02A2CBF4))
+                calls.append(mock(0x02A2D920, a2d9))
+                if a2d9:
+                    calls.append(mock(0x02D9B938))
+                else:
+                    calls.append(mock(0x02D9E74C))
+        if check_sub(5, sub5):
+            calls.append(mock(0x037B82E8, key_b))
+            if key_b != 1:
+                calls.append(mock(0x02D30B00))
+                return case
+        if flag_91:
+            return case
+        calls.append(mock(0x0378AF6C, mgr if final_mgr else 0))
+        if not final_mgr:
+            if not linked:
+                calls.append(mock(0x030EA2E0))
+        return case
+
+    yield make_case(init_done=0, mgr_valid=1, rtti_ok=1, early_ret=1)
+    yield make_case(init_done=1, c2c=1, key_a=1)
+    yield make_case(init_done=1, c2c=0, c24=1, key_a=0, flag_844=0x100, trig_2=0, has_g=1, sub6=1, de42=1, a2d9=1, sub5=1, key_b=0)
+    yield make_case(init_done=1, flag_844=0x100, trig_2=1, sub_ret=0, has_g=1, sub6=2, de42=1, a2d9=0, sub5=2, key_b=1, flag_91=1)
+    yield make_case(init_done=1, flag_844=0, sub_ret=0, has_g=1, sub6=0, sub5=0, flag_91=0, final_mgr=0)
+    yield make_case(init_done=1, flag_844=0, sub_ret=1)
+    yield make_case(init_done=1, has_g=0, sub5=1, key_b=1, final_mgr=1)
+
+
 def cases(linked=True):
     yield from entry_cases(linked)
     yield from transitions()
     yield from message_and_horse_cases()
     yield from caller_cases(linked)
+    yield from zora_ride_cases(linked)
+    yield from ai_zora_ride_calc_cases(linked)
