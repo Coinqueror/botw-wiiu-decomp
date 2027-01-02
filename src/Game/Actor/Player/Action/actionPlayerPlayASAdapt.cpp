@@ -262,8 +262,8 @@ void PlayerPlayASAdapt::leave_() {
     reinterpret_cast<PlayASForDemo*>(this)->leave_();
 #endif
 
+    const u32 check_58c = detail::vcallAt<u32>(detail::ptrOf(mActor), 0xe8, 0x58c);
     void* actor = detail::ptrOf(mActor);
-    const u32 check_58c = detail::vcallAt<u32>(actor, 0xe8, 0x58c);
     if (check_58c != 0u) {
         botw::abi::call<void>(0x02d7a66cu, actor);
     } else {

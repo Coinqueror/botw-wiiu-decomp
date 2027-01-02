@@ -772,13 +772,28 @@ def _player_play_as_adapt_cases(linked=True):
         p_u32(actor + 0x3A0, 0),
         p_u8(self_addr + 0x3D, 0),
     ]
-    for check58c, layer_ret, found_d7d8, is_keep in [
-        (1, 1, 1, 0),
-        (0, 1, 0, 0),
-        (0, 0, 1, 0),
-        (0, 0, 0, 0),
+    other_actor = 0x8800A000
+    other_as_ctrl = 0x88004100
+    # changes_actor: the action gets another actor during the vcall 58c, which the rest then uses
+    for check58c, layer_ret, found_d7d8, is_keep, changes_actor in [
+        (1, 1, 1, 0, False),
+        (0, 1, 0, 0, False),
+        (0, 0, 1, 0, False),
+        (0, 0, 0, 0, False),
+        (1, 0, 0, 0, True),
+        (0, 1, 1, 0, True),
     ]:
         mem = list(leave_base)
+        new_actor = []
+        if changes_actor:
+            mem += [
+                TraceMemPatch(mp.addr + other_actor - actor, mp.data)
+                for mp in leave_base
+                if actor <= mp.addr < actor + 0x2000
+            ]
+            mem.append(p_u32(other_actor + 0x394, other_as_ctrl))
+            mem.append(p_u32(other_as_ctrl + 0x94, 4, as_slots))
+            new_actor.append(TraceOutWrite(1, 0, self_addr, struct.pack(">I", other_actor)))
         mem.append(p_u8(is_keep_ptr, is_keep))
         mem.append(p_u32(active_as_ss, str_cur_copy, 0x10263910))
         calls = []
@@ -786,7 +801,7 @@ def _player_play_as_adapt_cases(linked=True):
             calls.append(TraceCallMock(0x02357CDC, 0))
         else:
             calls.append(TraceCallMock(0x02358B30))
-        calls.append(TraceCallMock(fn_58c, check58c))
+        calls.append(TraceCallMock(fn_58c, check58c, out_writes=new_actor))
         if check58c:
             calls.append(TraceCallMock(0x02D7A66C))
         else:
