@@ -251,10 +251,10 @@ def ui_cases(linked=True):
     ib_balls = 0x88011100
     ib_elem_vt = 0x88011500
     ib_flags = 0x88011600
-    ib_self_vt = 0x88011700
+    ib_self_vt = 0x88012000
     ib_heap_mgr = 0x88011800
     ib_tls = 0x88011840
-    ib_thread = 0x880118C0
+    ib_thread = 0x88012200
     ib_heap = 0x88011900
     ib_heap_vt = 0x88011980
     ib_link_info = 0x88011A00
@@ -264,6 +264,8 @@ def ui_cases(linked=True):
     ib_lock = 0x88011C40
     ib_as_ctrl = 0x88011D00
     ib_link_mgr = 0x88011D40
+    ib_other_actor = 0x88013000
+    ib_part = 0x88013100
     ib_str_vt = 0x10263910
     ib_fn_rtti = 0x04009100
     ib_fn_term = 0x04009104
@@ -319,6 +321,7 @@ def ui_cases(linked=True):
         patch(ib_heap_vt + 0x8C, ib_fn_heap_inc),
         patch(ib_heap_mgr + 0x04, ib_heap),
         patch(ib_link_info, ib_link_mgr, 7),
+        patch(ib_part + 0x1C, 0),
         TraceMemPatch(ib_link_info + 8, b"\x01"),
         patch(ib_target + 0xE8, ib_target_vt),
         patch(ib_target_vt + 0x0C, ib_fn_tgt_rtti),
@@ -338,27 +341,35 @@ def ui_cases(linked=True):
         patch(ib_heap_vt + 0x34, ib_fn_heap_alloc),
         patch(ib_self + 0x30, 0, 0, 0, 0),
     ]
-    ib_init_calls = [
-        TraceCallMock(ib_fn_heap_alloc, ib_balls),
-        TraceCallMock(0x0378DCA0),
-        TraceCallMock(0x0378DCA0),
-        TraceCallMock(0x0378DCA0),
-        TraceCallMock(0x0378DCA0),
-        TraceCallMock(ib_fn_heap_alloc, ib_flags),
-        TraceCallMock(ib_fn_rtti, 1),
-    ]
-    if not linked:
-        ib_init_calls.append(TraceCallMock(0x030B0FBC))
-    for _ in range(2):
-        ib_init_calls.extend(
-            [
-                TraceCallMock(ib_fn_term),
-                TraceCallMock(0x030B0E10),
-                TraceCallMock(0x03126AF4),
-            ]
-        )
+
+    def ib_link_ctors(balls):
+        # Linked runs follow the constructor of the two links in every ball.
+        return [] if linked else [TraceCallMock(0x0378DCA0)] * (balls * 2)
+
+    def ib_init_parts_calls(rtti_writes=()):
+        calls = [
+            TraceCallMock(ib_fn_heap_alloc, ib_balls),
+            *ib_link_ctors(2),
+            TraceCallMock(ib_fn_heap_alloc, ib_flags),
+            TraceCallMock(ib_fn_rtti, 1, out_writes=list(rtti_writes)),
+        ]
+        for _ in range(2):
+            calls.extend([TraceCallMock(ib_fn_term), TraceCallMock(0x030B0E10)])
+            # Linked runs follow the registration and find an existing part with the name.
+            calls.append(
+                TraceCallMock(0x03126A74, ib_part) if linked else TraceCallMock(0x03126AF4)
+            )
+        return calls
+
     yield TraceCase(
-        0x020EDDD0, [ib_self, ib_heap], mem_patches=ib_init_state, calls=ib_init_calls
+        0x020EDDD0, [ib_self, ib_heap], mem_patches=ib_init_state, calls=ib_init_parts_calls()
+    )
+    # init_: the actor pointer is read again for the balls after the callbacks
+    yield TraceCase(
+        0x020EDDD0,
+        [ib_self, ib_heap],
+        mem_patches=ib_init_state,
+        calls=ib_init_parts_calls([TraceOutWrite(1, 0, ib_self, struct.pack(">I", ib_other_actor))]),
     )
     # init_: null second alloc returns false
     yield TraceCase(
@@ -367,10 +378,7 @@ def ui_cases(linked=True):
         mem_patches=ib_init_state,
         calls=[
             TraceCallMock(ib_fn_heap_alloc, ib_balls),
-            TraceCallMock(0x0378DCA0),
-            TraceCallMock(0x0378DCA0),
-            TraceCallMock(0x0378DCA0),
-            TraceCallMock(0x0378DCA0),
+            *ib_link_ctors(2),
             TraceCallMock(ib_fn_heap_alloc, 0),
         ],
     )
@@ -394,24 +402,25 @@ def ui_cases(linked=True):
         mem_patches=ib_init_state + [patch(ib_self, 0), patch(ib_num, 1)],
         calls=[
             TraceCallMock(ib_fn_heap_alloc, ib_balls),
-            TraceCallMock(0x0378DCA0),
-            TraceCallMock(0x0378DCA0),
+            *ib_link_ctors(1),
             TraceCallMock(ib_fn_heap_alloc, ib_flags),
         ],
     )
-    # init_: num=0 skips first alloc loop, null heap resolves heap for second alloc
-    ib_init_num0_calls = []
-    if linked:
-        ib_init_num0_calls.append(TraceCallMock(ret_r3=ib_thread))
-    else:
-        ib_init_num0_calls.append(TraceCallMock(0x030AA1AC, ib_heap))
-    ib_init_num0_calls.append(TraceCallMock(ib_fn_heap_alloc, 0))
+    # init_: num=0 allocates nothing and fails without a flag buffer
     yield TraceCase(
         0x020EDDD0,
         [ib_self, 0],
         mem_patches=ib_init_state + [patch(ib_num, 0), patch(ib_self + 0x34, ib_balls)],
-        calls=ib_init_num0_calls,
     )
+    # init_: the first alloc fails, and the balls from before are fewer or more than the count
+    for ib_old_balls in (1, 3):
+        yield TraceCase(
+            0x020EDDD0,
+            [ib_self, ib_heap],
+            mem_patches=ib_init_state
+            + [patch(ib_self, 0), patch(ib_self + 0x30, ib_old_balls, ib_balls)],
+            calls=[TraceCallMock(ib_fn_heap_alloc, 0), TraceCallMock(ib_fn_heap_alloc, ib_flags)],
+        )
     # init_: second alloc succeeds when heap==0
     ib_init_ok0_calls = []
     if linked:
@@ -421,8 +430,7 @@ def ui_cases(linked=True):
     ib_init_ok0_calls.extend(
         [
             TraceCallMock(ib_fn_heap_alloc, ib_balls),
-            TraceCallMock(0x0378DCA0),
-            TraceCallMock(0x0378DCA0),
+            *ib_link_ctors(1),
         ]
     )
     if linked:
@@ -442,41 +450,9 @@ def ui_cases(linked=True):
         calls=ib_init_ok0_calls,
     )
     # destroy: full path with RTTI init, 2 parts, 2 elems, flags free, operator delete
-    ib_d_calls = [TraceCallMock(ib_fn_rtti, 1)]
-    if not linked:
-        ib_d_calls.append(TraceCallMock(0x030B0FBC))
-    for _ in range(2):
-        ib_d_calls.extend(
-            [
-                TraceCallMock(ib_fn_term),
-                TraceCallMock(0x030B0E10),
-                TraceCallMock(0x03126CB0),
-            ]
-        )
-    for _ in range(2):
-        ib_d_calls.append(TraceCallMock(ib_fn_elem_dtor))
-    if linked:
-        ib_d_calls.extend(
-            [
-                TraceCallMock(0x030A93CC if False else ib_fn_heap_inc, 1),
-                TraceCallMock(ib_fn_heap_free),
-                TraceCallMock(ib_fn_heap_inc, 1),
-                TraceCallMock(ib_fn_heap_free),
-            ]
-        )
-    else:
-        ib_d_calls.extend(
-            [
-                TraceCallMock(0x030A9EB8, ib_heap),
-                TraceCallMock(ib_fn_heap_free),
-                TraceCallMock(0x030A9EB8, ib_heap),
-                TraceCallMock(ib_fn_heap_free),
-            ]
-        )
-    ib_d_calls.extend([TraceCallMock(0x030EB73C), TraceCallMock(0x0308E6D0)])
-    # Use thread lookup mock when linked into real HeapMgr::findContainHeap
     ib_d_patches = list(ib_base_state)
     if linked:
+        # The real HeapMgr::findContainHeap asks the heap cached for the thread.
         ib_d_patches.extend(
             [
                 patch(ib_heap + 0x28, ib_heap + 0x28, ib_heap + 0x28, 0, 0x18),
@@ -484,27 +460,30 @@ def ui_cases(linked=True):
                 patch(0x1054977C, 0, 0, 0),
             ]
         )
-        ib_d_full_calls = [
-            TraceCallMock(ib_fn_rtti, 1),
-            TraceCallMock(ib_fn_term),
-            TraceCallMock(0x030B0E10),
-            TraceCallMock(0x03126CB0),
-            TraceCallMock(ib_fn_term),
-            TraceCallMock(0x030B0E10),
-            TraceCallMock(0x03126CB0),
-            TraceCallMock(ib_fn_elem_dtor),
-            TraceCallMock(ib_fn_elem_dtor),
+        ib_free_calls = [
             TraceCallMock(ret_r3=ib_thread),
             TraceCallMock(ib_fn_heap_inc, 1),
             TraceCallMock(ib_fn_heap_free),
-            TraceCallMock(ret_r3=ib_thread),
-            TraceCallMock(ib_fn_heap_inc, 1),
-            TraceCallMock(ib_fn_heap_free),
-            TraceCallMock(0x030EB73C),
-            TraceCallMock(0x0308E6D0),
         ]
     else:
-        ib_d_full_calls = ib_d_calls
+        ib_free_calls = [TraceCallMock(0x030A9EB8, ib_heap), TraceCallMock(ib_fn_heap_free)]
+    ib_d_end_calls = [
+        *ib_free_calls,
+        *ib_free_calls,
+        TraceCallMock(0x030EB73C),
+        TraceCallMock(0x0308E6D0),
+    ]
+    ib_d_full_calls = [TraceCallMock(ib_fn_rtti, 1)]
+    for _ in range(2):
+        ib_d_full_calls.extend(
+            [
+                TraceCallMock(ib_fn_term),
+                TraceCallMock(0x030B0E10),
+                TraceCallMock(0x03126CB0),
+            ]
+        )
+    ib_d_full_calls.extend([TraceCallMock(ib_fn_elem_dtor)] * 2)
+    ib_d_full_calls.extend(ib_d_end_calls)
     yield TraceCase(
         0x020EDBC4, [ib_self, 1], mem_patches=ib_d_patches, calls=ib_d_full_calls
     )
@@ -521,34 +500,12 @@ def ui_cases(linked=True):
         calls=[TraceCallMock(ib_fn_rtti, 0), TraceCallMock(0x030EB73C)],
     )
     # destroy: null actor, count=0 buffers, non-null buffers
-    ib_d_zero_calls = []
-    if linked:
-        ib_d_zero_calls.extend(
-            [
-                TraceCallMock(ret_r3=ib_thread),
-                TraceCallMock(ib_fn_heap_inc, 1),
-                TraceCallMock(ib_fn_heap_free),
-                TraceCallMock(ret_r3=ib_thread),
-                TraceCallMock(ib_fn_heap_inc, 1),
-                TraceCallMock(ib_fn_heap_free),
-            ]
-        )
-    else:
-        ib_d_zero_calls.extend(
-            [
-                TraceCallMock(0x030A9EB8, ib_heap),
-                TraceCallMock(ib_fn_heap_free),
-                TraceCallMock(0x030A9EB8, ib_heap),
-                TraceCallMock(ib_fn_heap_free),
-            ]
-        )
-    ib_d_zero_calls.extend([TraceCallMock(0x030EB73C), TraceCallMock(0x0308E6D0)])
     yield TraceCase(
         0x020EDBC4,
         [ib_self, 1],
         mem_patches=ib_d_patches
         + [patch(ib_self, 0), patch(ib_self + 0x30, 0), patch(ib_self + 0x38, 0)],
-        calls=ib_d_zero_calls,
+        calls=ib_d_end_calls,
     )
 
     # calc_: early return when 0x0370f324 returns 0
@@ -592,7 +549,12 @@ def ui_cases(linked=True):
         inner_guard=0,
         flags_size=2,
         balls_size=2,
+        front=(0.0, 0.0, 1.0),
+        direction=None,
+        callback_writes=(),
+        limit_sin=0.47942555,
     ):
+        limit_sin = struct.unpack(">f", struct.pack(">f", limit_sin))[0]
         patches = ib_base_state + [
             patch(ib_self + 0x40, spawn_idx),
             patch(ib_num, ball_num),
@@ -603,17 +565,22 @@ def ui_cases(linked=True):
             patch(0x10485CD8, inner_guard, 0x1001DC98 if inner_guard else 0),
             patch(ib_self + 0x38, flags_size),
             patch(ib_self + 0x30, balls_size),
+            *(
+                TraceMemPatch(ib_actor + 0x200 + row * 0x10, pack_f(value))
+                for row, value in enumerate(front)
+            ),
         ]
+        rotate = TraceCallMock(0x03C6FE08)
+        if direction is not None:
+            rotate.out_writes.append(TraceOutWrite(0, 2, 0, pack_f(*direction)))
         calls = [TraceCallMock(0x0370F324, 1), TraceCallMock(ib_fn_rtti, 1)]
-        if not linked:
-            calls.append(TraceCallMock(0x030B0FBC))
         for cv in cos_vals:
             calls.append(TraceCallMock(0x0205495C, ret_f1=cv))
-        calls.append(TraceCallMock(ib_fn_self_cb))
+        calls.append(TraceCallMock(ib_fn_self_cb, out_writes=list(callback_writes)))
         if spawn_idx < 2:
-            calls.extend([TraceCallMock(0x02017804), TraceCallMock(0x03C6FE08)])
+            calls.extend([TraceCallMock(0x02017804), rotate])
         else:
-            calls.extend([TraceCallMock(0x020225B4), TraceCallMock(0x03C6FE08)])
+            calls.extend([TraceCallMock(0x020225B4), rotate])
         calls.extend(
             [
                 TraceCallMock(ib_fn_term),
@@ -636,15 +603,13 @@ def ui_cases(linked=True):
             calls.append(TraceCallMock(0x0294E940, ib_target_pos))
             calls.append(TraceCallMock(0x02022574, ret_f1=pitch_val))
             if abs(pitch_val) > ud_limit:
-                calls.append(TraceCallMock(0x020EF178, ret_f1=0.47942555))
+                calls.append(TraceCallMock(0x020EF178, ret_f1=limit_sin))
             calls.append(TraceCallMock(0x037D045C))
-            if linked:
-                calls.append(TraceCallMock(0x03798C20))
-            else:
+            # Linked runs follow the accessor, which holds no actor because its setter is a mock.
+            if not linked:
                 calls.append(TraceCallMock(0x030E0E24, 1))
             calls.append(TraceCallMock(0x030E895C))
-            if not linked:
-                calls.append(TraceCallMock(0x031F9D70))
+            calls.append(TraceCallMock(0x031F9D20 if linked else 0x031F9D70))
         else:
             calls.extend(
                 [
@@ -654,8 +619,16 @@ def ui_cases(linked=True):
                 ]
             )
             if linked:
-                calls.append(TraceCallMock(0x031F9DC0))
+                # The followed request looks the actor up again.
+                if link_id == -1:
+                    calls.append(TraceCallMock(0x031F9DC0))
+                else:
+                    calls.append(TraceCallMock(0x0378D87C, lock_ptr))
+                    calls.append(TraceCallMock(0x0378D8DC, 0))
+                    if lock_ptr != 0:
+                        calls.append(TraceCallMock(0x030BB69C))
                 calls.append(TraceCallMock(0x02B38A20, 1))
+                calls.extend([TraceCallMock(0x031F9D20)] * 2)
             else:
                 calls.append(TraceCallMock(0x02B38A6C, 1))
                 calls.append(TraceCallMock(0x031F9D70))
@@ -670,7 +643,7 @@ def ui_cases(linked=True):
         2, 3, [0.1, 0.2, 0.3], 7, ib_target, 0, 0, True, (10.0, 40.0, 40.0), 0.9, 0.5, 1, 1,
         flags_size=3,
     )
-    # Branch A: spawn_idx=3, link_id=-1, len_sq=0/xz_sq=0 (tgt==spawn_pos), |pitch|<=ud_limit
+    # Branch A: spawn_idx=3, link_id=-1, xz_sq=0 (target below spawn_pos), |pitch|<=ud_limit
     yield ib_calc_case(
         3, 4, [0.0, 0.0, 0.0, 0.0], -1, 0, 0, 0, True, (10.0, 21.5, 28.0), 0.2, 0.5, 1, 1,
         flags_size=4,
@@ -679,6 +652,41 @@ def ui_cases(linked=True):
     yield ib_calc_case(
         4, 5, [0.0] * 5, -1, 0, 0, 0, True, (10.0, 21.5, 40.0), -0.8, 0.5, 1, 1, flags_size=5
     )
+    # Branch A: len_sq=0 (target == spawn_pos)
+    yield ib_calc_case(
+        3, 4, [0.0] * 4, -1, 0, 0, 0, True, (10.0, 26.5, 28.0), 0.2, 0.5, 1, 1, flags_size=4
+    )
+    ib_front = (0.6, 0.48, 0.64)
+    ib_dir = (0.36, 0.8, -0.48)
+    # Branch A: no component of the front and of the rotated direction is 0 or 1
+    yield ib_calc_case(
+        0, 2, [-0.5, 0.2], 7, ib_target, 1, ib_lock, True, (11.0, 5.0, 40.0), 0.9,
+        front=ib_front, direction=ib_dir,
+    )
+    # Branch A: the limited direction is only passed on the stack. These inputs give it printable
+    # bytes, which the runner compares. Level targets (-0.0 and 0.0) use the negative sign.
+    for ib_target_y, ib_sin in ((30.5, 1.2082), (26.5, 1.1925)):
+        yield ib_calc_case(
+            3, 4, [0.0] * 4, -1, 0, 0, 0, True, (14.0, ib_target_y, 28.0), 0.9, 0.5, 1, 1,
+            flags_size=4, limit_sin=ib_sin,
+        )
+    # Branch A: |pitch| == ud_limit is not clamped
+    yield ib_calc_case(
+        1, 2, [-0.5, 0.2], -1, 0, 0, 0, True, (11.0, 5.0, 40.0), -0.5,
+        front=ib_front, direction=ib_dir,
+    )
+    # The callback replaces the actor, the count and the size of the flags. The index and the actor
+    # from before are used for the part; the new actor is the one that gets aimed and linked.
+    ib_cb_writes = [
+        TraceOutWrite(1, 0, ib_self, struct.pack(">I", ib_other_actor)),
+        TraceOutWrite(1, 0, ib_self + 0x38, struct.pack(">I", 1)),
+        TraceOutWrite(1, 0, ib_self + 0x40, struct.pack(">I", 5)),
+    ]
+    for ib_has_actor in (True, False):
+        yield ib_calc_case(
+            1, 2, [0.3, -0.2], -1, 0, 0, 0, ib_has_actor, (11.0, 5.0, 40.0), 0.9,
+            front=ib_front, direction=ib_dir, callback_writes=ib_cb_writes,
+        )
     # Branch B: spawn_idx=1, target==0, lock!=0, spinlock path
     yield ib_calc_case(
         1, 2, [0.3, -0.2], 7, 0, 0, ib_lock, False, (10.0, 20.0, 40.0), 0.0, 0.5, 1, 1
@@ -701,6 +709,8 @@ def ui_cases(linked=True):
     ct_elem = 0x88020900
     ct_atk = 0x88020980
     ct_as_ctrl = 0x88020A00
+    ct_other_actor = 0x88021000
+    ct_other_elem = 0x88021400
 
     def ct_case(
         state_val,
@@ -718,6 +728,8 @@ def ui_cases(linked=True):
         pow_ret=0.9,
         raw_power=5,
         elem_cnt=9,
+        late_angles=(None, None),
+        other_actor_pos=None,
     ):
         pow_ret = struct.unpack(">f", struct.pack(">f", pow_ret))[0]
         atan_yaw = struct.unpack(">f", struct.pack(">f", atan_yaw))[0]
@@ -735,20 +747,45 @@ def ui_cases(linked=True):
             patch(ct_sub78 + 0x240, elem_cnt),
             patch(ct_sub78 + 0x244, ct_arr),
             patch(ct_arr, ct_elem),
-            patch(ct_arr + 0x20, ct_elem),
+            patch(ct_arr + 0x20, ct_other_elem),
             patch(ct_elem + 0x3C, 123),
             patch(ct_elem + 0x6C, 456),
+            patch(ct_other_elem + 0x3C, 789),
+            patch(ct_other_elem + 0x6C, 1011),
             TraceMemPatch(ct_target_pos, pack_f(*tgt_pos)),
             patch(0x1047C258, ct_world),
             patch(0x1054ABA0, slot_id, slot_id, slot_id, slot_id),
             patch(ct_world + 0xC0 + (slot_id * 4 if slot_id < 3 else 0), ct_dt_box),
             TraceMemPatch(ct_dt_box, pack_f(dt_val)),
         ]
-        calls = []
-        if linked:
-            calls.append(TraceCallMock(0x037966A8, 0))
-        else:
-            calls.append(TraceCallMock(0x02341698))
+        base_writes = []
+        if other_actor_pos is not None:
+            # The base class replaces the actor.
+            x, y, z = other_actor_pos
+            patches.extend(
+                [
+                    TraceMemPatch(
+                        ct_other_actor + 0x1F8, pack_f(1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z)
+                    ),
+                    patch(ct_other_actor + 0xF4, 0),
+                    patch(ct_other_actor + 0x394, ct_as_ctrl),
+                    patch(ct_other_actor + 0x39C, ct_actor_sub),
+                ]
+            )
+            base_writes.append(TraceOutWrite(1, 0, ct_self, struct.pack(">I", ct_other_actor)))
+        calls = [TraceCallMock(0x037966A8 if linked else 0x02341698, out_writes=base_writes)]
+
+        def step_calls():
+            for index, late in enumerate(late_angles):
+                # The angle is only read after the frame time was looked up for the third time.
+                writes = []
+                if late is not None:
+                    writes.append(TraceOutWrite(1, 0, ct_self + 0x38 + index * 4, pack_f(late)))
+                yield TraceCallMock(0x04005070, core_id)
+                yield TraceCallMock(0x0421067C, ret_f1=pow_ret)
+                yield TraceCallMock(0x04005070, core_id)
+                yield TraceCallMock(0x04005070, core_id, out_writes=writes)
+
         if state_val == 0:
             if linked:
                 calls.append(TraceCallMock(0x0370F324, anim_ret))
@@ -771,15 +808,7 @@ def ui_cases(linked=True):
             calls.append(TraceCallMock(0x04210E90, ret_f1=atan_pitch))
             if not linked:
                 calls.append(TraceCallMock(0x037CD910, ret_f1=atan_pitch))
-            for _ in range(2):
-                calls.extend(
-                    [
-                        TraceCallMock(0x04005070, core_id),
-                        TraceCallMock(0x0421067C, ret_f1=pow_ret),
-                        TraceCallMock(0x04005070, core_id),
-                        TraceCallMock(0x04005070, core_id),
-                    ]
-                )
+            calls.extend(step_calls())
             if linked:
                 calls.append(TraceCallMock(0x0370F324, anim_ret))
                 if not anim_ret:
@@ -800,15 +829,7 @@ def ui_cases(linked=True):
             if anim_ret:
                 calls.append(TraceCallMock(0x02C19C50))
         elif state_val == 3:
-            for _ in range(2):
-                calls.extend(
-                    [
-                        TraceCallMock(0x04005070, core_id),
-                        TraceCallMock(0x0421067C, ret_f1=pow_ret),
-                        TraceCallMock(0x04005070, core_id),
-                        TraceCallMock(0x04005070, core_id),
-                    ]
-                )
+            calls.extend(step_calls())
         calls.extend([TraceCallMock(0x02950958), TraceCallMock(0x03794838, finish_ret)])
         if finish_ret and not linked:
             calls.append(TraceCallMock(0x030EA2CC))
@@ -837,6 +858,15 @@ def ui_cases(linked=True):
         1, 0.0, 0.0, (1, 2, 3), (4, 5, 6), 1.0, anim_ret=0, finish_ret=0,
         atan_yaw=-0.5, atan_pitch=0.5, pow_ret=0.8,
     )
+    # state 1: clamp > max_step and < min_step with the directions of yaw and pitch swapped
+    yield ct_case(
+        1, 2.0, 0.0, (1, 2, 3), (4, 5, 6), 1.0, atan_yaw=0.0, atan_pitch=2.0, pow_ret=0.5
+    )
+    yield ct_case(
+        1, 0.2, 0.0, (1, 2, 3), (4, 5, 6), 1.0, atan_yaw=-0.1, atan_pitch=0.1, pow_ret=0.95
+    )
+    # state 1: 8 elements still use the first one
+    yield ct_case(1, 0.1, 0.1, (1, 2, 3), (4, 5, 6), 1.0, anim_ret=1, elem_cnt=8)
     # state 2: no anim & anim -> state 3
     yield ct_case(2, 0.2, -0.2, (1, 2, 3), (4, 5, 6), 1.0, anim_ret=0, finish_ret=0)
     yield ct_case(2, 0.2, -0.2, (1, 2, 3), (4, 5, 6), 1.0, anim_ret=1, finish_ret=0)
@@ -846,6 +876,30 @@ def ui_cases(linked=True):
     yield ct_case(3, 2.0, -2.0, (1, 2, 3), (4, 5, 6), 1.0, pow_ret=0.5)
     yield ct_case(3, 0.1, -0.1, (1, 2, 3), (4, 5, 6), 1.0, pow_ret=0.95)
     yield ct_case(3, 0.5, -0.5, (1, 2, 3), (4, 5, 6), 1.0, pow_ret=0.8)
+    yield ct_case(3, -2.0, 2.0, (1, 2, 3), (4, 5, 6), 1.0, pow_ret=0.5)
+    yield ct_case(3, -0.1, 0.1, (1, 2, 3), (4, 5, 6), 1.0, pow_ret=0.95)
+    # state 3: a step of exactly max_step or min_step is rounded like an unclamped one
+    for ct_angle, ct_pow in (
+        (0.3170047104358673, 0.33931732177734375),
+        (0.0320604145526886, 0.4556124210357666),
+    ):
+        yield ct_case(3, ct_angle, -ct_angle, (1, 2, 3), (4, 5, 6), 1.0, pow_ret=ct_pow)
+    # state 3: an angle of 0 with a negative frame time
+    yield ct_case(3, 0.0, 0.0, (1, 2, 3), (4, 5, 6), -1.0, pow_ret=0.8)
+    # states 1 and 3: an invalid angle or frame time snaps to the target
+    nan = float("nan")
+    for ct_state in (1, 3):
+        for ct_yaw, ct_pitch, ct_dt in ((nan, 0.5, 1.0), (0.5, nan, 1.0), (0.5, -0.5, nan)):
+            yield ct_case(ct_state, ct_yaw, ct_pitch, (1, 2, 3), (4, 5, 6), ct_dt, pow_ret=0.8)
+        # states 1 and 3: the angles change while the frame time is looked up
+        yield ct_case(
+            ct_state, 0.1, -0.1, (1, 2, 3), (4, 5, 6), 1.0, pow_ret=0.8, late_angles=(0.9, -0.7)
+        )
+    # the actor changes in the base class: only state 1 uses the new one, but not for the angles
+    for ct_state in (0, 1, 2):
+        yield ct_case(
+            ct_state, 0.1, -0.1, (1, 2, 3), (4, 5, 7), 1.0, anim_ret=1, other_actor_pos=(2, 7, -3)
+        )
     # default state (>=4)
     yield ct_case(4, 0.3, -0.3, (1, 2, 3), (4, 5, 6), 1.0, finish_ret=0)
 

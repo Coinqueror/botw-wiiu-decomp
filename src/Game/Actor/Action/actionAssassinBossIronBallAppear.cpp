@@ -175,13 +175,13 @@ bool AssassinBossIronBallAppear::init_(sead::Heap* heap) {
         }
     }
 
-    const s32 final_num = static_cast<s32>(*detail::ptrOf(mIronBallNum_s));
-    for (s32 i = 0; i < final_num; ++i) {
+    for (s32 i = 0; i < static_cast<s32>(*detail::ptrOf(mIronBallNum_s)); ++i) {
         u8* base = detail::ptrOf(mIronBalls.mBuffer);
         const u32 sz = static_cast<u32>(static_cast<s32>(mIronBalls.mSize));
         u8* elem = (static_cast<u32>(i) < sz) ? (base + static_cast<u32>(i) * 0x5cu) : base;
-        if (actor != nullptr) {
-            detail::writePtr(elem, 0x00, reinterpret_cast<u8*>(actor) + 0x3d4u);
+        void* owner = detail::ptrOf(mActor);
+        if (owner != nullptr) {
+            detail::writePtr(elem, 0x00, reinterpret_cast<u8*>(owner) + 0x3d4u);
         } else {
             detail::writeField<u32>(elem, 0x00, 0x3d4u);
         }
@@ -201,12 +201,11 @@ void AssassinBossIronBallAppear::enter_(ksys::act::ai::InlineParamPack* params) 
 void AssassinBossIronBallAppear::leave_() {}
 
 void AssassinBossIronBallAppear::calc_() {
-    botw::GuestLocal<sead::SafeString> key;
-    detail::writeField<u32>(key.ptr(), 0x0, detail::readGlobal<u32>(0x1001dc08u));
-    detail::writeField<u32>(key.ptr(), 0x4, detail::readGlobal<u32>(0x1001dc0cu));
+    botw::GuestLocal<ksys::act::ai::GhsPmf> is_active;
+    detail::copyWords(is_active.ptr(), detail::globalPtr(0x1001dc08u), 2u);
 
     void* as_ctrl = detail::readPtr(detail::ptrOf(mActor), 0x394);
-    if (botw::abi::call<u32>(0x0370f324u, as_ctrl, 0x47u, 0u, 0u, 0u, key.ptr(), 1u) == 0u)
+    if (botw::abi::call<u32>(0x0370f324u, as_ctrl, 0x47u, 0u, 0u, 0u, is_active.ptr(), 1u) == 0u)
         return;
 
     void* actor = detail::ptrOf(mActor);

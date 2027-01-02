@@ -11,7 +11,8 @@ namespace {
 
 f32 readCliffTongueWorldDelta() { return detail::getWorldDelta(); }
 
-f32 stepCliffTongueAngle(f32 current, f32 target, f32 damp_base, bool snap_to_zero) {
+// Moves the angle towards the target. The angle is read after the frame time, like in the game.
+f32 stepCliffTongueAngle(const be<f32>& angle, f32 target, f32 damp_base, bool snap_to_zero) {
     const f32 kOne = 1.0f;
     const f32 kDegToRad = 0.01745329238474369f;
     const f32 kMaxStepRad = 0.20943951606750488f;
@@ -20,9 +21,11 @@ f32 stepCliffTongueAngle(f32 current, f32 target, f32 damp_base, bool snap_to_ze
         kOne - botw::abi::call<f32>(0x0421067cu, damp_base, readCliffTongueWorldDelta());
     const f32 max_step = kMaxStepRad * readCliffTongueWorldDelta();
     const f32 min_step = kDegToRad * readCliffTongueWorldDelta();
+    const f32 current = static_cast<f32>(angle);
     const f32 diff = snap_to_zero ? -current : (target - current);
     const f32 abs_diff = std::fabs(diff);
-    if (abs_diff <= min_step)
+    // Written this way because an invalid number (NaN) also snaps to the target.
+    if (!(abs_diff > min_step))
         return target;
 
     const f32 raw_step = abs_diff * factor;
@@ -55,7 +58,20 @@ bool StopCliffTongueAttack::init_(sead::Heap* heap) {
 
 void StopCliffTongueAttack::loadParams_() {
     botw::abi::call<void>(0x02341794u, this);
+#if BOTW_GUEST_LAYOUT
+    {
+        // The game looks this one up through an out-of-line copy of the getter.
+        botw::GuestCString name("TargetPos");
+        botw::GuestLocal<sead::SafeString> key(name.cstr());
+        botw::GuestLocal<gptr<sead::Vector3f>> fallback(
+            botw::abi::call<sead::Vector3f*>(kGetDefaultVec3));
+        botw::GuestLocal<ksys::act::ai::GhsPmf> getter(ksys::act::ai::GhsPmf{0, -1, 0x023ffa3cu});
+        getDynamicParamImpl<0x023ffb18u, false>(&mTargetPos_d, key.ptr(), getter.ptr(),
+                                                fallback.ptr());
+    }
+#else
     getDynamicParam(&mTargetPos_d, "TargetPos");
+#endif
     getStaticParam(&mRigidName_s, "RigidName");
 }
 
@@ -63,10 +79,10 @@ void StopCliffTongueAttack::enter_(ksys::act::ai::InlineParamPack* params) {
     (void)params;
     botw::abi::call<void>(0x023415f4u, this);
     f32 fres_1 = botw::abi::call<f32>(0x02950a18u, detail::ptrOf(mActor));
-    detail::writeField<f32>(this, 0x38, fres_1);
+    mYaw = fres_1;
     f32 fres_2 = botw::abi::call<f32>(0x02950a5cu, detail::ptrOf(mActor));
-    detail::writeField<f32>(this, 0x3c, fres_2);
-    detail::writeField<u32>(this, 0x34, static_cast<u32>(0u));
+    mPitch = fres_2;
+    mState = 0u;
 }
 
 void StopCliffTongueAttack::leave_() {
@@ -82,13 +98,13 @@ void StopCliffTongueAttack::calc_() {
     const f32 kZero = 0.0f;
     const f32 kDampChase = 0.8500000238418579f;
     const f32 kDampReturn = 0.8799999952316284f;
-    const u32 state = detail::readField<u32>(this, 0x34);
+    const u32 state = static_cast<u32>(mState);
 
     if (state == 0u) {
         botw::GuestLocal<sead::SafeString> empty_str;
         writeEmptyCliffTongueString(empty_str.ptr());
         if (botw::abi::call<u32>(0x02953354u, actor, 41u, empty_str.ptr(), 0u, 0u) != 0u)
-            detail::writeField<u32>(this, 0x34, 1u);
+            mState = 1u;
     } else if (state == 1u) {
         void* actor_val = detail::ptrOf(mActor);
         void* target_pos = detail::ptrOf(mTargetPos_d);
@@ -126,12 +142,8 @@ void StopCliffTongueAttack::calc_() {
         const f32 raw_pitch = botw::abi::call<f32>(0x04210e90u, ly, xz_len);
         const f32 target_pitch = botw::abi::call<f32>(0x037cd910u, raw_pitch);
 
-        const f32 yaw_cur = detail::readField<f32>(this, 0x38);
-        detail::writeField<f32>(this, 0x38,
-                                stepCliffTongueAngle(yaw_cur, target_yaw, kDampChase, false));
-        const f32 pitch_cur = detail::readField<f32>(this, 0x3c);
-        detail::writeField<f32>(this, 0x3c,
-                                stepCliffTongueAngle(pitch_cur, target_pitch, kDampChase, false));
+        mYaw = stepCliffTongueAngle(mYaw, target_yaw, kDampChase, false);
+        mPitch = stepCliffTongueAngle(mPitch, target_pitch, kDampChase, false);
 
         botw::GuestLocal<sead::SafeString> empty_str;
         writeEmptyCliffTongueString(empty_str.ptr());
@@ -155,27 +167,22 @@ void StopCliffTongueAttack::calc_() {
 
             botw::abi::call<void>(0x02c14f90u, atk, 0x2000u, 1u, atk_power, param_a, param_b, 1u,
                                   -1, kZero, 0u, 1u, -1);
-            botw::abi::call<void>(0x02c19ac4u, actor_val, detail::fieldPtr(this, 0x24), 0u);
-            detail::writeField<u32>(this, 0x34, 2u);
+            botw::abi::call<void>(0x02c19ac4u, actor_val, &mRigidName_s, 0u);
+            mState = 2u;
         }
     } else if (state == 2u) {
         botw::GuestLocal<sead::SafeString> empty_str;
         writeEmptyCliffTongueString(empty_str.ptr());
         if (botw::abi::call<u32>(0x02953444u, actor, 3u, empty_str.ptr(), 0u, 0u) != 0u) {
-            botw::abi::call<void>(0x02c19c50u, actor, detail::fieldPtr(this, 0x24));
-            detail::writeField<u32>(this, 0x34, 3u);
+            botw::abi::call<void>(0x02c19c50u, actor, &mRigidName_s);
+            mState = 3u;
         }
     } else if (state == 3u) {
-        const f32 yaw_cur = detail::readField<f32>(this, 0x38);
-        detail::writeField<f32>(this, 0x38,
-                                stepCliffTongueAngle(yaw_cur, kZero, kDampReturn, true));
-        const f32 pitch_cur = detail::readField<f32>(this, 0x3c);
-        detail::writeField<f32>(this, 0x3c,
-                                stepCliffTongueAngle(pitch_cur, kZero, kDampReturn, true));
+        mYaw = stepCliffTongueAngle(mYaw, kZero, kDampReturn, true);
+        mPitch = stepCliffTongueAngle(mPitch, kZero, kDampReturn, true);
     }
 
-    botw::abi::call<void>(0x02950958u, actor, detail::readField<f32>(this, 0x38),
-                          detail::readField<f32>(this, 0x3c));
+    botw::abi::call<void>(0x02950958u, actor, static_cast<f32>(mYaw), static_cast<f32>(mPitch));
     if (botw::abi::call<u32>(0x03794838u, this, 0u, 0u) != 0u)
         detail::setFinished(this);
 }
