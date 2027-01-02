@@ -64,7 +64,11 @@ BOTW_CHECK_OFFSET(PlayerHangWallActorView, mWallY1b8c, 0x1b8c);
 
 void PlayerHangWallCatch::enter_(ksys::act::ai::InlineParamPack* params) {
     botw::abi::call<void>(0x02c64378u, this, params);
-    auto* p = reinterpret_cast<PlayerHangWallActorView*>(detail::ptrOf(mActor));
+    // The calls below can replace the actor, so that it is read again after each of them.
+    const auto player = [this] {
+        return reinterpret_cast<PlayerHangWallActorView*>(detail::ptrOf(mActor));
+    };
+    auto* p = player();
     p->mFlags8dc = static_cast<u32>(p->mFlags8dc) | 0x42u;
     f32 diff =
         (static_cast<f32>(p->mWallY1b8c) - static_cast<f32>(p->mPosY123c)) - 1.399999976158142f;
@@ -74,11 +78,13 @@ void PlayerHangWallCatch::enter_(ksys::act::ai::InlineParamPack* params) {
         diff = 0.5f;
     }
     botw::abi::call<void>(0x03713060u, detail::ptrOf(p->mCtrl394), 16u, 0u, diff);
-    botw::abi::call<void>(0x02d4ad40u, p, detail::globalPtr(0x101d0344u), 1u, -1.0f);
+    botw::abi::call<void>(0x02d4ad40u, player(), detail::globalPtr(0x101d0344u), 1u, -1.0f);
+    p = player();
     const u32 mask = *reinterpret_cast<const be<u32>*>(detail::globalPtr(0x1031c9f4u));
     botw::GuestLocal<be<u32>> oppAngle;
     *oppAngle = (static_cast<u32>(p->mAngle16b0) ^ 0x80000000u) & mask;
     botw::abi::call<void>(0x02d66930u, p, oppAngle.ptr());
+    p = player();
     p->mAngle1694 = (static_cast<u32>(p->mAngle16b0) ^ 0x80000000u) & mask;
     p->mSpeed1ae4 = 0.0f;
     p->mSpeed1ae8 = 0.0f;
@@ -87,8 +93,8 @@ void PlayerHangWallCatch::enter_(ksys::act::ai::InlineParamPack* params) {
         *mode = 3;
         botw::abi::call<void>(0x0344a898u, phys, mode.ptr());
     }
-    if (botw::abi::call<u32>(0x02d963acu, p) == 0) {
-        botw::abi::call<void>(0x02d97c40u, p, 0u, 0u);
+    if (botw::abi::call<u32>(0x02d963acu, player()) == 0) {
+        botw::abi::call<void>(0x02d97c40u, player(), 0u, 0u);
     }
 }
 
@@ -148,15 +154,14 @@ void PlayerHangWallCatch::calc_() {
     detail::vcallAt<void>(query.ptr(), 0x3c, 0x1c, 1u);
 
     if (detail::readField<u8>(query.ptr(), 0x30) != 0u) {
-        void* list = detail::readPtr(filter, 0x08);
         void* ctx = detail::fieldPtr(filter, 0x34);
         botw::GuestLocal<std::array<u8, 0x14>> begin_it{};
         botw::GuestLocal<std::array<u8, 0x14>> end_it{};
-        botw::abi::call<void>(0x034cefacu, begin_it.ptr(), ctx, list);
+        botw::abi::call<void>(0x034cefacu, begin_it.ptr(), ctx, detail::readPtr(filter, 0x08));
         u32 cur = detail::readField<u32>(begin_it.ptr(), 0x00);
         const u32 cap = detail::readField<u32>(begin_it.ptr(), 0x08);
         detail::writeField<u32>(begin_it.ptr(), 0x10, 0x102ccd20u);
-        botw::abi::call<void>(0x034cf0b4u, end_it.ptr(), ctx, list, 1u);
+        botw::abi::call<void>(0x034cf0b4u, end_it.ptr(), ctx, detail::readPtr(filter, 0x08), 1u);
         const u32 end = detail::readField<u32>(end_it.ptr(), 0x00);
         detail::writeField<u32>(end_it.ptr(), 0x10, 0x102ccd20u);
 

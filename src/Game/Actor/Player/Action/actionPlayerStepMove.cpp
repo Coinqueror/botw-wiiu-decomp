@@ -123,15 +123,14 @@ void PlayerStepMove::calc_() {
     detail::vcallAt<void>(query.ptr(), 0x3c, 0x1c, 1u);
 
     if (detail::readField<u8>(query.ptr(), 0x30) != 0u) {
-        void* list = detail::readPtr(filter, 0x08);
         void* ctx = detail::fieldPtr(filter, 0x34);
         botw::GuestLocal<std::array<u8, 0x14>> begin_it{};
         botw::GuestLocal<std::array<u8, 0x14>> end_it{};
-        botw::abi::call<void>(0x034cefacu, begin_it.ptr(), ctx, list);
+        botw::abi::call<void>(0x034cefacu, begin_it.ptr(), ctx, detail::readPtr(filter, 0x08));
         u32 cur = detail::readField<u32>(begin_it.ptr(), 0x00);
         const u32 cap = detail::readField<u32>(begin_it.ptr(), 0x08);
         detail::writeField<u32>(begin_it.ptr(), 0x10, 0x102ccd20u);
-        botw::abi::call<void>(0x034cf0b4u, end_it.ptr(), ctx, list, 1u);
+        botw::abi::call<void>(0x034cf0b4u, end_it.ptr(), ctx, detail::readPtr(filter, 0x08), 1u);
         const u32 end = detail::readField<u32>(end_it.ptr(), 0x00);
         detail::writeField<u32>(end_it.ptr(), 0x10, 0x102ccd20u);
 

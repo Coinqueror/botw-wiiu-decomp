@@ -6,6 +6,7 @@ from trace_io import TraceCallMock, TraceCase, TraceMemPatch, TraceOutWrite
 
 SIDE_STEP_ENTER = 0x02CD0398
 SIDE_STEP_CALC = 0x02CD0AB0
+HANG_WALL_ENTER = 0x02C95900
 HANG_WALL_CALC = 0x02C95AA8
 STEP_MOVE_CALC = 0x02CDD154
 DIVE_MOVE_CALC = 0x02C85DE4
@@ -47,6 +48,23 @@ ANGLE_MASK_ADDR = 0x1031C9F4
 ZERO_VEC_ADDR = 0x10549DD0
 LOCK_MGR_GLOBAL = 0x1046CE48
 
+# Second copies of the objects, which replace the first ones during a call, so that values that are
+# read again after the call are told apart from values that were read before it.
+PLAYER2 = 0x8800A000
+TARGET2 = 0x8800C000
+PARAMS2 = 0x8800C400
+ANIM2 = 0x8800C800
+LIST2 = 0x8800CC00
+LIST3 = 0x8800CC40
+INPUT2 = 0x8800D000
+
+# Values on the stack are only compared by the oracle if their bytes are a printable string.
+ANGLE_TEXT = 0x41424300
+CAST_POS_X, CAST_POS_Y, CAST_POS_Z = 0x4147D1E0, 0x4877451B, 0x41439933
+VEL_TEXT_X, VEL_TEXT_Y, VEL_TEXT_Z = 0x43E7ED2E, 0x43E153E1, 0x43C1628F
+
+# setFinished and setFailed are never mocked: they are a part of the library for the mutation tests.
+
 
 def _words(addr, *vals):
     return TraceMemPatch(addr, struct.pack(f">{len(vals)}I", *vals))
@@ -58,6 +76,16 @@ def _floats(addr, *vals):
 
 def _bytes(addr, data):
     return TraceMemPatch(addr, data)
+
+
+def _set_word(addr, *vals):
+    """A change that a mocked call makes, to compare what is read again after the call."""
+    return TraceOutWrite(1, 0, addr, struct.pack(f">{len(vals)}I", *vals))
+
+
+def _write_arg(arg, offset, *vals):
+    """Words that a mocked call writes to one of its arguments."""
+    return TraceOutWrite(0, arg, offset, struct.pack(f">{len(vals)}I", *vals))
 
 
 def _side_step_enter_cases(linked):
@@ -154,18 +182,12 @@ def _side_step_enter_cases(linked):
         if not linked:
             calls.append(TraceCallMock(0x02C64378, 0))
         else:
+            calls.append(TraceCallMock(0x04004FD8, 0))
             calls.append(TraceCallMock(0x02D5A5A4, 0))
-        calls.extend(
-            [
-                TraceCallMock(0x02DA1F18, da1f18),
-                TraceCallMock(
-                    0x02D5A5D8,
-                    0,
-                    out_writes=[TraceOutWrite(0, 1, 0, struct.pack(">I", 0x20000000))],
-                ),
-                TraceCallMock(0x037966A8, phys),
-            ]
-        )
+        calls.append(TraceCallMock(0x02DA1F18, da1f18))
+        if not linked:
+            calls.append(TraceCallMock(0x02D5A5D8, 0, out_writes=[_write_arg(1, 0, 0x20000000)]))
+        calls.append(TraceCallMock(0x037966A8, phys))
         if phys:
             calls.append(TraceCallMock(0x0344A3E8, 0))
             if not linked:
@@ -200,6 +222,74 @@ def _side_step_enter_cases(linked):
             mem_patches=patches,
             calls=calls,
         )
+
+    if linked:
+        return
+
+    # The actor and the values of the parameters are read again after the calls, but the pointers to
+    # the heights are read before the scale. The angle is negative, and the stick and the speeds
+    # have unusual values.
+    nan = float("nan")
+    for mode, val_1ac4, stick_x, stick_y, anim_name in (
+        (0, 0.25, nan, 1.0, b"CallStay\x00"),
+        (0, 0.0, float("inf"), 1.0, b"HorseCal\x00"),
+        (0, nan, 1e-30, 1e-30, b"HorseCalls\x00"),
+        (0, 0.05000000074505806, 1.0, 1.0, b"HorseCall\x00"),
+        (1, 0.0, 3.0, -4.0, b"CallStay\x00"),
+        (2, 0.0, -0.3, 0.7, b"CallComeon\x00"),
+        (3, 0.0, 5.0, 12.0, b"\x00"),
+    ):
+        patches = action_base + params + globals_patch
+        for i, player in enumerate((PLAYER, PLAYER2)):
+            patches = patches + [
+                _words(player + 0xE8, PLAYER_VTABLE),
+                _words(player + 0x394, ANIM2 if i else ANIM),
+                _words(player + 0x83C, 0xFFFFFFFF),
+                _words(player + 0x840, 0x100),
+                _bytes(player + 0x90C, bytes([mode])),
+                _words(player + 0x1298, INPUT2 if i else INPUT),
+                _words(player + 0x12EC, 0x10000000 * (i + 1)),
+                _floats(player + 0x1AC4, val_1ac4),
+                _words(player + 0x1AE4, 0x11111111 * (i + 1)),
+            ]
+        patches += [
+            _words(PLAYER + 0x8E4, 0x2 if val_1ac4 != val_1ac4 else 0xFFFFFFFD),
+            _floats(INPUT + 0x11C, 9.0, 9.0),
+            _floats(INPUT2 + 0x11C, stick_x, stick_y),
+            _words(STR_BUF, STR_DATA, STR_VTABLE),
+            _bytes(STR_DATA, anim_name),
+            _words(ANGLE_MASK_ADDR, 0xFFFF0000),
+            # Signalling NaN, which has to be copied as it is.
+            _words(PARAMS + 0x08, 0x7FA00001),
+            _floats(PARAMS2, 7.0, 8.0, 9.0),
+        ]
+        to_2, to_1 = _set_word(ACTION, PLAYER2), _set_word(ACTION, PLAYER)
+        # The same pointers, but with new values behind them.
+        heights = _set_word(PARAMS + 0x04, 0x3FC00000)
+        heights_f = _set_word(PARAMS + 0x0C, 0x40500000, 0x40900000)
+        pointers = _set_word(ACTION + 0x18, PARAMS2, PARAMS + 0x08, PARAMS2 + 4, PARAMS2 + 8)
+        speed = _set_word(PARAMS, 0x7FA00002)
+        calls = [
+            TraceCallMock(0x02C64378, out_writes=[to_2]),
+            TraceCallMock(0x02DA1F18, 1, out_writes=[to_1]),
+            TraceCallMock(0x02D5A5D8, out_writes=[_write_arg(1, 0, 0x20008000), to_2]),
+            TraceCallMock(0x037966A8, PHYS, out_writes=[to_1]),
+            TraceCallMock(0x0344A3E8, out_writes=[to_2]),
+            TraceCallMock(0x02D5FE98, ret_f1=1.5, out_writes=[heights, heights_f, pointers, to_1]),
+            TraceCallMock(0x0344E840, out_writes=[speed, to_2]),
+            TraceCallMock(0x037CD5AC, 0xFFFFFFD3, out_writes=[to_1]),
+            TraceCallMock(0x03713060, out_writes=[to_2]),
+            TraceCallMock(0x037130A8, out_writes=[to_1]),
+            TraceCallMock(0x02D4AD40, out_writes=[to_2]),
+        ]
+        for name in (b"HorseCall\x00", b"CallComeon\x00", b"CallStay\x00"):
+            # The animation controller of the actor that was read before the first comparison.
+            calls.append(TraceCallMock(0x0370E458, STR_BUF, out_writes=[to_1]))
+            calls.extend([TraceCallMock(0x04F0001C)] * 3)
+            if name == anim_name:
+                calls.append(TraceCallMock(0x02D4B3D4, out_writes=[to_2]))
+                break
+        yield TraceCase(SIDE_STEP_ENTER, [ACTION, 0], mem_patches=patches, calls=calls)
 
 
 def _side_step_calc_cases(linked):
@@ -243,6 +333,7 @@ def _side_step_calc_cases(linked):
             _words(PLAYER + 0x1298, INPUT),
             _bytes(PLAYER + 0x12A8, bytes([lock_on, 0])),
             _words(PLAYER + 0x12EC, 0),
+            _words(PLAYER2 + 0x12EC, 0x01000000),
             _floats(PLAYER + 0x1238, pos_x, pos_y, pos_z),
             _floats(PLAYER + 0x12FC, timer_12fc),
             _floats(PLAYER + 0x179C, timer_179c),
@@ -259,23 +350,21 @@ def _side_step_calc_cases(linked):
         if lock_on:
             calls.append(TraceCallMock(0x031726FC, 0))
             calls.append(TraceCallMock(0x031727E4, 1))
-            if not linked:
-                calls.append(TraceCallMock(0x030E3A9C, TARGET_MTX))
-            else:
-                # getActorSubPtrA_030e3a9c reads from the target ref stack local.
-                calls.append(TraceCallMock(0x030E3A9C, TARGET_MTX))
+            calls.append(TraceCallMock(0x030E3A9C, TARGET_MTX))
             calls.append(TraceCallMock(0x04210E90, ret_f1=1.0))
-            calls.append(TraceCallMock(0x0421184C, 0x10000000))
-            if not linked:
-                calls.append(TraceCallMock(0x02D66930, 0))
-                calls.append(TraceCallMock(0x02D5A5D8, 0))
-                calls.append(TraceCallMock(0x031F9D70, 0))
+            # The low half of the 64-bit result is the angle.
+            calls.append(TraceCallMock(0x0421184C, 0x10000000, ANGLE_TEXT))
+            # The angle is stored in the actor that was read before the second call, but the offset
+            # is read from the actor after it.
+            calls.append(TraceCallMock(0x02D66930, 0))
+            calls.append(
+                TraceCallMock(0x02D5A5D8, 0, out_writes=[_set_word(ACTION, PLAYER2)])
+            )
+            calls.append(TraceCallMock(0x031F9D70, 0, out_writes=[_set_word(ACTION, PLAYER)]))
         calls.append(TraceCallMock(0x02DA2328, 0))
         calls.append(TraceCallMock(0x02DE4280, 0))
         calls.append(TraceCallMock(0x02D8A680, 0))
         if pos_y < height_1b80 - 1.0:
-            if not linked:
-                calls.append(TraceCallMock(0x030EA2E0, 0))
             calls.append(TraceCallMock(0x02D6B514, 0))
             return TraceCase(SIDE_STEP_CALC, [ACTION], mem_patches=patches, calls=calls)
         calls.append(TraceCallMock(0x04F303FC, 0))
@@ -291,8 +380,6 @@ def _side_step_calc_cases(linked):
             calls.append(TraceCallMock(0x04F0001C, 0))
             calls.append(TraceCallMock(0x04F0001C, 0))
             if (flag_83c & 0x8) == 0:
-                if not linked:
-                    calls.append(TraceCallMock(0x030EA2CC, 0))
                 return TraceCase(SIDE_STEP_CALC, [ACTION], mem_patches=patches, calls=calls)
             calls.append(TraceCallMock(0x02D8A680, 0))
         else:
@@ -333,6 +420,9 @@ def _side_step_calc_cases(linked):
             b"Step\x00",
             0x8,
         )
+        # Case D: turns to the target. Case E: the same name without bit 3 finishes the action.
+        yield make_case(0.0, 1.0, 1, 2.0, 19.0, 3.0, 5.0, 7.0, 20.0, b"Step\x00", b"Wait\x00", 0x0)
+        yield make_case(0.0, 1.0, 0, 2.0, 19.0, 3.0, 5.0, 7.0, 20.0, b"Step\x00", b"Step\x00", 0x0)
 
 
 def _moving_floor_calc_cases(entry):
@@ -511,6 +601,143 @@ def _moving_floor_calc_cases(entry):
         )
 
 
+    yield from _moving_floor_reload_cases(entry, base_globals)
+
+
+def _moving_floor_reload_cases(entry, base_globals):
+    """Values that are read again after calls, and the vectors on the stack.
+
+    The start and the end of the cast and the movement are printable strings, so that they are
+    compared: the forward vector is (2, 3, 6) / 7, the radius is 0.35 and the height is 1.35.
+    """
+    nan, inf = float("nan"), float("inf")
+    to_2, to_1 = _set_word(ACTION, PLAYER2), _set_word(ACTION, PLAYER)
+    vel_text = (VEL_TEXT_X, VEL_TEXT_Y, VEL_TEXT_Z)
+    one = 0x3F800000
+    for forward, word_idx, vel, rel, body_type, found in (
+        ((2.0, 3.0, 6.0), 0, vel_text, (1.0, 1.0, 1.0), 2, True),
+        ((2.0, 3.0, 6.0), 1, vel_text, (1.0, 1.0, 1.0), 0, True),
+        # Only the sign of the direction matters. A direction that is not a number is ignored.
+        ((2.0, 3.0, 6.0), 2, vel_text, (-3.0, 2.0, 0.0), 2, False),
+        ((2.0, 3.0, 6.0), 0xFFFFFFFF, vel_text, (-3.0, 2.5, 0.0), 2, True),
+        ((2.0, 3.0, 6.0), 0, vel_text, (nan, 1.0, 1.0), 2, False),
+        ((2.0, 3.0, 6.0), 0, vel_text, (inf, 1.0, 1.0), 2, False),
+        ((nan, 3.0, 6.0), 0, vel_text, (1.0, 1.0, 1.0), 2, False),
+        ((inf, 3.0, 6.0), 0, vel_text, (1.0, 1.0, 1.0), 2, False),
+        # Each component of the velocity is checked.
+        ((2.0, 3.0, 6.0), 0, (one, 0, 0), (1.0, 1.0, 1.0), 2, True),
+        ((2.0, 3.0, 6.0), 0, (0, one, 0), (1.0, 1.0, 1.0), 2, True),
+        ((2.0, 3.0, 6.0), 0, (0x80000000, 0, one), (1.0, 1.0, 1.0), 2, True),
+        ((2.0, 3.0, 6.0), 0, (0x7FC00000, 0, 0), (1.0, 1.0, 1.0), 2, True),
+    ):
+        end_ptr = ENTRIES + 12
+        calls = [
+            TraceCallMock(
+                0x034D1B60,
+                out_writes=[_write_arg(0, 0x04, FILTER), _write_arg(0, 0x3C, QUERY_VTABLE)],
+            ),
+            TraceCallMock(0x0332EC0C, 0x11),
+            TraceCallMock(0x0332EBE4, word_idx),
+            TraceCallMock(0x0332EC0C, 0x22),
+            # The position is read after the layers, but the forward vector before the query.
+            TraceCallMock(0x0332EBE4, word_idx ^ 1, out_writes=[to_2]),
+            TraceCallMock(0x034D0170),
+            TraceCallMock(0x04F2001C, out_writes=[TraceOutWrite(0, 0, 0x30, b"\x80")]),
+            TraceCallMock(
+                0x034CEFAC,
+                out_writes=[
+                    _write_arg(0, 0, ENTRIES, 0, end_ptr),
+                    _set_word(FILTER + 0x08, LIST2),
+                ],
+            ),
+            # The last entry of the list is not a part of the range.
+            TraceCallMock(0x034CF0B4, out_writes=[_write_arg(0, 0, ENTRIES + 8)]),
+            TraceCallMock(0x03488AEC, out_writes=[_write_arg(1, 0, *vel)]),
+            TraceCallMock(
+                0x0348957C,
+                out_writes=[
+                    TraceOutWrite(0, 1, 0, struct.pack(">3f", *(1.0 + c for c in rel))),
+                    to_1,
+                ],
+            ),
+            TraceCallMock(0x0348609C, body_type, out_writes=[to_2]),
+        ]
+        if not found:
+            calls.append(TraceCallMock(0x03488AEC, out_writes=[_write_arg(1, 0, 0, 0x80000000, 0)]))
+        calls.extend(
+            [
+                TraceCallMock(0x02D7AF44),
+                TraceCallMock(0x04F10104),
+                TraceCallMock(0x034D1DD0),
+            ]
+        )
+        yield TraceCase(
+            entry,
+            [ACTION],
+            mem_patches=base_globals
+            + [
+                _bytes(ZERO_VEC_ADDR, b"ZeroVector.\x00"),
+                _words(FILTER + 0x0C, 0x5F, 0xAF, 0xFFFFFFFF, 0xFFFFFFFF),
+                _words(ENTRIES, ENTRY_A, ENTRY_B, ENTRY_C),
+                _words(ENTRY_A + 0x04, BODY_A),
+                _words(ENTRY_B + 0x04, BODY_B),
+                _words(ENTRY_C + 0x04, BODY_C),
+                _floats(PLAYER + 0x1238, 1.0, 1.0, 1.0),
+                _floats(PLAYER + 0x1570, forward[0]),
+                _floats(PLAYER + 0x1580, forward[1]),
+                _floats(PLAYER + 0x1590, forward[2]),
+                _words(PLAYER2 + 0x1238, CAST_POS_X, CAST_POS_Y, CAST_POS_Z),
+                _floats(PLAYER2 + 0x1570, 9.0),
+            ],
+            calls=calls,
+        )
+
+
+def _hang_wall_enter_cases(linked):
+    """The actor is read again after each call; the height is limited to the range from 0 to 0.5."""
+    to_2, to_1 = _set_word(ACTION, PLAYER2), _set_word(ACTION, PLAYER)
+    for wall_y, pos_y, phys, hanging in (
+        (4.0, 2.5, PHYS, 0),
+        (4.0, 3.0, PHYS, 1),
+        (9.0, 3.0, 0, 0),
+        (float("nan"), 3.0, 0, 1),
+        (1.399999976158142, 0.0, PHYS, 0),
+        (1.899999976158142, 0.0, PHYS, 0),
+        (4.8, 3.0, 0, 0),
+    ):
+        patches = [
+            _words(ACTION, PLAYER, 0, 0, ACTION_VTABLE),
+            _words(ANGLE_MASK_ADDR, 0xFFFFFF00),
+        ]
+        for player, anim, angle in ((PLAYER, ANIM, 0xC1424344), (PLAYER2, ANIM2, 0xC5464748)):
+            patches += [
+                _words(player + 0x394, anim),
+                _words(player + 0x16B0, angle),
+                _words(player + 0x1AE4, 1, 2),
+                _floats(player + 0x123C, pos_y),
+                _floats(player + 0x1B8C, wall_y),
+            ]
+        if linked:
+            calls = [TraceCallMock(0x04004FD8), TraceCallMock(0x02D5A5A4, out_writes=[to_2])]
+        else:
+            calls = [TraceCallMock(0x02C64378, out_writes=[to_2])]
+        calls += [
+            TraceCallMock(0x03713060, out_writes=[to_1]),
+            TraceCallMock(0x02D4AD40),
+            TraceCallMock(0x03C6FE5C if linked else 0x02D66930, out_writes=[to_2]),
+            TraceCallMock(0x037966A8, phys, out_writes=[to_1]),
+        ]
+        if phys:
+            calls.append(TraceCallMock(0x0344A898, out_writes=[to_1]))
+        # The last call gets the actor that is read after the check.
+        calls.append(
+            TraceCallMock(0x02D963AC, hanging, out_writes=[to_2] if wall_y == 4.0 else [])
+        )
+        if not hanging:
+            calls.append(TraceCallMock(0x02D97C40))
+        yield TraceCase(HANG_WALL_ENTER, [ACTION, 0], mem_patches=patches, calls=calls)
+
+
 def _dive_move_calc_cases(linked):
     def make_case(
         state,
@@ -526,6 +753,7 @@ def _dive_move_calc_cases(linked):
         lst=0,
         entries=None,
         body_types=(),
+        atan=0x10000000,
     ):
         patches = [
             _words(
@@ -558,7 +786,7 @@ def _dive_move_calc_cases(linked):
             dx = tx - px
             dz = tz - pz
             if not linked and not (dx == 0.0 and dz == 0.0):
-                calls.append(TraceCallMock(0x030AB9A0, 0x10000000))
+                calls.append(TraceCallMock(0x030AB9A0, atan & 0xFFFFFFFF))
             calls.append(TraceCallMock(0x02D4DB2C, turn_res))
             if turn_res:
                 calls.append(TraceCallMock(0x02D4AD40, 0))
@@ -567,13 +795,8 @@ def _dive_move_calc_cases(linked):
             calls.append(TraceCallMock(0x02D7A7D4, 0))
             calls.append(TraceCallMock(0x02D6B514, 0))
             dist_sq = (tx - px) ** 2 + (tz - pz) ** 2
-            if not (dist_sq**0.5 > finish_dist):
-                if not linked:
-                    calls.append(TraceCallMock(0x030EA2CC, 0))
-            else:
+            if dist_sq**0.5 > finish_dist:
                 calls.append(TraceCallMock(0x0370E3BC, anim_done))
-                if anim_done and not linked:
-                    calls.append(TraceCallMock(0x030EA2E0, 0))
 
         calls.append(TraceCallMock(0x037966A8, phys))
         if phys:
@@ -631,22 +854,32 @@ def _dive_move_calc_cases(linked):
                             calls.append(TraceCallMock(0x03487148, btype))
                             calls.append(TraceCallMock(0x03487148, btype))
                             calls.append(TraceCallMock(0x03487148, btype))
-                            if btype == 12 and not linked:
-                                calls.append(TraceCallMock(0x030EA2E0, 0))
 
         return TraceCase(DIVE_MOVE_CALC, [ACTION], mem_patches=patches, calls=calls)
 
     # All 9 quadrants + axis boundary (dx=0, dz=2) of surfaceYaw(dx, dz) in state 0, plus turn_res=0.
     yield make_case(0, 1.0, 1.0, 1.0, 1.0, turn_res=1, phys=0)
-    yield make_case(0, 0.0, 0.0, 0.0, 2.0, turn_res=1, phys=0)
-    yield make_case(0, 0.0, 0.0, 1.0, 2.0, turn_res=1, phys=0)
-    yield make_case(0, 0.0, 0.0, 3.0, 1.0, turn_res=1, phys=0)
-    yield make_case(0, 0.0, 0.0, -1.0, 3.0, turn_res=1, phys=0)
-    yield make_case(0, 0.0, 0.0, -3.0, 1.0, turn_res=1, phys=0)
-    yield make_case(0, 0.0, 0.0, 1.0, -3.0, turn_res=1, phys=0)
-    yield make_case(0, 0.0, 0.0, 3.0, -1.0, turn_res=1, phys=0)
-    yield make_case(0, 0.0, 0.0, -1.0, -3.0, turn_res=1, phys=0)
-    yield make_case(0, 0.0, 0.0, -3.0, -1.0, turn_res=1, phys=0)
+    # The result of the arc tangent is chosen so that each angle is ANGLE_TEXT, which is compared.
+    for dx, dz, atan in (
+        (0.0, 2.0, ANGLE_TEXT),
+        (1.0, 2.0, ANGLE_TEXT),
+        (3.0, 1.0, 0x40000000 - ANGLE_TEXT),
+        (-1.0, 3.0, -ANGLE_TEXT),
+        (-3.0, 1.0, ANGLE_TEXT - 0xC0000000),
+        (1.0, -3.0, 0x80000000 - ANGLE_TEXT),
+        (3.0, -1.0, ANGLE_TEXT - 0x40000000),
+        (-1.0, -3.0, ANGLE_TEXT - 0x80000000),
+        (-3.0, -1.0, 0xC0000000 - ANGLE_TEXT),
+        # Equal distances, a zero of the other sign and values that are not numbers.
+        (2.0, 2.0, ANGLE_TEXT),
+        (-2.0, 2.0, -ANGLE_TEXT),
+        (2.0, -2.0, 0x80000000 - ANGLE_TEXT),
+        (-2.0, -2.0, ANGLE_TEXT - 0x80000000),
+        (2.0, 0.0, 0x40000000 - ANGLE_TEXT),
+        (-2.0, 0.0, ANGLE_TEXT - 0xC0000000),
+        (0.0, -2.0, 0x80000000 - ANGLE_TEXT),
+    ):
+        yield make_case(0, 0.0, 0.0, dx, dz, turn_res=1, phys=0, atan=atan)
     yield make_case(0, 0.0, 0.0, 2.0, 2.0, turn_res=0, phys=0)
 
     # State 1: non-zero px/pz so dx = target.x - actor.x distinguishes - from +.
@@ -698,9 +931,113 @@ def _dive_move_calc_cases(linked):
     )
 
 
+    yield from _dive_move_reload_cases(linked)
+
+
+def _dive_move_reload_cases(linked):
+    """Values that are read again after calls: the actor, the target, the parameters and the list."""
+    to_2, to_1 = _set_word(ACTION, PLAYER2), _set_word(ACTION, PLAYER)
+    nan, inf = float("nan"), float("inf")
+
+    def patches(state, target=(4.0, 0.0, 5.0)):
+        return [
+            _words(ACTION, PLAYER, 0, 0, ACTION_VTABLE, 0, PARAMS, PARAMS + 4, TARGET, state),
+            _floats(PARAMS, 2.0, 1.0),
+            _floats(PARAMS2, 3.0, 2.0),
+            _floats(TARGET, *target),
+            _floats(TARGET2, *target),
+            _floats(PLAYER + 0x1238, 1.0, 0.0, 2.0),
+            _floats(PLAYER2 + 0x1238, 2.0, 0.0, 3.0),
+            _floats(PLAYER + 0x12B8, 0.5),
+            _floats(PLAYER2 + 0x12B8, 0.25),
+            _floats(PLAYER + 0x1AE4, 4.0, 5.0),
+            _floats(PLAYER2 + 0x1AE4, 6.0, 7.0),
+            _words(PLAYER + 0x394, ANIM),
+            _words(PLAYER2 + 0x394, ANIM2),
+            _words(FILTER + 0x08, LIST),
+            _words(PHYS + 0x04, PHYS_SUB),
+            _words(PHYS_SUB + 0x64, FILTER),
+        ]
+
+    # The turn and the start of the movement.
+    for target in ((4.0, 0.0, 5.0), (nan, 0.0, 5.0), (4.0, 0.0, nan), (inf, 0.0, 5.0)):
+        calls = []
+        first, second = to_2, to_1
+        if not linked:
+            calls.append(TraceCallMock(0x030AB9A0, 0x1000, out_writes=[to_2]))
+            first, second = to_1, to_2
+        calls += [
+            TraceCallMock(0x02D4DB2C, 1, out_writes=[first, _set_word(ACTION + 0x14, PARAMS2)]),
+            TraceCallMock(0x02D4AD40, out_writes=[second]),
+            TraceCallMock(0x02D6B514, out_writes=[first]),
+            TraceCallMock(0x037966A8, 0),
+        ]
+        yield TraceCase(DIVE_MOVE_CALC, [ACTION], mem_patches=patches(0, target), calls=calls)
+
+    # The movement. The distance to a target that is not a number finishes the action.
+    for target, is_far in (
+        ((4.0, 0.0, 5.0), True),
+        ((2.0, 0.0, 2.5), False),
+        ((nan, 0.0, 5.0), False),
+        ((inf, 0.0, 5.0), False),
+    ):
+        calls = [
+            TraceCallMock(0x02D7A7D4, out_writes=[to_2]),
+            TraceCallMock(
+                0x02D6B514, out_writes=[to_1, _set_word(ACTION + 0x18, PARAMS2 + 4, TARGET2)]
+            ),
+        ]
+        if is_far:
+            calls.append(TraceCallMock(0x0370E3BC, 1, out_writes=[to_2]))
+        calls.append(TraceCallMock(0x037966A8, 0))
+        yield TraceCase(
+            DIVE_MOVE_CALC,
+            [ACTION],
+            mem_patches=patches(1, target) + [_floats(TARGET, 1.0, 0.0, 2.0)],
+            calls=calls,
+        )
+
+    # The list and the types of the bodies. The last entry of the list is not a part of the range.
+    for types in ((1, 2), (1, 1, 12), (1, 1, 0), (2, 1, 1), (1, 12, 1)):
+        end_ptr = ENTRIES + 8
+        calls = [TraceCallMock(0x037966A8, PHYS)]
+        if not linked:
+            calls.append(TraceCallMock(0x0344E750, FILTER))
+        calls += [
+            TraceCallMock(
+                0x034CEFAC,
+                out_writes=[
+                    _write_arg(0, 0, ENTRIES, 0, end_ptr),
+                    _set_word(FILTER + 0x08, LIST2),
+                ],
+            ),
+            TraceCallMock(
+                0x034CEFAC,
+                out_writes=[
+                    _write_arg(0, 0, ENTRIES, 0, end_ptr),
+                    _set_word(FILTER + 0x08, LIST3),
+                ],
+            ),
+            TraceCallMock(0x034CF0B4, out_writes=[_write_arg(0, 0, ENTRIES + 4)]),
+            *(TraceCallMock(0x03487148, body_type) for body_type in types),
+        ]
+        yield TraceCase(
+            DIVE_MOVE_CALC,
+            [ACTION],
+            mem_patches=patches(2)
+            + [
+                _words(ENTRIES, ENTRY_A, ENTRY_B),
+                _words(ENTRY_A + 0x04, BODY_A),
+                _words(ENTRY_B + 0x04, BODY_B),
+            ],
+            calls=calls,
+        )
+
+
 def cases(linked=True):
     yield from _side_step_enter_cases(linked)
     yield from _side_step_calc_cases(linked)
+    yield from _hang_wall_enter_cases(linked)
     yield from _moving_floor_calc_cases(HANG_WALL_CALC)
     yield from _moving_floor_calc_cases(STEP_MOVE_CALC)
     yield from _dive_move_calc_cases(linked)

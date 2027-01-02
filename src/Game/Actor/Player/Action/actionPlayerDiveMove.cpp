@@ -158,13 +158,12 @@ void PlayerDiveMove::calc_() {
     if (mgr == nullptr) {
         return;
     }
-    void* list = detail::readPtr(mgr, 0x08);
-    if (list == nullptr) {
+    if (detail::readPtr(mgr, 0x08) == nullptr) {
         return;
     }
     void* ctx = detail::fieldPtr(mgr, 0x34);
     botw::GuestLocal<std::array<u8, 0x14>> check_it{};
-    botw::abi::call<void>(0x034cefacu, check_it.ptr(), ctx, list);
+    botw::abi::call<void>(0x034cefacu, check_it.ptr(), ctx, detail::readPtr(mgr, 0x08));
     if (detail::readField<u32>(check_it.ptr(), 0x00) ==
         detail::readField<u32>(check_it.ptr(), 0x08)) {
         return;
@@ -172,8 +171,8 @@ void PlayerDiveMove::calc_() {
 
     botw::GuestLocal<std::array<u8, 0x14>> it{};
     botw::GuestLocal<std::array<u8, 0x14>> end_it{};
-    botw::abi::call<void>(0x034cefacu, it.ptr(), ctx, list);
-    botw::abi::call<void>(0x034cf0b4u, end_it.ptr(), ctx, list, 1u);
+    botw::abi::call<void>(0x034cefacu, it.ptr(), ctx, detail::readPtr(mgr, 0x08));
+    botw::abi::call<void>(0x034cf0b4u, end_it.ptr(), ctx, detail::readPtr(mgr, 0x08), 1u);
 
     const u32 end = detail::readField<u32>(end_it.ptr(), 0x00);
     while (detail::readField<u32>(it.ptr(), 0x00) != end) {

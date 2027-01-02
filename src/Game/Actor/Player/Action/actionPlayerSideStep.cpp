@@ -294,12 +294,14 @@ void PlayerSideStep::calc_() {
                 botw::GuestLocal<be<u32>> out_ang_a(ang_bits);
                 botw::GuestLocal<be<u32>> out_ang_b(ang_bits);
                 botw::abi::call<void>(0x02d66930u, detail::ptrOf(mActor), out_ang_a.ptr());
-                botw::abi::call<void>(0x02d5a5d8u, detail::ptrOf(mActor), out_ang_b.ptr());
+                void* angle_actor = detail::ptrOf(mActor);
+                botw::abi::call<void>(0x02d5a5d8u, angle_actor, out_ang_b.ptr());
 
                 actor = detail::ptrOf(mActor);
                 const u32 sum =
                     static_cast<u32>(*out_ang_b) + detail::readField<u32>(actor, 0x12ec);
-                detail::writeField<u32>(actor, 0x1694, sum & detail::readGlobal<u32>(0x1031c9f4u));
+                detail::writeField<u32>(angle_actor, 0x1694,
+                                        sum & detail::readGlobal<u32>(0x1031c9f4u));
             }
             botw::abi::call<void>(0x031f9d70u, target_ref.ptr(), 2u);
         }
