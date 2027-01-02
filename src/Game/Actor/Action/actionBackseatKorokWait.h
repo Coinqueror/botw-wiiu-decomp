@@ -9,6 +9,7 @@ class BackseatKorokWait : public ksys::act::ai::Action {
   public:
     static BackseatKorokWait* construct(BackseatKorokWait* self, const InitArg* arg);
     bool init_(sead::Heap* heap);
+    void calc_();
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     void leave_();
     void loadParams_();

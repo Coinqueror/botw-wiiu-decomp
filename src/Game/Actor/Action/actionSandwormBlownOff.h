@@ -8,6 +8,7 @@ namespace uking::action {
 class SandwormBlownOff : public ksys::act::ai::Action {
   public:
     static SandwormBlownOff* construct(SandwormBlownOff* self, const InitArg* arg);
+    void calc_();
     void leave_();
     bool checkDerivedRuntimeTypeInfo(const sead::RuntimeTypeInfo::Interface* type) const;
     bool init_(sead::Heap* heap);

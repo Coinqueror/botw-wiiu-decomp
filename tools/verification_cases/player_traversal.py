@@ -321,9 +321,471 @@ def _ladder(linked):
     yield update([0, _CHILD, 0, 0, 0, 0, 0, 0, 0])
 
 
+def _object_actions(linked):
+    obj = 0x88020000
+    act = 0x88021000
+    vtbl = 0x88022000
+    prm = 0x88023000
+    body = 0x88024000
+    aux = 0x88025000
+    spec = 0x88026000
+    strs = 0x88027000
+    vfr = 0x88028000
+    dt = 0x88028200
+    rng = 0x88028400
+    mgr = 0x88028600
+    model = 0x88028800
+    units = 0x88028900
+    slot0 = 0x88028A00
+    node0 = 0x88028B00
+    slot1 = 0x88028C00
+    node1 = 0x88028D00
+    hit = 0x88029000
+    rigid = 0x88029400
+    hp = 0x88029600
+    player_pos = 0x88029800
+    as_entry = 0x88029A00
+    as_ctrl = 0x88029C00
+
+    base_patches = [
+        _patch(obj, act),
+        _patch(act + 0xE8, vtbl),
+        _patch(act + 0x1F8, _floats(1, 0, 0, 1, 0, 1, 0, 2, 0, 0, 1, 3)),
+        _patch(act + 0x274, _floats(2.0, 2.0, 2.0)),
+        _patch(act + 0x394, as_ctrl),
+        _patch(0x1047C258, vfr),
+        _patch(vfr + 0xC0, dt),
+        _patch(dt, _floats(1.0)),
+        _patch(0x1046C948, rng),
+        _patch(rng, 0x12345678),
+        _patch(rng + 4, 0x23456789),
+        _patch(rng + 8, 0x3456789A),
+        _patch(rng + 12, 0x456789AB),
+        _patch(0x10463F38, 0),
+        _patch(mgr, 0x10263A00),
+        _patch(mgr + 4, vtbl),
+    ]
+    for off in (0x0C, 0x1C, 0x134, 0x2AC, 0x2BC, 0x30C):
+        base_patches.append(_patch(vtbl + off, 0x04221000 + off))
+
+    def mk_calls(seq):
+        return [TraceCallMock(ret_r3=c) if isinstance(c, int) else c for c in seq]
+
+    def mk_case(entry, seq, patches=()):
+        return TraceCase(entry, [obj, 0], mem_patches=[*base_patches, *patches], calls=mk_calls(seq))
+
+    # ChemicalStayObject::enter_ (0x02141460)
+    for (
+        scale_t,
+        at_attr,
+        is_chem,
+        is_bind,
+        vel_rate,
+        vel_rng,
+        curve_ang,
+        curve_rng,
+        chem_ret,
+        b88,
+        f19c,
+        b86,
+        f180,
+        atk_ret,
+    ) in (
+        (2.0, 0, 1, 1, 0.0, 0.0, 0.5, 0.2, aux, 2, 0x1, 0, 1.0, body),
+        (1.0, 0, 0, 0, 5.0, 0.0, 0.0, 0.0, aux, 0, 0x8001, 0, 1.0, body),
+        (1.0, 0, 0, 0, 0.5, 0.1, -0.5, 0.1, aux, 0, 0x108, 0, 1.0, 0),
+        (1.0, 3, 1, 0, 0.5, 0.1, 0.0, 0.0, aux, 0, 0x108, 4, 0.0, body),
+        (0.5, 33, 0, 1, 0.5, 0.0, 0.2, 0.1, 0, 0, 0, 0, 0.0, 0),
+    ):
+        p = [
+            _patch(obj + 0x10, prm + 0x00),
+            _patch(obj + 0x14, prm + 0x04),
+            _patch(obj + 0x18, prm + 0x08),
+            _patch(obj + 0x1C, prm + 0x0C),
+            _patch(obj + 0x20, prm + 0x10),
+            _patch(obj + 0x24, prm + 0x14),
+            _patch(obj + 0x2C, prm + 0x18),
+            _patch(obj + 0x30, prm + 0x1C),
+            _patch(obj + 0x40, prm + 0x20),
+            _patch(obj + 0x44, prm + 0x24),
+            _patch(obj + 0x4C, prm + 0x28),
+            _patch(prm + 0x00, at_attr),
+            _patch(prm + 0x04, _floats(5.0)),
+            _patch(prm + 0x08, _floats(curve_ang)),
+            _patch(prm + 0x0C, _floats(vel_rate)),
+            _patch(prm + 0x10, _floats(curve_rng)),
+            _patch(prm + 0x14, _floats(vel_rng)),
+            _patch(prm + 0x18, bytes([is_bind])),
+            _patch(prm + 0x1C, bytes([is_chem])),
+            _patch(prm + 0x20, 10),
+            _patch(prm + 0x24, 2),
+            _patch(prm + 0x28, _floats(scale_t)),
+            _patch(aux + 0x14, spec),
+            _patch(aux + 0x50, 0),
+            _patch(aux + 0x86, bytes([b86])),
+            _patch(aux + 0x88, bytes([b88])),
+            _patch(aux + 0x180, _floats(f180)),
+            _patch(spec + 0x19C, f19c),
+            _patch(0x1046D224, spec),
+            _patch(0x1046C920, spec),
+        ]
+        c = [chem_ret]
+        if chem_ret:
+            if not linked:
+                c.append(0)  # 0x03195b04
+            else:
+                c.append(0)  # 0x031a3fbc inside 0x03195b04
+            c.extend((0, 0))  # 0x03197e04, 0x031983c8
+            if (f19c & 1) and not (b86 & 1):
+                if not linked:
+                    c.append(0)  # 0x031979fc
+                else:
+                    c.append(0)  # 0x031a3fbc inside 0x031979fc
+        c.extend((mgr, 0, atk_ret))
+        if atk_ret:
+            c.extend((0, 0, 0, 0, 0))
+        if not linked:
+            c.extend((0x40000000, 0x80000000, 0x20000000))
+            if abs(curve_ang) > 1.1920929e-7:
+                c.append(0x60000000)
+        yield mk_case(0x02141460, c, p)
+
+    # BackseatKorokWait::calc_ (0x020f9e38)
+    korok_strings = [
+        _patch(strs + 0x00, b"Wait\0"),
+        _patch(strs + 0x10, b"Appear\0"),
+        _patch(strs + 0x20, b"Disappear\0"),
+        _patch(strs + 0x30, b"Other\0"),
+        _patch(strs + 0x40, b"WaitX\0"),
+        _patch(strs + 0x50, b"Wait\0"),
+        _patch(obj + 0x10, prm + 0x00),
+        _patch(obj + 0x14, prm + 0x04),
+        _patch(prm + 0x00, _floats(5.0)),
+        _patch(prm + 0x04, _floats(10.0)),
+        _patch(obj + 0x18, strs + 0x00),
+        _patch(obj + 0x1C, vtbl),
+        _patch(obj + 0x20, strs + 0x10),
+        _patch(obj + 0x24, vtbl),
+        _patch(obj + 0x28, strs + 0x20),
+        _patch(obj + 0x2C, vtbl),
+        _patch(as_entry + 0x04, vtbl),
+    ]
+    for visible, dist_v, cur_str, as_done in (
+        (1, 8.0, strs + 0x00, 0),
+        (1, 8.0, strs + 0x50, 0),
+        (1, 8.0, strs + 0x40, 0),
+        (1, 5.0, strs + 0x00, 0),
+        (1, 8.0, strs + 0x20, 1),
+        (1, 3.0, strs + 0x20, 1),
+        (1, 3.0, strs + 0x30, 0),
+        (0, 3.0, strs + 0x20, 1),
+        (0, 15.0, strs + 0x20, 1),
+        (0, 15.0, strs + 0x20, 0),
+        (0, 15.0, strs + 0x10, 1),
+        (0, 15.0, strs + 0x10, 0),
+        (0, 15.0, strs + 0x30, 0),
+        (0, 15.0, 0x00000000, 0),
+    ):
+        same_ptr = strs + 0x20 if cur_str == 0 else cur_str
+        p = [
+            *korok_strings,
+            _patch(obj + 0x38, bytes([visible])),
+            _patch(as_entry, same_ptr),
+            _patch(player_pos, _floats(5.0, 0.0, 4.0)),
+        ]
+        dist_mock = TraceCallMock(0x03C6FD44, ret_f1=dist_v)
+        c = []
+        if not linked:
+            c.append(player_pos)
+        c.append(dist_mock)
+        if visible and dist_v > 5.0:
+            c.extend((as_entry, 0, 0, 0))
+            if same_ptr in (strs + 0x00, strs + 0x50):
+                c.extend((0, 0))
+        elif (not visible) and dist_v < 10.0:
+            c.extend((0, 0))
+        c.extend((as_entry, 0, 0, 0))
+        will_be_visible = (
+            0
+            if (visible and dist_v > 5.0)
+            else (1 if ((not visible) and dist_v < 10.0) else visible)
+        )
+        if will_be_visible:
+            if same_ptr == strs + 0x20:
+                c.append(as_done)
+        else:
+            handled = False
+            if same_ptr == strs + 0x20:
+                c.append(as_done)
+                if as_done:
+                    c.extend((0, 0))
+                    handled = True
+            if not handled:
+                c.extend((as_entry, 0, 0, 0))
+                if same_ptr == strs + 0x10 and as_done:
+                    c.extend((0, 0))
+        c.extend((0, 0, TraceCallMock(0x0202356C, ret_f1=0.5), 0, 0, 0, 0))
+        yield mk_case(0x020F9E38, c, p)
+
+    # SandwormBlownOff::calc_ (0x023931dc)
+    sw_base = [
+        _patch(obj + 0x10, prm + 0x00),
+        _patch(prm + 0x00, 10),
+        _patch(obj + 0x20, strs + 0x00),
+        _patch(obj + 0x24, vtbl),
+        _patch(obj + 0x28, strs + 0x10),
+        _patch(obj + 0x2C, vtbl),
+        _patch(obj + 0x30, strs + 0x20),
+        _patch(obj + 0x34, vtbl),
+        _patch(obj + 0x38, strs + 0x30),
+        _patch(obj + 0x3C, vtbl),
+        _patch(strs + 0x00, b"AS\0"),
+        _patch(strs + 0x10, b"DmgAS\0"),
+        _patch(strs + 0x20, b"SmallAS\0"),
+        _patch(strs + 0x30, b"Head\0"),
+        _patch(act + 0x330, model),
+        _patch(model + 0x1C, 2),
+        _patch(model + 0x24, units),
+        _patch(units + 0x00, slot0),
+        _patch(units + 0x04, slot1),
+        _patch(units + 0x08, slot0),
+        _patch(slot0, node0),
+        _patch(slot1, node1),
+        _patch(node0 + 0x74, vtbl),
+        _patch(node1 + 0x74, vtbl),
+        _patch(vtbl + 0x74, 0x04221074),
+        _patch(hp, 5),
+    ]
+    for (
+        has_body,
+        in_sand,
+        bones_ok,
+        ray_hit,
+        t80,
+        t84,
+        dmg_flag,
+        hit_ret,
+        hit_bits,
+        rigid_ok,
+        as_end,
+        vel_z,
+        pow_val,
+    ) in (
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 1, 0.0, 0.9),
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 1, -20.0, 0.9),
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 1, -12.02, 0.9),
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 1, -12.08, 0.5),
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 1, -11.92, 0.5),
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 1, -11.5, 0.5),
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 1, -2.714284658432007, 0.9300000071525574),
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 1, 5.199999809265137, 0.6976744532585144),
+        (1, 1, 1, 0, 2.0, 0.0, 0, hit, 2, 0, 0, 0.0, 0.2),
+        (1, 1, 1, 0, 1.0, 0.0, 0, hit, 2, 0, 0, 0.0, 0.2),
+        (1, 1, 1, 0, 0.5, 2.0, 1, hit, 2, 0, 1, 0.0, 0.5),
+        (1, 0, 0, 0, 0.0, 2.0, 0, hit, 0, 0, 0, 0.0, 0.5),
+        (1, 1, 2, 0, 0.0, 2.0, 0, hit, 0, 0, 0, 0.0, 0.5),
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 0, 12.0, 0.5),
+        (1, 1, 1, 1, 0.0, 2.0, 0, hit, 2, 1, 0, -12.0, 0.5),
+        (0, 0, 0, 0, 0.0, 0.0, 1, 0, 0, 0, 1, 0.0, 0.5),
+    ):
+        p = [
+            *sw_base,
+            _patch(obj + 0x40, struct.pack(">hh", -1 if bones_ok == 0 else (2 if bones_ok == 2 else 0), 1)),
+            _patch(obj + 0x60, struct.pack(">hh", 1, 2)),
+            _patch(obj + 0x80, _floats(t80)),
+            _patch(obj + 0x84, _floats(t84)),
+            _patch(obj + 0x90, 15 if (not has_body or (not in_sand and not bones_ok)) else 20),
+            _patch(dt, _floats(8.0 if vel_z == 5.199999809265137 else 1.0)),
+            _patch(obj + 0x94, bytes([dmg_flag])),
+            _patch(hit + 0x1C, vtbl),
+            _patch(hit + 0x18E, struct.pack(">H", hit_bits)),
+            _patch(strs + 0x30, b"Head\0" if rigid_ok else b"\0"),
+        ]
+        c = [body if has_body else 0]
+        if has_body:
+            c.append(in_sand)
+            submerged = False
+            if in_sand and bones_ok == 1:
+                c.extend((0, 0, 0))
+                if linked:
+                    c.extend((0, 0, 0, 0, 0, 0) * 4 if ray_hit else (0, 0, 0, 0, 1, 0))
+                else:
+                    c.append(1 if ray_hit else 0)
+                submerged = bool(ray_hit)
+            if (not submerged) and t80 > 0.0:
+                c.append(0)  # getCoreId
+                submerged = (t80 - 1.0) > 0.0
+            if submerged:
+                fwd_vec = (
+                    (0.0, 0.0, 0.0)
+                    if vel_z == -12.0
+                    else ((1.0, 1.0, -1.0) if vel_z == -11.5 else (0.0, 0.0, -1.0))
+                )
+                fwd_mock = TraceCallMock(
+                    0x03C6FE08,
+                    out_writes=[TraceOutWrite(0, 2, 0, _floats(*fwd_vec))],
+                )
+                c.extend((1, fwd_mock))  # dynamicCast, 0x03c6fe08
+                vel_mock = TraceCallMock(
+                    0x03488AEC if linked else 0x0344A890,
+                    out_writes=[TraceOutWrite(0, 1, 0, _floats(1.0, 1.0, vel_z))],
+                )
+                c.extend(
+                    (
+                        vel_mock,
+                        0,  # getCoreId
+                        TraceCallMock(0x0421067C, ret_f1=pow_val),
+                        0,  # getCoreId
+                        0,  # getCoreId
+                    )
+                )
+                if vel_z != -12.0:
+                    c.append(0)  # 0x0344ae90
+                c.append(0)  # 0x02b744a0
+            else:
+                c.extend((0, 0))  # 0x02b73a54, 0x02b744a0
+        c.append(0)  # 0x037924b4
+        if t84 > 1.1920929e-7:
+            c.append(hp)
+        if not linked:
+            c.append(0)  # setFinished
+        c.append(hit_ret)
+        if dmg_flag == 0 and hit_ret and (hit_bits & 2):
+            if rigid_ok:
+                c.extend((mgr, 0, 0, rigid, 1, 0, 0))
+            else:
+                c.extend((0, 0))
+            c.append(as_end)
+            if as_end:
+                c.extend((0, 0))
+        else:
+            c.append(as_end)
+            if as_end:
+                c.extend((0, 0))
+        yield mk_case(0x023931DC, c, p)
+
+    # WaterFloatWaitEx::enter_ (0x0245fc4c)
+    wf_base = [
+        _patch(obj + 0x3C, prm + 0x00),
+        _patch(obj + 0x40, prm + 0x04),
+        _patch(obj + 0x44, prm + 0x08),
+        _patch(obj + 0x48, prm + 0x0C),
+        _patch(obj + 0x4C, strs + 0x00),
+        _patch(obj + 0x50, vtbl),
+        _patch(strs + 0x00, b"\0"),
+        _patch(prm + 0x00, 10),
+        _patch(prm + 0x04, 5),
+        _patch(prm + 0x08, b"\x00"),
+        _patch(prm + 0x0C, b"\x00"),
+        _patch(obj + 0x60, prm + 0x10),
+        _patch(obj + 0x64, prm + 0x14),
+        _patch(obj + 0x68, prm + 0x18),
+        _patch(obj + 0x6C, prm + 0x1C),
+        _patch(prm + 0x10, _floats(0.9)),
+        _patch(prm + 0x14, _floats(0.8)),
+        _patch(prm + 0x18, _floats(0.5)),
+        _patch(prm + 0x1C, _floats(2.0)),
+    ]
+    for has_body, vx, vz, fx, fy, fz, max_v in (
+        (0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.5),
+        (1, 0.0, 0.0, 1.0, 0.0, 0.0, 0.5),
+        (1, 3.0, 4.0, 0.0, 0.0, 1.0, 0.5),
+        (1, 50.0, 0.0, -2.0, 0.0, 0.0, 0.1),
+        (1, 50.0, 0.0, 1.0, 0.0, 0.0, 0.1),
+        (1, 50.0, 0.0, -0.5, 0.0, 0.0, 0.1),
+    ):
+        p = [
+            *wf_base,
+            _patch(act + 0x200, _floats(fx)),
+            _patch(act + 0x210, _floats(fy)),
+            _patch(act + 0x220, _floats(fz)),
+            _patch(prm + 0x18, _floats(max_v)),
+        ]
+        c = []
+        if linked:
+            c.append(0)  # 0x0245f008 (globalRandom()->getU32() runs directly)
+        else:
+            c.append(0)  # WaterFloatWait::enter_
+        c.append(body if has_body else 0)
+        if not has_body:
+            if not linked:
+                c.append(0)  # setFailed
+        else:
+            c.append(aux)
+            c.append(
+                TraceCallMock(
+                    0x034AAAD0,
+                    out_writes=[TraceOutWrite(0, 1, 0, _floats(vx, 0.0, vz))],
+                )
+            )
+            c.append(
+                TraceCallMock(
+                    0x03488B8C if linked else 0x0344E698,
+                    out_writes=[TraceOutWrite(0, 1, 0, _floats(0.1, 0.2, 0.3))],
+                )
+            )
+        yield mk_case(0x0245FC4C, c, p)
+
+    # WaterFloatWaitEx::calc_ (0x0245ff88)
+    for has_body, wf_ret, flag_158, flag_e6 in (
+        (0, 0, 0, 0),
+        (1, 0, 0, 0),
+        (1, 1, 0, 0),
+        (1, 1, 1, 0),
+        (1, 1, 0, 0x10),
+    ):
+        p = [
+            *wf_base,
+            _patch(obj + 0x10, prm + 0x18),
+            _patch(obj + 0x54, _floats(5.0)),
+            _patch(obj + 0x70, _floats(1.0, 2.0, 3.0, 0.1, 0.2, 0.3)),
+            _patch(body + 0x14C, _floats(1.0, 0.5, -0.5)),
+            _patch(body + 0x158, bytes([flag_158])),
+            _patch(body + 0xE6, struct.pack(">H", flag_e6)),
+            _patch(act + 0x437, bytes([wf_ret])),
+            _patch(act + 0x474, _floats(10.0)),
+            _patch(act + 0x214, _floats(2.0)),
+        ]
+        c = []
+        if linked:
+            c.extend((0, 0))  # 0x0245f00c, 0x037924b4 (or setFinished if <=0)
+        else:
+            c.append(0)  # WaterFloatWait::calc_
+        c.append(body if has_body else 0)
+        if not has_body:
+            if not linked:
+                c.append(0)  # setFailed
+        else:
+            c.extend(
+                (
+                    0,  # getCoreId
+                    TraceCallMock(0x0421067C, ret_f1=0.5),
+                    TraceCallMock(
+                        0x03488AEC if linked else 0x0344A890,
+                        out_writes=[TraceOutWrite(0, 1, 0, _floats(1.0, 0.0, 0.0))],
+                    ),
+                    0,  # 0x0344ae90
+                    TraceCallMock(0x0421067C, ret_f1=0.5),
+                    TraceCallMock(
+                        0x03488B8C if linked else 0x0344E698,
+                        out_writes=[TraceOutWrite(0, 1, 0, _floats(0.0, 1.0, 0.0))],
+                    ),
+                    0,  # 0x0344afc8
+                )
+            )
+            if not linked:
+                c.append(wf_ret)
+            if wf_ret:
+                if flag_158 == 1 or (flag_e6 & 0x10):
+                    c.extend((TraceCallMock(ret_f1=2.0), 0))
+                c.extend((0, TraceCallMock(ret_f1=2.0), 0))
+        yield mk_case(0x0245FF88, c, p)
+
+
 def cases(linked=True):
     yield from _grab_ladder(linked)
     yield from _context_actions(linked)
     yield from _climb_update(linked)
     yield from _swim_update(linked)
     yield from _ladder(linked)
+    yield from _object_actions(linked)

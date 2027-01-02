@@ -23,6 +23,12 @@ struct ChemicalStayMtx34 {
 };
 BOTW_CHECK_SIZE(ChemicalStayMtx34, 0x30);
 
+inline f32 nextChemicalStayRandF32(f32 one) {
+    void* rng = detail::readGlobalPtr(0x1046c948u);
+    const u32 bits = botw::abi::call<u32>(0x030c499cu, rng);
+    return detail::bitsToFloat((bits >> 9) | 0x3f800000u) - one;
+}
+
 } // namespace
 
 ChemicalStayObject* ChemicalStayObject::construct(ChemicalStayObject* self, const InitArg* arg) {
@@ -167,6 +173,133 @@ void ChemicalStayObject::loadParams_() {
     getMapUnitParam(&mAtMinDamage_m, "AtMinDamage");
     getMapUnitParam(&mCreateLimit_m, "CreateLimit");
     getMapUnitParam(&mScaleTime_m, "ScaleTime");
+}
+
+void ChemicalStayObject::enter_(ksys::act::ai::InlineParamPack* params) {
+    (void)params;
+    const f32 one = detail::readGlobal<f32>(0x1002bb44u);
+    const f32 zero = detail::readGlobal<f32>(0x1002bb98u);
+    void* actor = detail::ptrOf(mActor);
+    detail::writeField<u32>(this, 0x54, detail::readField<u32>(actor, 0x274));
+
+    const f32 scale_time = static_cast<f32>(*detail::ptrOf(mScaleTime_m));
+    if (scale_time > one) {
+        const f32 step = detail::readField<f32>(actor, 0x274) / scale_time;
+        detail::writeField<f32>(this, 0x50, step);
+        detail::writeField<f32>(actor, 0x274, detail::readGlobal<f32>(0x10549e00u) * step);
+        detail::writeField<f32>(actor, 0x278, detail::readGlobal<f32>(0x10549e04u) * step);
+        detail::writeField<f32>(actor, 0x27c, detail::readGlobal<f32>(0x10549e08u) * step);
+    } else {
+        detail::writeField<f32>(this, 0x50, zero);
+    }
+
+    const u32 at_attr_shift = static_cast<u32>(*detail::ptrOf(mAtAttr_s)) & 0x3fu;
+    u32 attr_flags = (at_attr_shift < 32u ? (1u << at_attr_shift) : 0u) | 0x18u;
+    const bool is_chem_atk = detail::readBool(*detail::ptrOf(mIsChemicalAttack_s));
+    const u32 atk_kind = is_chem_atk ? 0x800u : 0x10u;
+
+    if (void* chem_obj = detail::vcallAt<void*>(actor, 0xe8, 0x30c)) {
+        botw::abi::call<void>(0x03195b04u, chem_obj);
+        botw::abi::call<void>(0x03197e04u, chem_obj, 0u);
+        botw::abi::call<void>(0x031983c8u, chem_obj, 1u);
+
+        const u32 chem_flags = detail::readField<u32>(detail::readPtr(chem_obj, 0x14), 0x19c);
+        if ((chem_flags & 1u) != 0u && (detail::readField<u8>(chem_obj, 0x86) & 1u) == 0u)
+            botw::abi::call<void>(0x031979fcu, chem_obj, 0, 2, 0, 1, 0);
+
+        if (static_cast<s32>(*detail::ptrOf(mAtAttr_s)) == 0) {
+            if (detail::readField<u8>(chem_obj, 0x88) == 2u) {
+                attr_flags = 0x218u;
+            } else {
+                const u32 flags19c = detail::readField<u32>(detail::readPtr(chem_obj, 0x14), 0x19c);
+                if ((flags19c & 0x8000u) != 0u) {
+                    attr_flags = 0x418u;
+                } else if ((flags19c & 0x100u) != 0u && (flags19c & 0x8u) != 0u &&
+                           (detail::readField<u8>(chem_obj, 0x86) & 0x4u) == 0u &&
+                           detail::readField<f32>(chem_obj, 0x180) > zero) {
+                    attr_flags = 0x818u;
+                }
+            }
+        }
+    }
+
+    void* mgr = botw::abi::call<void*>(0x02c1960cu);
+    detail::vcallAt<void>(mgr, 0x04, 0x1c);
+    if (void* atk_body =
+            botw::abi::call<void*>(0x037a7f44u, actor, detail::readField<u32>(mgr, 0x00),
+                                   detail::globalPtr(0x1002bbf4u))) {
+        botw::abi::call<void>(0x03486cd4u, atk_body, detail::fieldPtr(actor, 0x1f8), 1u);
+        botw::abi::call<void>(0x02c199ecu, atk_body, 0u);
+        botw::abi::call<void>(0x02c19d74u, atk_body, actor, 0u);
+        void* atk_mgr = botw::abi::call<void*>(0x02c199c0u, actor);
+
+        const s32 atk_power = static_cast<s32>(*detail::ptrOf(mAttackPower_m));
+        const s32 min_damage = static_cast<s32>(*detail::ptrOf(mAtMinDamage_m));
+        botw::abi::call<void>(0x02c14f90u, atk_mgr, atk_kind, attr_flags, atk_power, 0u, 0u, 1u, -1,
+                              0u, min_damage, -1, zero);
+    }
+
+    const f32 neg_one = detail::readGlobal<f32>(0x1002bbccu);
+    detail::writeField<u8>(this, 0x58, 0u);
+    const u32 delete_time_bits = detail::readField<u32>(detail::ptrOf(mDeleteTime_s), 0x00);
+    detail::writeField<u32>(this, 0x80, delete_time_bits);
+    detail::writeField<u32>(this, 0x84, delete_time_bits);
+    detail::writeField<f32>(this, 0x88, neg_one);
+
+    const f32 phase = nextChemicalStayRandF32(one) * detail::readGlobal<f32>(0x1002bbd0u);
+    detail::writeField<f32>(this, 0x8c, phase);
+    detail::writeField<f32>(this, 0x90, phase);
+
+    const f32 phase_rand = nextChemicalStayRandF32(one);
+    const f32 phase_speed = detail::readGlobal<f32>(0x1002bbd4u) *
+                            std::fmaf(phase_rand, detail::readGlobal<f32>(0x1002bbd8u),
+                                      detail::readGlobal<f32>(0x1002bbdc));
+    detail::writeField<f32>(this, 0x94, phase_speed);
+
+    if (detail::readBool(*detail::ptrOf(mIsBindToGeneratedActor_s))) {
+        void* cur_actor = detail::ptrOf(mActor);
+        detail::writeField<u32>(cur_actor, 0x364,
+                                detail::readField<u32>(cur_actor, 0x364) | 0x2000u);
+    }
+
+    const f32 vel_range = static_cast<f32>(*detail::ptrOf(mReduceVelRandomRange_s));
+    const f32 vel_min = -vel_range;
+    const f32 vel_span = vel_range - vel_min;
+    const f32 vel_rand = nextChemicalStayRandF32(one);
+    f32 vel_rate =
+        static_cast<f32>(*detail::ptrOf(mReduceVelRate_s)) + std::fmaf(vel_rand, vel_span, vel_min);
+    const f32 min_vel_rate = detail::readGlobal<f32>(0x1002bbe0u);
+    const f32 max_vel_rate = detail::readGlobal<f32>(0x1002bbe4u);
+    if (vel_rate < min_vel_rate)
+        vel_rate = min_vel_rate;
+    else if (vel_rate > max_vel_rate)
+        vel_rate = max_vel_rate;
+    detail::writeField<f32>(this, 0x5c, vel_rate);
+
+    const f32 base_curve = static_cast<f32>(*detail::ptrOf(mCurveAng_s));
+    const f32 eps_neg = detail::readGlobal<f32>(0x1002bbe8u);
+    const f32 eps_pos = detail::readGlobal<f32>(0x1002bbecu);
+    f32 final_curve = zero;
+    if (eps_neg > base_curve || base_curve > eps_pos) {
+        const f32 ang_range = static_cast<f32>(*detail::ptrOf(mCurveAngRandomRange_s));
+        const f32 ang_min = -ang_range;
+        const f32 ang_span = ang_range - ang_min;
+        const f32 ang_rand = nextChemicalStayRandF32(one);
+        final_curve =
+            static_cast<f32>(*detail::ptrOf(mCurveAng_s)) + std::fmaf(ang_rand, ang_span, ang_min);
+    }
+
+    detail::writeField<f32>(this, 0x60, final_curve);
+    detail::writeField<u32>(this, 0x68, 0u);
+    detail::writeField<u8>(this, 0x70, 1u);
+    void* cur_actor = detail::ptrOf(mActor);
+    detail::writeField<u32>(this, 0x74, detail::readField<u32>(cur_actor, 0x204));
+    detail::writeField<u32>(this, 0x78, detail::readField<u32>(cur_actor, 0x214));
+    detail::writeField<u32>(this, 0x7c, detail::readField<u32>(cur_actor, 0x224));
+    const f32 five = detail::readGlobal<f32>(0x1002bbf0u);
+    detail::writeField<f32>(this, 0x98, five);
+    detail::writeField<f32>(this, 0x9c, five);
+    detail::writeField<f32>(this, 0xa0, neg_one);
 }
 
 void ChemicalStayObject::calc_() {
@@ -412,6 +545,7 @@ void ChemicalStayObject::leave_() {
 
 BOTW_EXPORT(0x02140d7c, &ChemicalStayObject::construct);
 BOTW_EXPORT(0x02140f90, &ChemicalStayObject::destroy);
+BOTW_EXPORT(0x02141460, &ChemicalStayObject::enter_);
 BOTW_EXPORT(0x02141ce0, &ChemicalStayObject::calc_);
 BOTW_EXPORT(0x0214237c, &ChemicalStayObject::leave_);
 BOTW_EXPORT(0x02142760, &ChemicalStayObject::checkDerivedRuntimeTypeInfo);
