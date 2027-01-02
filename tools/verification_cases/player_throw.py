@@ -1,3 +1,4 @@
+import math
 import struct
 
 from trace_io import TraceCallMock, TraceCase, TraceMemPatch, TraceOutWrite
@@ -461,6 +462,7 @@ def _player_play_as_adapt_cases(linked=True):
         flag12a8=0,
         abort_95cc8=0,
         flag83c=0x80,
+        flag840=0x18000,
         layer_ret=0,
         finished_d8c=0,
         ended_e3bc=0,
@@ -483,6 +485,7 @@ def _player_play_as_adapt_cases(linked=True):
         mem = list(base_mem)
         mem.append(p_u8(actor + 0x12A8, flag12a8))
         mem.append(p_u32(actor + 0x83C, flag83c))
+        mem.append(p_u32(actor + 0x840, flag840))
         mem.append(p_u8(is_keep_ptr, is_keep))
         mem.append(p_u32(active_as_ss, active_str_addr, 0x10263910))
         mem.append(p_u32(swim_as_ss, swim_str_addr, 0x10263910))
@@ -537,7 +540,7 @@ def _player_play_as_adapt_cases(linked=True):
                         if found_d7d8:
                             assure_mock(calls, 1)
                             if linked:
-                                calls.append(TraceCallMock(0x0370DCF8))
+                                calls.append(TraceCallMock(0x0370DBDC))
                                 calls.append(TraceCallMock(0x03712D8C, 1))
                             else:
                                 calls.append(TraceCallMock(0x02D4B8BC))
@@ -601,7 +604,8 @@ def _player_play_as_adapt_cases(linked=True):
                 )
             )
             calls.append(TraceCallMock(0x04210E90, ret_f1=0.5))
-            calls.append(TraceCallMock(0x0421184C, ret_r3=0, ret_r4=0x20000000))
+            # The difference to the current yaw reads "Yaw", so the runner compares its value
+            calls.append(TraceCallMock(0x0421184C, ret_r3=0, ret_r4=0x69617700))
             if not linked:
                 calls.append(
                     TraceCallMock(
@@ -609,7 +613,7 @@ def _player_play_as_adapt_cases(linked=True):
                         out_writes=[TraceOutWrite(0, 1, 0, struct.pack(">I", 0x10000000))],
                     )
                 )
-            calls.append(TraceCallMock(0x037CD5AC, 0x10000000))
+            calls.append(TraceCallMock(0x037CD5AC, 0xF0000000))
             calls.append(TraceCallMock(0x03713060))
         else:
             calls.append(TraceCallMock(0x032BD65C, 0))
@@ -749,6 +753,17 @@ def _player_play_as_adapt_cases(linked=True):
         active_str_addr=str_other,
     )
 
+    # 12. Layer 1: eq83 stays unset, eq84=Bow with RTTI ok
+    yield build_case(layer_ret=1, eq84=str_bow)
+    # 13-16. Each flag event changes its own bit of the player flags, and none does without events
+    for layer_ret, flag840, flag_events in (
+        (0, 0, (1, 0, 1, 0)),
+        (1, 0x18000, (0, 1, 0, 1)),
+        (0, 0, (0, 0, 0, 0)),
+        (1, 0, (1, 0, 0, 0)),
+    ):
+        yield build_case(layer_ret=layer_ret, flag840=flag840, flag_events=flag_events)
+
     # PlayerPlayASAdapt::leave_ (0x02cbbacc) cases (supports both linked and isolated mutate builds)
     fn_self_11c = 0x04009220
     leave_base = base_mem + [
@@ -795,7 +810,7 @@ def _player_play_as_adapt_cases(linked=True):
             if found_d7d8:
                 assure_mock(calls, 1)
                 if linked:
-                    calls.append(TraceCallMock(0x0370DCF8))
+                    calls.append(TraceCallMock(0x0370DBDC))
                     calls.append(TraceCallMock(0x03712D8C, 1))
                 else:
                     calls.append(TraceCallMock(0x02D4B8BC))
@@ -820,7 +835,9 @@ def _player_squat_wait_cases(linked=True):
     sub388_vt = 0x88003600
     ctrl = 0x88003800
     ctrl_vt = 0x88003A00
+    other_actor = 0x8800A000
     as_ctrl = 0x88004000
+    other_as_ctrl = 0x88004100
     sub1298 = 0x88004400
     as_ss0 = 0x88005000
     as_ss1 = 0x88005020
@@ -944,6 +961,8 @@ def _player_squat_wait_cases(linked=True):
         flag12aa=0,
         attn5=(0, 0, 0),
         turn_angle=0.0,
+        # The action gets another actor while the first upper AS name is looked up
+        changes_actor=False,
     ):
         mem = list(base_mem)
         mem.append(p_u8(self_addr + 0x10, changeable))
@@ -958,6 +977,16 @@ def _player_squat_wait_cases(linked=True):
         mem.append(p_f32(actor + 0x1AC4, 0.0))
         mem.append(p_u32(as_ss0, as0_str, 0x10263910))
         mem.append(p_u32(as_ss1, as1_str, 0x10263910))
+        new_actor = []
+        if changes_actor:
+            offset = other_actor - actor
+            mem += [
+                TraceMemPatch(mp.addr + offset, mp.data)
+                for mp in mem
+                if actor <= mp.addr < actor + 0x1B00
+            ]
+            mem.append(p_u32(other_actor + 0x394, other_as_ctrl))
+            new_actor.append(TraceOutWrite(1, 0, self_addr, struct.pack(">I", other_actor)))
 
         calls = []
         # Block 1
@@ -1039,7 +1068,7 @@ def _player_squat_wait_cases(linked=True):
                         assure_mock(calls, 3)
                         matches_rune = rune_sel == str_rune3
                 if matches_rune:
-                    calls.append(TraceCallMock(0x0370E458, as_ss1))
+                    calls.append(TraceCallMock(0x0370E458, as_ss1, out_writes=new_actor))
                     assure_mock(calls, 3)
                     if as1_str != str_horse_call:
                         calls.append(TraceCallMock(0x0370E458, as_ss1))
@@ -1228,6 +1257,21 @@ def _player_squat_wait_cases(linked=True):
         attn5=(1, 0, 1),
         turn_angle=0.05,
     )
+
+    # 9. The three upper AS checks of Block 4 use the same actor, even if the action's actor changes;
+    #    wait_timer and turn_angle are NaN (sets changeable=1, 12aa=1 -> 02d7edbc)
+    yield build_case(
+        changeable=0,
+        wait_timer=math.nan,
+        alt4=(1, 1),
+        rune_sel=str_rune1,
+        as1_str=str_other,
+        flag12aa=1,
+        turn_angle=math.nan,
+        changes_actor=True,
+    )
+    # 10. Block 5 12aa=0, turn_angle is NaN (not above the threshold -> 02d4b63c)
+    yield build_case(turn_angle=math.nan)
 
     # PlayerSquatWait::enter_ (0x02cd9420) cases (kills enter_ mutants & raises coverage)
     wait_time_ptr = 0x88000210

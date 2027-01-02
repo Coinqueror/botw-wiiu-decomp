@@ -228,12 +228,15 @@ void PlayerSquatWait::calc_() {
     if (detail::vcallAt<u32>(detail::ptrOf(mActor), 0xe8, 0x59c) != 0u)
         botw::abi::call<void>(0x02d8ba7cu, detail::ptrOf(mActor), 0u);
 
-    auto matches_as = [this](u32 layer, u32 str_addr) {
+    auto player_matches_as = [](const SquatWaitPlayerView* p, u32 layer, u32 str_addr) {
         botw::GuestLocal<sead::SafeString> target(detail::globalPtr<const char>(str_addr));
-        auto* p = reinterpret_cast<SquatWaitPlayerView*>(detail::ptrOf(mActor));
         const auto* cur = botw::abi::call<const sead::SafeString*>(
             0x0370e458u, detail::ptrOf(p->mSub394), layer, layer);
         return safeStringsEqual(cur, target.ptr());
+    };
+    auto matches_as = [this, &player_matches_as](u32 layer, u32 str_addr) {
+        return player_matches_as(reinterpret_cast<SquatWaitPlayerView*>(detail::ptrOf(mActor)),
+                                 layer, str_addr);
     };
 
     const f32 blend_time = detail::readGlobal<f32>(0x101d9040u);
@@ -284,8 +287,11 @@ void PlayerSquatWait::calc_() {
                 }
             }
             if (matches_rune) {
-                if (!matches_as(1u, 0x101d9018u) && !matches_as(1u, 0x101d9024u) &&
-                    !matches_as(1u, 0x101d9030u)) {
+                // The game keeps the same actor for all three checks.
+                player = reinterpret_cast<SquatWaitPlayerView*>(detail::ptrOf(mActor));
+                if (!player_matches_as(player, 1u, 0x101d9018u) &&
+                    !player_matches_as(player, 1u, 0x101d9024u) &&
+                    !player_matches_as(player, 1u, 0x101d9030u)) {
                     play_upper = true;
                 }
             }
