@@ -5,31 +5,43 @@
 
 #include "Game/Actor/Action/actionCommon.h"
 #include "Game/Actor/Action/actionGuestHelpers.h"
-#include "Game/Actor/Action/actionMath.h"
 
 namespace uking::action {
 
 namespace {
 
-struct SandwormBlownOffMtx34 {
-    be<f32> m[3][4];
+/// Actor of the sandworm, as far as it is used here.
+struct SandwormActor {
+    BOTW_PAD(0x00, 0xf34);
+    be<f32> mBodyAngle;
 };
-BOTW_CHECK_SIZE(SandwormBlownOffMtx34, 0x30);
+BOTW_CHECK_OFFSET(SandwormActor, mBodyAngle, 0xf34);
 
-inline void* getSandwormBoneNode(void* skeleton_holder, s16 index) {
-    const u32 count = detail::readField<u32>(skeleton_holder, 0x1c);
-    const u32 uidx = static_cast<u32>(static_cast<s32>(index));
-    void* slot = nullptr;
-    if (uidx < count) {
-        void* array = detail::readPtr(skeleton_holder, 0x24);
-        slot = detail::readPtr(array, static_cast<s32>(uidx * 4u));
-    }
-    return detail::readPtr(slot, 0x00);
-}
+constexpr actor::RuntimeType kSandwormType{0x10488d50u, 0x1048a3b0u, 0x100976a4u};
 
-inline void playSandwormAS(SandwormBlownOff* self, sead::SafeString& name, f32 blend_time) {
-    name.callAssureTermination();
-    botw::abi::call<void>(0x037946f0u, self, name.cstr(), 0u, 0u, 0u, blend_time);
+struct SandwormDamageMgr {
+    static constexpr u16 kFlag_Damaged = 2;
+
+    BOTW_PAD(0x00, 0x18e);
+    be<u16> mFlags;
+};
+BOTW_CHECK_OFFSET(SandwormDamageMgr, mFlags, 0x18e);
+
+/// Moves the speed towards the target speed by a part of the difference, within limits.
+f32 approachTargetSpeed(f32 speed, f32 rate, f32 max_step, f32 min_step) {
+    constexpr f32 kTargetSpeed = 12.0f;
+    const f32 difference = kTargetSpeed - speed;
+    const f32 distance = std::fabs(difference);
+    if (!(distance > min_step))
+        return kTargetSpeed;
+
+    const bool is_too_fast = difference < 0.0f;
+    const f32 step = distance * rate;
+    if (step > max_step)
+        return is_too_fast ? speed - max_step : speed + max_step;
+    if (step < min_step)
+        return is_too_fast ? speed - min_step : speed + min_step;
+    return std::fmaf(difference, rate, speed);
 }
 
 } // namespace
@@ -43,8 +55,10 @@ SandwormBlownOff* SandwormBlownOff::construct(SandwormBlownOff* self, const Init
     botw::abi::call<void>(0x0379468cu, self, arg);
     detail::writeGuestPtr(self, 0x0c, 0x10097774u);
 
-    for (s32 off = 0x10; off < 0x20; off += 4)
-        detail::writeField<u32>(self, off, 0u);
+    self->mLimitDamage_s = nullptr;
+    self->mSandOffsetSpeed_s = nullptr;
+    self->mTargetSandOffset_s = nullptr;
+    self->mTimer_s = nullptr;
     for (s32 off = 0x20; off <= 0x38; off += 8) {
         detail::writeGuestPtr(self, off, 0x10263a00u);
         detail::writeGuestPtr(self, off + 4, 0x10263910u);
@@ -53,11 +67,10 @@ SandwormBlownOff* SandwormBlownOff::construct(SandwormBlownOff* self, const Init
     botw::abi::call<void>(0x039886b4u, detail::addOffset(self, 0x40));
     botw::abi::call<void>(0x039886b4u, detail::addOffset(self, 0x60));
 
-    const u32 f_val = detail::readGlobal<u32>(0x100976b4u);
-    for (s32 off = 0x80; off < 0x90; off += 4)
-        detail::writeField<u32>(self, off, f_val);
-    detail::writeField<u32>(self, 0x90, 0u);
-    detail::writeField<u8>(self, 0x94, 1u);
+    self->mMoveTime = 0.0f;
+    self->mTimer = {0.0f, 0.0f, 0.0f};
+    self->mInitialLife = 0;
+    self->mIsJustEntered = 1;
     return self;
 }
 
@@ -83,218 +96,152 @@ void SandwormBlownOff::loadParams_() {
 }
 
 void SandwormBlownOff::calc_() {
-    void* actor = detail::ptrOf(mActor);
-    void* body = botw::abi::call<void*>(0x037966a8u, actor);
-    const f32 neg_one = detail::readGlobal<f32>(0x100976b8u);
-    if (body != nullptr) {
-        const f32 zero = detail::readGlobal<f32>(0x100976b4u);
-        const f32 one = detail::readGlobal<f32>(0x100976d4u);
-        bool is_submerged = false;
+    constexpr u32 kGetCharacterController = 0x037966a8u;
+    constexpr u32 kGetDamageMgr = 0x02b62bc8u;
+    constexpr u32 kIsASFinished = 0x03794838u;
+    constexpr u32 kReduceVelocity = 0x02b73a54u;
+    constexpr u32 kReduceAngularVelocity = 0x02b744a0u;
 
-        if (botw::abi::call<s32>(0x02b16fe8u, body) != 0) {
-            const s16 bone_a0 = detail::readField<s16>(this, 0x40);
-            const s16 bone_a1 = detail::readField<s16>(this, 0x42);
-            const s16 bone_b0 = detail::readField<s16>(this, 0x60);
-            const s16 bone_b1 = detail::readField<s16>(this, 0x62);
-            if (bone_a0 != -1 && bone_a1 != -1 && bone_b0 != -1 && bone_b1 != -1) {
-                void* skeleton_holder = detail::readPtr(actor, 0x330);
-                if (skeleton_holder != nullptr) {
-                    botw::GuestLocal<SandwormBlownOffMtx34> bone_mtx{};
-                    botw::GuestLocal<sead::Vector3f> pos_a{};
-                    botw::GuestLocal<sead::Vector3f> pos_b{};
-
-                    void* node_a = getSandwormBoneNode(skeleton_holder, bone_a0);
-                    detail::vcallAt<void>(node_a, 0x74, 0x74, bone_mtx.ptr(),
-                                          static_cast<s32>(bone_a1));
-                    detail::writeField<u32>(pos_a.ptr(), 0x00,
-                                            detail::readField<u32>(bone_mtx.ptr(), 0x0c));
-                    detail::writeField<u32>(pos_a.ptr(), 0x04,
-                                            detail::readField<u32>(bone_mtx.ptr(), 0x1c));
-                    detail::writeField<u32>(pos_a.ptr(), 0x08,
-                                            detail::readField<u32>(bone_mtx.ptr(), 0x2c));
-
-                    void* node_b = getSandwormBoneNode(skeleton_holder, bone_b0);
-                    detail::vcallAt<void>(node_b, 0x74, 0x74, bone_mtx.ptr(),
-                                          static_cast<s32>(bone_b1));
-                    detail::writeField<u32>(pos_b.ptr(), 0x00,
-                                            detail::readField<u32>(bone_mtx.ptr(), 0x0c));
-                    detail::writeField<u32>(pos_b.ptr(), 0x04,
-                                            detail::readField<u32>(bone_mtx.ptr(), 0x1c));
-                    detail::writeField<u32>(pos_b.ptr(), 0x08,
-                                            detail::readField<u32>(bone_mtx.ptr(), 0x2c));
-
-                    botw::GuestLocal<sead::Vector3f> body_pos{};
-                    botw::abi::call<void>(0x0344c0b8u, body, body_pos.ptr());
-                    body_pos->y = static_cast<f32>(body_pos->y) + one;
-
-                    if (botw::abi::call<s32>(0x02393060u, this, body_pos.ptr(), pos_a.ptr(),
-                                             pos_b.ptr()) != 0) {
-                        detail::writeField<f32>(this, 0x80, detail::readGlobal<f32>(0x100976d8u));
-                        is_submerged = true;
-                    }
-                }
-            }
-        }
-
-        if (!is_submerged && detail::readField<f32>(this, 0x80) > zero) {
-            const f32 dt = detail::getWorldDelta();
-            const f32 rem = detail::readField<f32>(this, 0x80) - dt;
-            detail::writeField<f32>(this, 0x80, rem);
-            if (rem > zero)
-                is_submerged = true;
-        }
-
-        if (is_submerged) {
-            if (detail::readGlobal<u32>(0x10488d50u) == 0u) {
-                detail::writeGlobal<u32>(0x10488d50u, 1u);
-                detail::writeGlobal<u32>(0x1048a3b0u, 0x100976a4u);
-            }
-            void* cur_actor = detail::ptrOf(mActor);
-            if (cur_actor != nullptr &&
-                detail::vcallAt<u32>(cur_actor, 0xe8, 0x0c, detail::globalPtr(0x1048a3b0u)) != 0u) {
-                detail::writeField<f32>(cur_actor, 0xf34, detail::readGlobal<f32>(0x100976dcu));
-            }
-
-            botw::GuestLocal<sead::Vector3f> forward{};
-            forward->x = zero;
-            forward->y = zero;
-            forward->z = neg_one;
-            botw::abi::call<void>(0x03c6fe08u, detail::fieldPtr(actor, 0x1f8), forward.ptr(),
-                                  forward.ptr());
-
-            botw::GuestLocal<sead::Vector3f> vel{};
-            botw::abi::call<void>(0x0344a890u, body, vel.ptr());
-            const f32 dot_xy = static_cast<f32>(vel->x) * static_cast<f32>(forward->x) +
-                               static_cast<f32>(vel->y) * static_cast<f32>(forward->y);
-            f32 speed = std::fmaf(static_cast<f32>(vel->z), static_cast<f32>(forward->z), dot_xy);
-
-            const f32 dt1 = detail::getWorldDelta();
-            const f32 blend =
-                botw::abi::call<f32>(0x0421067cu, detail::readGlobal<f32>(0x100976e0u), dt1);
-            const f32 factor = one - blend;
-
-            const f32 dt2 = detail::getWorldDelta();
-            const f32 max_step = detail::readGlobal<f32>(0x100976e4u) * dt2;
-
-            const f32 dt3 = detail::getWorldDelta();
-            const f32 min_step = detail::readGlobal<f32>(0x100976e8u) * dt3;
-
-            const f32 target_speed = detail::readGlobal<f32>(0x100976ecu);
-            const f32 diff = target_speed - speed;
-            const f32 abs_diff = std::fabs(diff);
-            if (abs_diff <= min_step) {
-                forward->x = static_cast<f32>(forward->x) * target_speed;
-                forward->y = static_cast<f32>(forward->y) * target_speed;
-                forward->z = static_cast<f32>(forward->z) * target_speed;
-            } else {
-                const f32 delta = abs_diff * factor;
-                if (delta > max_step)
-                    speed = (diff >= zero) ? (speed + max_step) : (speed - max_step);
-                else if (delta < min_step)
-                    speed = (diff >= zero) ? (speed + min_step) : (speed - min_step);
-                else
-                    speed = std::fmaf(diff, factor, speed);
-                forward->x = static_cast<f32>(forward->x) * speed;
-                forward->y = static_cast<f32>(forward->y) * speed;
-                forward->z = static_cast<f32>(forward->z) * speed;
-            }
-
-            if (static_cast<f32>(forward->x) != zero || static_cast<f32>(forward->y) != zero ||
-                static_cast<f32>(forward->z) != zero) {
-                detail::writeField<u32>(forward.ptr(), 0x04,
-                                        detail::readField<u32>(vel.ptr(), 0x04));
-                botw::abi::call<void>(0x0344ae90u, body, forward.ptr());
-            } else {
-                botw::abi::call<void>(0x02b73a54u, body, detail::readGlobal<f32>(0x100976f0u));
-            }
-            botw::abi::call<void>(0x02b744a0u, body, detail::readGlobal<f32>(0x100976ccu));
-        } else {
-            botw::abi::call<void>(0x02b73a54u, body, detail::readGlobal<f32>(0x100976f0u));
-            botw::abi::call<void>(0x02b744a0u, body, detail::readGlobal<f32>(0x100976ccu));
-        }
+    auto* owner = detail::ptrOf(mActor);
+    if (auto* controller = botw::abi::call<void*>(kGetCharacterController, owner)) {
+        if (!updateIsMoving(controller) || !blowOff(controller))
+            botw::abi::call<void>(kReduceVelocity, controller, 0.85f);
+        botw::abi::call<void>(kReduceAngularVelocity, controller, 0.5f);
     }
 
-    botw::abi::call<void>(0x037924b4u, detail::fieldPtr(this, 0x84));
-    if (detail::readField<f32>(this, 0x84) > detail::readGlobal<f32>(0x100976f4u)) {
-        const s32* hp_ptr = detail::vcallAt<const s32*>(actor, 0xe8, 0x2bc);
-        const s32 cur_hp = hp_ptr ? detail::readField<s32>(hp_ptr, 0x00) : 1;
-        const s32 damage_taken = detail::readField<s32>(this, 0x90) - cur_hp;
-        if (damage_taken >= static_cast<s32>(*detail::ptrOf(mLimitDamage_s)))
-            detail::setFinished(this);
+    mTimer.update();
+    if (!mTimer.isRunning() || getDamage() >= *detail::ptrOf(mLimitDamage_s))
+        setFinished();
+
+    auto* damage_mgr = botw::abi::call<SandwormDamageMgr*>(kGetDamageMgr, owner);
+    if (mIsJustEntered == 0 && damage_mgr != nullptr &&
+        (damage_mgr->mFlags & SandwormDamageMgr::kFlag_Damaged) != 0) {
+        if (isDamageRigidHit(damage_mgr) && *mDamageASName_s.cstr() != '\0')
+            playAS(mDamageASName_s);
+        else if (*mSmallDamageASName_s.cstr() != '\0')
+            playAS(mSmallDamageASName_s);
     } else {
-        detail::setFinished(this);
+        mIsJustEntered = 0;
     }
 
-    void* hit_info = botw::abi::call<void*>(0x02b62bc8u, actor);
-    if (detail::readField<u8>(this, 0x94) == 0u && hit_info != nullptr &&
-        (detail::readField<u16>(hit_info, 0x18e) & 2u) != 0u) {
-        const u8 empty_term = detail::readGlobal<u8>(0x10263a00u);
-        bool hit_damage_rigid = false;
-        if (static_cast<u8>(*mDamageRigidName_s.cstr()) != empty_term) {
-            void* mgr = botw::abi::call<void*>(0x02c19610u);
-            detail::vcallAt<void>(mgr, 0x04, 0x1c);
-            mDamageRigidName_s.callAssureTermination();
-            void* rigid = botw::abi::call<void*>(
-                0x037a7f44u, actor, detail::readField<u32>(mgr, 0x00), mDamageRigidName_s.cstr());
-            if (rigid != nullptr && detail::vcallAt<u32>(hit_info, 0x1c, 0x134, rigid) != 0u)
-                hit_damage_rigid = true;
-        }
+    if (botw::abi::call<u32>(kIsASFinished, this, 0, 0) != 0)
+        playAS(mASName_s);
+}
 
-        if (hit_damage_rigid) {
-            if (static_cast<u8>(*mDamageASName_s.cstr()) != empty_term)
-                playSandwormAS(this, mDamageASName_s, neg_one);
-        } else {
-            if (static_cast<u8>(*mSmallDamageASName_s.cstr()) != empty_term)
-                playSandwormAS(this, mSmallDamageASName_s, neg_one);
-        }
+/// Whether the actor is on the ground with nothing in its way, or was so a moment ago.
+bool SandwormBlownOff::updateIsMoving(void* controller) {
+    constexpr u32 kIsOnGround = 0x02b16fe8u;
+    constexpr f32 kMoveTime = 10.0f;
+    if (botw::abi::call<s32>(kIsOnGround, controller) != 0 && isPathClear(controller)) {
+        mMoveTime = kMoveTime;
+        return true;
+    }
+    if (!(mMoveTime > 0.0f))
+        return false;
+    mMoveTime = mMoveTime - actor::getDeltaTime();
+    return mMoveTime > 0.0f;
+}
 
-        if (botw::abi::call<u32>(0x03794838u, this, 0u, 0u) == 0u)
-            return;
-        playSandwormAS(this, mASName_s, neg_one);
-        return;
+/// Whether nothing is between the actor and its bones, or right below them.
+bool SandwormBlownOff::isPathClear(void* controller) {
+    constexpr u32 kGetPosition = 0x0344c0b8u;
+    constexpr u32 kCheckPath = 0x02393060u;
+    if (!mFirstBone.mKey.isValid() || !mSecondBone.mKey.isValid())
+        return false;
+    const auto* model = detail::ptrOf(actor::actorView(mActor)->mModel);
+    if (model == nullptr)
+        return false;
+
+    botw::GuestLocal<sead::Vector3f> first_pos(
+        actor::getTranslation(actor::getBoneWorldMtx(model, mFirstBone.mKey)));
+    botw::GuestLocal<sead::Vector3f> second_pos(
+        actor::getTranslation(actor::getBoneWorldMtx(model, mSecondBone.mKey)));
+    botw::GuestLocal<sead::Vector3f> pos{};
+    botw::abi::call<void>(kGetPosition, controller, pos.ptr());
+    pos->y = pos->y + 1.0f;
+    return botw::abi::call<s32>(kCheckPath, this, pos.ptr(), first_pos.ptr(), second_pos.ptr()) !=
+           0;
+}
+
+/// Accelerates the actor backwards. Returns false if that gives no velocity.
+bool SandwormBlownOff::blowOff(void* controller) {
+    constexpr u32 kRotateVector = 0x03c6fe08u;
+    constexpr u32 kGetVelocity = 0x0344a890u;
+    constexpr u32 kSetVelocity = 0x0344ae90u;
+    constexpr u32 kPow = 0x0421067cu;
+    constexpr f32 kBodyAngle = -0.17453292f;
+    constexpr f32 kReduceRatio = 0.8f;
+    constexpr f32 kMaxAcceleration = 0.65f;
+    constexpr f32 kMinAcceleration = 0.05f;
+
+    if (auto* sandworm = actor::dynamicCast<SandwormActor, kSandwormType>(detail::ptrOf(mActor))) {
+        sandworm->mBodyAngle = kBodyAngle;
     }
 
-    detail::writeField<u8>(this, 0x94, 0u);
-    if (botw::abi::call<u32>(0x03794838u, this, 0u, 0u) != 0u)
-        playSandwormAS(this, mASName_s, neg_one);
+    botw::GuestLocal<sead::Vector3f> direction(sead::Vector3f{0.0f, 0.0f, -1.0f});
+    botw::abi::call<void>(kRotateVector, &actor::actorView(mActor)->mMtx, direction.ptr(),
+                          direction.ptr());
+    botw::GuestLocal<sead::Vector3f> velocity{};
+    botw::abi::call<void>(kGetVelocity, controller, velocity.ptr());
+    const f32 speed = std::fmaf(velocity->z, direction->z,
+                                velocity->x * direction->x + velocity->y * direction->y);
+
+    const f32 rate = 1.0f - botw::abi::call<f32>(kPow, kReduceRatio, actor::getDeltaTime());
+    const f32 max_step = kMaxAcceleration * actor::getDeltaTime();
+    const f32 min_step = kMinAcceleration * actor::getDeltaTime();
+    const f32 new_speed = approachTargetSpeed(speed, rate, max_step, min_step);
+    direction->x = direction->x * new_speed;
+    direction->y = direction->y * new_speed;
+    direction->z = direction->z * new_speed;
+    if (direction->x == 0.0f && direction->y == 0.0f && direction->z == 0.0f)
+        return false;
+
+    direction->y = velocity->y;
+    botw::abi::call<void>(kSetVelocity, controller, direction.ptr());
+    return true;
+}
+
+/// Damage that the actor took since the action started.
+s32 SandwormBlownOff::getDamage() const {
+    constexpr s32 kGetLife = 0x2bc;
+    const auto* life = detail::vcallAt<const be<s32>*>(detail::ptrOf(mActor),
+                                                       actor::ActorView::kVtableOffset, kGetLife);
+    const s32 current_life = life != nullptr ? static_cast<s32>(*life) : 1;
+    return static_cast<s32>(static_cast<u32>(static_cast<s32>(mInitialLife)) -
+                            static_cast<u32>(current_life));
+}
+
+bool SandwormBlownOff::isDamageRigidHit(const void* damage_mgr) const {
+    constexpr u32 kGetSensorGroupName = 0x02c19610u;
+    constexpr u32 kFindRigidBody = 0x037a7f44u;
+    constexpr s32 kDamageMgrVtable = 0x1c;
+    constexpr s32 kIsHit = 0x134;
+    if (*mDamageRigidName_s.cstr() == '\0')
+        return false;
+
+    const auto* group = botw::abi::call<const sead::SafeString*>(kGetSensorGroupName);
+    group->callAssureTermination();
+    const char* const group_name = group->cstr();
+    mDamageRigidName_s.callAssureTermination();
+    auto* rigid_body = botw::abi::call<void*>(kFindRigidBody, detail::ptrOf(mActor), group_name,
+                                              mDamageRigidName_s.cstr());
+    return rigid_body != nullptr &&
+           detail::vcallAt<u32>(damage_mgr, kDamageMgrVtable, kIsHit, rigid_body) != 0;
+}
+
+void SandwormBlownOff::playAS(const sead::SafeString& name) {
+    constexpr u32 kPlayAS = 0x037946f0u;
+    name.callAssureTermination();
+    botw::abi::call<void>(kPlayAS, this, name.cstr(), 0, 0, 0, -1.0f);
 }
 
 void SandwormBlownOff::leave_() {
-    detail::writeField<u16>(this, 0x62, static_cast<u16>(0xffffffffu));
-    detail::writeField<u16>(this, 0x40, static_cast<u16>(0xffffffffu));
-    detail::writeField<u16>(this, 0x42, static_cast<u16>(0xffffffffu));
-    detail::writeField<u16>(this, 0x60, static_cast<u16>(0xffffffffu));
-    auto* gval_1 = detail::readGlobalPtr(0x10488d50u);
-    if (gval_1 != nullptr) {
-        if (detail::ptrOf(mActor) == nullptr) {
-            return;
-        }
-        u32 res_2 =
-            detail::vcallAt<u32>(detail::ptrOf(mActor), 0xe8, 0xc, detail::globalPtr(0x1048a3b0u));
-        if (res_2 == 0) {
-            return;
-        }
-        if (detail::ptrOf(mActor) == nullptr) {
-            return;
-        }
-        detail::writeField<f32>(detail::ptrOf(mActor), 0xf34, 0.0f);
-        return;
-    } else {
-        detail::writeGlobal<u32>(0x10488d50u, static_cast<u32>(1u));
-        detail::writeGlobal<u32>(0x1048a3b0u, static_cast<u32>(0x100976a4u));
-        if (detail::ptrOf(mActor) == nullptr) {
-            return;
-        }
-        u32 res_3 =
-            detail::vcallAt<u32>(detail::ptrOf(mActor), 0xe8, 0xc, detail::globalPtr(0x1048a3b0u));
-        if (res_3 == 0) {
-            return;
-        }
-        if (detail::ptrOf(mActor) == nullptr) {
-            return;
-        }
-        detail::writeField<f32>(detail::ptrOf(mActor), 0xf34, 0.0f);
-        return;
+    mFirstBone.mKey.mModelUnitIndex = -1;
+    mFirstBone.mKey.mBoneIndex = -1;
+    mSecondBone.mKey.mModelUnitIndex = -1;
+    mSecondBone.mKey.mBoneIndex = -1;
+    if (auto* sandworm = actor::dynamicCast<SandwormActor, kSandwormType>(detail::ptrOf(mActor))) {
+        sandworm->mBodyAngle = 0.0f;
     }
 }
 

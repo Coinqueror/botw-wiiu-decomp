@@ -21,7 +21,7 @@ class BackseatKorokWait : public ksys::act::ai::Action {
     sead::SafeString mAppearASName_s{};
     sead::SafeString mDisappearASName_s{};
     sead::SafeString mPlacementType_m{};
-    BOTW_PAD(0x38, 0x04);
+    u8 mIsDisappeared{};
 
     static void checkOffsets_() {
         BOTW_CHECK_OFFSET(BackseatKorokWait, mAppearDist_s, 0x10);
@@ -30,6 +30,7 @@ class BackseatKorokWait : public ksys::act::ai::Action {
         BOTW_CHECK_OFFSET(BackseatKorokWait, mAppearASName_s, 0x20);
         BOTW_CHECK_OFFSET(BackseatKorokWait, mDisappearASName_s, 0x28);
         BOTW_CHECK_OFFSET(BackseatKorokWait, mPlacementType_m, 0x30);
+        BOTW_CHECK_OFFSET(BackseatKorokWait, mIsDisappeared, 0x38);
     }
 };
 BOTW_CHECK_SIZE(BackseatKorokWait, 0x3c);

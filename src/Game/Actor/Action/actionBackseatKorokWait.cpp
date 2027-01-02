@@ -1,47 +1,42 @@
 // Adapted from zeldaret/botw (see CREDITS.md) and verified against Wii U v208.
 #include "Game/Actor/Action/actionBackseatKorokWait.h"
 
+#include <cstring>
+
 #include "Game/Actor/Action/actionCommon.h"
 #include "Game/Actor/Action/actionGuestHelpers.h"
-#include "Game/Actor/Action/actionMath.h"
+#include "Game/Actor/actorHelpers.h"
 
 namespace uking::action {
 
 namespace {
 
-struct BackseatKorokMtx33 {
-    be<f32> m[3][3];
-};
-BOTW_CHECK_SIZE(BackseatKorokMtx33, 0x24);
+constexpr f32 kDefaultBlend = -1.0f;
 
-struct BackseatKorokMtx34 {
-    be<f32> m[3][4];
-};
-BOTW_CHECK_SIZE(BackseatKorokMtx34, 0x30);
-
-inline bool sameKorokSafeString(void* as_entry, sead::SafeString& target) {
-    detail::vcallAt<void>(as_entry, 0x04, 0x1c);
-    detail::vcallAt<void>(as_entry, 0x04, 0x1c);
-    target.callAssureTermination();
-    const u32 lhs_ea = detail::readField<u32>(as_entry, 0x00);
-    const u32 rhs_ea = detail::readField<u32>(&target, 0x00);
-    if (lhs_ea == rhs_ea)
-        return true;
-    const u8 term = detail::readGlobal<u8>(0x10263a00u);
-    for (u32 i = 0; i < 0x80001u; ++i) {
-        const u8 lc = detail::readGuest<u8>(lhs_ea + i);
-        const u8 rc = detail::readGuest<u8>(rhs_ea + i);
-        if (lc != rc)
-            return false;
-        if (lc == term)
-            return true;
-    }
-    return false;
+void playAS(BackseatKorokWait* action, const sead::SafeString& name) {
+    constexpr u32 kPlayAS = 0x037946f0u;
+    name.callAssureTermination();
+    botw::abi::call<void>(kPlayAS, action, name.cstr(), 0, 0, 0, kDefaultBlend);
 }
 
-inline void playKorokAS(BackseatKorokWait* self, sead::SafeString& name, f32 blend_time) {
-    name.callAssureTermination();
-    botw::abi::call<void>(0x037946f0u, self, name.cstr(), 0u, 0u, 0u, blend_time);
+const sead::SafeString& getCurrentASName(const actor::ActorView* owner) {
+    constexpr u32 kGetASName = 0x0370e458u;
+    return *botw::abi::call<const sead::SafeString*>(kGetASName, detail::ptrOf(owner->mASList), 0,
+                                                     0);
+}
+
+bool isASFinished(const actor::ActorView* owner) {
+    constexpr u32 kIsASFinished = 0x0370e3bcu;
+    return botw::abi::call<u32>(kIsASFinished, detail::ptrOf(owner->mASList), 0, 0) != 0;
+}
+
+f32 getKorokDeltaTime() {
+    constexpr u32 kGetCoreId = 0x020077c4u;
+    return actor::getDeltaTime(botw::abi::call<u32>(kGetCoreId));
+}
+
+sead::Vector3f getHorizontalDifference(const sead::Vector3f& a, const sead::Vector3f& b) {
+    return {a.x - b.x, 0.0f, a.z - b.z};
 }
 
 } // namespace
@@ -60,7 +55,7 @@ BackseatKorokWait* BackseatKorokWait::construct(BackseatKorokWait* self, const I
         detail::writeField<u32>(self, off, 0x10263a00u);
         detail::writeField<u32>(self, off + 4, 0x10263910u);
     }
-    detail::writeField<u8>(self, 0x38, 0u);
+    self->mIsDisappeared = 0;
     return self;
 }
 
@@ -75,95 +70,68 @@ bool BackseatKorokWait::checkDerivedRuntimeTypeInfo(
 void BackseatKorokWait::leave_() {}
 
 void BackseatKorokWait::calc_() {
-    void* actor = detail::ptrOf(mActor);
-    botw::GuestLocal<sead::Vector3f> actor_pos{};
-    detail::writeField<u32>(actor_pos.ptr(), 0x00, detail::readField<u32>(actor, 0x204));
-    detail::writeField<u32>(actor_pos.ptr(), 0x04, detail::readField<u32>(actor, 0x214));
-    detail::writeField<u32>(actor_pos.ptr(), 0x08, detail::readField<u32>(actor, 0x224));
+    constexpr u32 kGetPlayerPos = 0x02b62a40u;
+    constexpr u32 kGetDistance = 0x03c6fd44u;
+    constexpr u32 kGetRotation = 0x037cd9b8u;
+    constexpr u32 kPow = 0x0202356cu;
+    constexpr u32 kMakeRotationMtx = 0x020225b4u;
+    constexpr u32 kMultiplyMtx = 0x03c6fe90u;
+    constexpr s32 kSetMtx = 0x2ac;
+    constexpr u32 kUp = 0x10549de8u;
+    constexpr f32 kTurnReduceRatio = 0.9f;
 
-    const void* player_pos_src = botw::abi::call<const void*>(0x02b62a40u);
-    botw::GuestLocal<sead::Vector3f> player_pos{};
-    detail::copyWords(player_pos.ptr(), player_pos_src, 3u);
+    botw::GuestLocal<sead::Vector3f> pos(actor::actorView(mActor)->getPosition());
+    botw::GuestLocal<sead::Vector3f> player_pos(
+        *botw::abi::call<const sead::Vector3f*>(kGetPlayerPos));
 
-    const f32 neg_one = detail::readGlobal<f32>(0x1001fd40u);
-    if (detail::readField<u8>(this, 0x38) != 0u) {
-        const f32 dist = botw::abi::call<f32>(0x03c6fd44u, actor_pos.ptr(), player_pos.ptr());
-        if (dist > static_cast<f32>(*detail::ptrOf(mAppearDist_s))) {
-            detail::writeField<u8>(this, 0x38, 0u);
-            void* as_entry = botw::abi::call<void*>(
-                0x0370e458u, detail::readPtr(detail::ptrOf(mActor), 0x394), 0u, 0u);
-            if (sameKorokSafeString(as_entry, mWaitASName_s))
-                playKorokAS(this, mAppearASName_s, neg_one);
+    const f32 distance = botw::abi::call<f32>(kGetDistance, pos.ptr(), player_pos.ptr());
+    if (mIsDisappeared != 0) {
+        if (distance > *detail::ptrOf(mAppearDist_s)) {
+            mIsDisappeared = 0;
+            if (getCurrentASName(actor::actorView(mActor)).isEqual(mWaitASName_s))
+                playAS(this, mAppearASName_s);
         }
-    } else {
-        const f32 dist = botw::abi::call<f32>(0x03c6fd44u, actor_pos.ptr(), player_pos.ptr());
-        if (dist < static_cast<f32>(*detail::ptrOf(mDisappearDist_s))) {
-            detail::writeField<u8>(this, 0x38, 1u);
-            playKorokAS(this, mDisappearASName_s, neg_one);
-        }
+    } else if (distance < *detail::ptrOf(mDisappearDist_s)) {
+        mIsDisappeared = 1;
+        playAS(this, mDisappearASName_s);
     }
 
-    void* as_ctrl = detail::readPtr(detail::ptrOf(mActor), 0x394);
-    void* as_entry = botw::abi::call<void*>(0x0370e458u, as_ctrl, 0u, 0u);
-    if (detail::readField<u8>(this, 0x38) != 0u) {
-        if (sameKorokSafeString(as_entry, mDisappearASName_s)) {
-            botw::abi::call<void>(0x0370e3bcu, detail::readPtr(detail::ptrOf(mActor), 0x394), 0u,
-                                  0u);
-        }
-    } else {
-        bool handled = false;
-        if (sameKorokSafeString(as_entry, mDisappearASName_s) &&
-            botw::abi::call<u32>(0x0370e3bcu, detail::readPtr(detail::ptrOf(mActor), 0x394), 0u,
-                                 0u) != 0u) {
-            playKorokAS(this, mAppearASName_s, neg_one);
-            handled = true;
-        }
-        if (!handled) {
-            void* as_entry2 = botw::abi::call<void*>(
-                0x0370e458u, detail::readPtr(detail::ptrOf(mActor), 0x394), 0u, 0u);
-            if (sameKorokSafeString(as_entry2, mAppearASName_s) &&
-                botw::abi::call<u32>(0x0370e3bcu, detail::readPtr(detail::ptrOf(mActor), 0x394), 0u,
-                                     0u) != 0u) {
-                playKorokAS(this, mWaitASName_s, neg_one);
-            }
-        }
+    const bool is_disappeared = mIsDisappeared != 0;
+    const bool is_disappearing =
+        getCurrentASName(actor::actorView(mActor)).isEqual(mDisappearASName_s);
+    if (is_disappeared) {
+        // The game ignores the result.
+        if (is_disappearing)
+            isASFinished(actor::actorView(mActor));
+    } else if (is_disappearing && isASFinished(actor::actorView(mActor))) {
+        playAS(this, mAppearASName_s);
+    } else if (getCurrentASName(actor::actorView(mActor)).isEqual(mAppearASName_s) &&
+               isASFinished(actor::actorView(mActor))) {
+        playAS(this, mWaitASName_s);
     }
 
-    const f32 zero = detail::readGlobal<f32>(0x1001fcdcu);
-    botw::GuestLocal<sead::Vector3f> to_player{};
-    to_player->x = static_cast<f32>(player_pos->x) - static_cast<f32>(actor_pos->x);
-    to_player->y = zero;
-    to_player->z = static_cast<f32>(player_pos->z) - static_cast<f32>(actor_pos->z);
-
-    void* cur_actor = detail::ptrOf(mActor);
-    botw::GuestLocal<sead::Vector3f> forward{};
-    detail::writeField<u32>(forward.ptr(), 0x00, detail::readField<u32>(cur_actor, 0x200));
-    forward->y = zero;
-    detail::writeField<u32>(forward.ptr(), 0x08, detail::readField<u32>(cur_actor, 0x220));
-
+    const auto* owner = actor::actorView(mActor);
+    botw::GuestLocal<sead::Vector3f> to_player(getHorizontalDifference(*player_pos, *pos));
+    botw::GuestLocal<sead::Vector3f> front(
+        sead::Vector3f{owner->mMtx[0][2], 0.0f, owner->mMtx[2][2]});
     botw::GuestLocal<sead::Vector3f> axis{};
     botw::GuestLocal<be<f32>> angle{};
-    botw::abi::call<void>(0x037cd9b8u, axis.ptr(), angle.ptr(), forward.ptr(), to_player.ptr(),
-                          detail::globalPtr(0x10549de8u));
+    botw::abi::call<void>(kGetRotation, axis.ptr(), angle.ptr(), front.ptr(), to_player.ptr(),
+                          &botw::global_at<sead::Vector3f, kUp>());
 
-    const f32 dt1 = detail::getWorldDelta(botw::abi::call<u32>(0x020077c4u));
-    const f32 blend = botw::abi::call<f32>(0x0202356cu, detail::readGlobal<f32>(0x1001fd44u), dt1);
-    const f32 turn_y = (static_cast<f32>(*angle) * (detail::readGlobal<f32>(0x1001fd48u) - blend)) *
-                       static_cast<f32>(axis->y);
-    const f32 dt2 = detail::getWorldDelta(botw::abi::call<u32>(0x020077c4u));
+    const f32 turn_rate = 1.0f - botw::abi::call<f32>(kPow, kTurnReduceRatio, getKorokDeltaTime());
+    const f32 turn = *angle * turn_rate * axis->y;
+    const f32 delta_time = getKorokDeltaTime();
+    botw::GuestLocal<sead::Vector3f> rotation(
+        sead::Vector3f{0.0f * delta_time, turn * delta_time, 0.0f * delta_time});
+    botw::GuestLocal<actor::Mtx34> rotation_mtx{};
+    botw::abi::call<void>(kMakeRotationMtx, rotation_mtx.ptr(), rotation.ptr());
 
-    botw::GuestLocal<sead::Vector3f> rot{};
-    rot->x = zero * dt2;
-    rot->y = turn_y * dt2;
-    rot->z = zero * dt2;
-
-    botw::GuestLocal<BackseatKorokMtx33> rot_mtx{};
-    botw::abi::call<void>(0x020225b4u, rot_mtx.ptr(), rot.ptr());
-
-    botw::GuestLocal<BackseatKorokMtx34> mtx{};
-    detail::copyWords(mtx.ptr(), detail::fieldPtr(detail::ptrOf(mActor), 0x1f8), 12u);
-    botw::abi::call<void>(0x03c6fe90u, mtx.ptr(), rot_mtx.ptr(), mtx.ptr());
-    detail::vcallAt<void>(detail::ptrOf(mActor), 0xe8, 0x2ac, mtx.ptr(), 0u, 1u);
+    botw::GuestLocal<actor::Mtx34> mtx{};
+    std::memcpy(mtx.ptr(), actor::actorView(mActor)->mMtx, sizeof(actor::Mtx34));
+    botw::abi::call<void>(kMultiplyMtx, mtx.ptr(), rotation_mtx.ptr(), mtx.ptr());
+    detail::vcallAt<void>(detail::ptrOf(mActor), actor::ActorView::kVtableOffset, kSetMtx,
+                          mtx.ptr(), 0, 1);
 }
 
 void BackseatKorokWait::loadParams_() {

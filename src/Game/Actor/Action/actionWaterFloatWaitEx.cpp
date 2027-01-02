@@ -1,13 +1,76 @@
 // Adapted from zeldaret/botw (see CREDITS.md) and verified against Wii U v208.
 #include "Game/Actor/Action/actionWaterFloatWaitEx.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "Game/Actor/Action/actionCommon.h"
-#include "Game/Actor/Action/actionGuestHelpers.h"
-#include "Game/Actor/Action/actionMath.h"
+#include "Game/Actor/Action/actionVector.h"
+#include "Game/Actor/actorHelpers.h"
 
 namespace uking::action {
+
+namespace {
+
+constexpr u32 kGetCharacterController = 0x037966a8u;
+constexpr u32 kGetAngularVelocity = 0x0344e698u;
+
+/// Character controller, as far as it is used here.
+struct WaterFloatController {
+    static constexpr u32 kStateFlag_Sinking = 0x10;
+
+    bool isSinking() const { return mWaterState == 1 || (mStateFlags & kStateFlag_Sinking) != 0; }
+
+    BOTW_PAD(0x00, 0xe6);
+    be<u16> mStateFlags;
+    BOTW_PAD(0xe8, 0x64);
+    sead::Vector3f mWaterFlow;
+    u8 mWaterState;
+};
+BOTW_CHECK_OFFSET(WaterFloatController, mStateFlags, 0xe6);
+BOTW_CHECK_OFFSET(WaterFloatController, mWaterFlow, 0x14c);
+BOTW_CHECK_OFFSET(WaterFloatController, mWaterState, 0x158);
+
+void scale(sead::Vector3f& vector, f32 factor) {
+    vector.x = vector.x * factor;
+    vector.y = vector.y * factor;
+    vector.z = vector.z * factor;
+}
+
+sead::Vector3f add(const sead::Vector3f& a, const sead::Vector3f& b) {
+    return {a.x + b.x, a.y + b.y, a.z + b.z};
+}
+
+f32 dot(const sead::Vector3f& a, const sead::Vector3f& b) {
+    return std::fmaf(a.z, b.z, a.x * b.x + a.y * b.y);
+}
+
+/// Normalizes a vector that has no height, and returns its former length.
+f32 normalizeHorizontal(sead::Vector3f& vector) {
+    const f32 x = vector.x;
+    const f32 z = vector.z;
+    const f32 squared_length = std::fmaf(x, x, z * z);
+    if (!(squared_length > 0.0f))
+        return squared_length;
+    const f32 inverse_length = detail::invSqrt(squared_length);
+    scale(vector, inverse_length);
+    return squared_length * inverse_length;
+}
+
+void setLength(sead::Vector3f& vector, f32 length) {
+    const f32 x = vector.x;
+    const f32 y = vector.y;
+    const f32 z = vector.z;
+    const f32 squared_length = std::fmaf(z, z, std::fmaf(x, x, y * y));
+    if (squared_length > 0.0f)
+        scale(vector, detail::scaledInvSqrt(squared_length, length));
+}
+
+sead::Vector3f getFront(const actor::ActorView& owner) {
+    return {owner.mMtx[0][2], owner.mMtx[1][2], owner.mMtx[2][2]};
+}
+
+} // namespace
 
 bool WaterFloatWaitEx::checkDerivedRuntimeTypeInfo(
     const sead::RuntimeTypeInfo::Interface* type) const {
@@ -25,150 +88,90 @@ bool WaterFloatWaitEx::init_(sead::Heap* heap) {
 }
 
 void WaterFloatWaitEx::enter_(ksys::act::ai::InlineParamPack* params) {
-    botw::abi::call<void>(0x0245f5e8u, this, params);
-    void* actor = detail::ptrOf(mActor);
-    void* body = botw::abi::call<void*>(0x037966a8u, actor);
-    if (!body) {
-        detail::setFailed(this);
+    constexpr u32 kGetMotion = 0x0344e73cu;
+    constexpr u32 kGetMotionVelocity = 0x034aaad0u;
+    constexpr f32 kMaxVelocityRate = 30.0f;
+    constexpr f32 kDirectionRate = 0.6f;
+
+    WaterFloatWait::enter_(params);
+    auto* controller =
+        botw::abi::call<WaterFloatController*>(kGetCharacterController, detail::ptrOf(mActor));
+    if (controller == nullptr) {
+        setFailed();
         return;
     }
 
-    botw::GuestLocal<sead::Vector3f> lin_vel{};
-    void* motion = botw::abi::call<void*>(0x0344e73cu, body);
-    botw::abi::call<void>(0x034aaad0u, motion, lin_vel.ptr());
+    botw::GuestLocal<sead::Vector3f> velocity{};
+    botw::abi::call<void>(kGetMotionVelocity, botw::abi::call<void*>(kGetMotion, controller),
+                          velocity.ptr());
+    const f32 max_speed =
+        static_cast<f32>(*detail::ptrOf(mAdditionalVelocityMax_s)) * kMaxVelocityRate;
+    const sead::Vector3f front = getFront(*actor::actorView(mActor));
 
-    const f32 zero = detail::readGlobal<f32>(0x100bbbacu);
-    const f32 thirty = detail::readGlobal<f32>(0x100bbbb8u);
-    const f32 one = detail::readGlobal<f32>(0x100bbbbcu);
-    const f32 point_six = detail::readGlobal<f32>(0x100bbbc0u);
+    mAdditionalVelocity = *velocity;
+    mAdditionalVelocity.y = 0.0f;
+    const f32 speed = normalizeHorizontal(mAdditionalVelocity);
+    // Slower the more the actor moves backwards.
+    const f32 alignment = dot(front, mAdditionalVelocity);
+    const f32 rate = detail::clampUnit((alignment + 1.0f) * kDirectionRate);
+    setLength(mAdditionalVelocity, std::min(speed, max_speed) * rate);
 
-    const f32 vx = static_cast<f32>(lin_vel->x);
-    const f32 vz = static_cast<f32>(lin_vel->z);
-    detail::writeField<u32>(this, 0x70, detail::readField<u32>(lin_vel.ptr(), 0x00));
-    detail::writeField<f32>(this, 0x74, zero);
-    detail::writeField<u32>(this, 0x78, detail::readField<u32>(lin_vel.ptr(), 0x08));
-
-    f32 speed = std::fmaf(vx, vx, vz * vz);
-    if (speed > zero) {
-        const f32 inv = detail::invSqrt(speed);
-        detail::writeField<f32>(this, 0x70, detail::readField<f32>(this, 0x70) * inv);
-        detail::writeField<f32>(this, 0x74, detail::readField<f32>(this, 0x74) * inv);
-        detail::writeField<f32>(this, 0x78, detail::readField<f32>(this, 0x78) * inv);
-        speed *= inv;
-    }
-
-    const f32 max_vel = static_cast<f32>(*detail::ptrOf(mAdditionalVelocityMax_s)) * thirty;
-    f32 capped_speed = zero;
-    if (!(speed < zero)) {
-        capped_speed = (speed > max_vel) ? max_vel : speed;
-    }
-
-    void* cur_actor = detail::ptrOf(mActor);
-    const f32 fx = detail::readField<f32>(cur_actor, 0x200);
-    const f32 fy = detail::readField<f32>(cur_actor, 0x210);
-    const f32 fz = detail::readField<f32>(cur_actor, 0x220);
-    const f32 dx = detail::readField<f32>(this, 0x70);
-    const f32 dy = detail::readField<f32>(this, 0x74);
-    const f32 dz = detail::readField<f32>(this, 0x78);
-
-    const f32 dot_xy = fx * dx + fy * dy;
-    const f32 dot = std::fmaf(fz, dz, dot_xy);
-    f32 weight = (dot + one) * point_six;
-    const f32 len_sq = std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy));
-
-    if (weight < zero) {
-        weight = zero;
-    } else if (weight > one) {
-        weight = one;
-    }
-
-    if (len_sq > zero) {
-        const f32 target_mag = capped_speed * weight;
-        const f32 scaled_inv = detail::scaledInvSqrt(len_sq, target_mag);
-        detail::writeField<f32>(this, 0x70, dx * scaled_inv);
-        detail::writeField<f32>(this, 0x74, dy * scaled_inv);
-        detail::writeField<f32>(this, 0x78, dz * scaled_inv);
-    }
-
-    botw::GuestLocal<sead::Vector3f> ang_vel{};
-    botw::abi::call<void>(0x0344e698u, body, ang_vel.ptr());
-    detail::writeField<u32>(this, 0x7c, detail::readField<u32>(ang_vel.ptr(), 0x00));
-    detail::writeField<u32>(this, 0x80, detail::readField<u32>(ang_vel.ptr(), 0x04));
-    detail::writeField<u32>(this, 0x84, detail::readField<u32>(ang_vel.ptr(), 0x08));
+    botw::GuestLocal<sead::Vector3f> angular_velocity{};
+    botw::abi::call<void>(kGetAngularVelocity, controller, angular_velocity.ptr());
+    mAdditionalAngularVelocity = *angular_velocity;
 }
 
 void WaterFloatWaitEx::calc_() {
-    botw::abi::call<void>(0x0245f720u, this);
-    void* actor = detail::ptrOf(mActor);
-    void* body = botw::abi::call<void*>(0x037966a8u, actor);
-    if (!body) {
-        detail::setFailed(this);
+    constexpr u32 kPow = 0x0421067cu;
+    constexpr u32 kGetVelocity = 0x0344a890u;
+    constexpr u32 kSetVelocity = 0x0344ae90u;
+    constexpr u32 kSetAngularVelocity = 0x0344afc8u;
+    constexpr u32 kIsAffectedByWater = 0x0245ff0cu;
+    constexpr u32 kGetMass = 0x0344b76cu;
+    constexpr u32 kApplyImpulse = 0x0344b794u;
+    constexpr f32 kSinkVelocity = -0.1f;
+
+    WaterFloatWait::calc_();
+    auto* controller =
+        botw::abi::call<WaterFloatController*>(kGetCharacterController, detail::ptrOf(mActor));
+    if (controller == nullptr) {
+        setFailed();
         return;
     }
 
-    const f32 dt1 = detail::getWorldDelta();
-    const f32 pos_decay = botw::abi::call<f32>(
-        0x0421067cu, static_cast<f32>(*detail::ptrOf(mAdditionalPosReduceRatio_s)), dt1);
-    const f32 add_lx = detail::readField<f32>(this, 0x70) * pos_decay;
-    const f32 add_ly = detail::readField<f32>(this, 0x74) * pos_decay;
-    const f32 add_lz = detail::readField<f32>(this, 0x78) * pos_decay;
-    detail::writeField<f32>(this, 0x70, add_lx);
-    detail::writeField<f32>(this, 0x74, add_ly);
-    detail::writeField<f32>(this, 0x78, add_lz);
+    const f32 delta_time = actor::getDeltaTime();
+    scale(mAdditionalVelocity,
+          botw::abi::call<f32>(kPow, static_cast<f32>(*detail::ptrOf(mAdditionalPosReduceRatio_s)),
+                               delta_time));
+    botw::GuestLocal<sead::Vector3f> velocity{};
+    botw::abi::call<void>(kGetVelocity, controller, velocity.ptr());
+    botw::GuestLocal<sead::Vector3f> new_velocity(add(*velocity, mAdditionalVelocity));
+    botw::abi::call<void>(kSetVelocity, controller, new_velocity.ptr());
 
-    botw::GuestLocal<sead::Vector3f> lin_vel{};
-    botw::abi::call<void>(0x0344a890u, body, lin_vel.ptr());
-    botw::GuestLocal<sead::Vector3f> new_lin_vel{};
-    new_lin_vel->x = static_cast<f32>(lin_vel->x) + add_lx;
-    new_lin_vel->y = static_cast<f32>(lin_vel->y) + add_ly;
-    new_lin_vel->z = static_cast<f32>(lin_vel->z) + add_lz;
-    botw::abi::call<void>(0x0344ae90u, body, new_lin_vel.ptr());
+    scale(mAdditionalAngularVelocity,
+          botw::abi::call<f32>(
+              kPow, static_cast<f32>(*detail::ptrOf(mAdditionalAngleReduceRatio_s)), delta_time));
+    botw::GuestLocal<sead::Vector3f> angular_velocity{};
+    botw::abi::call<void>(kGetAngularVelocity, controller, angular_velocity.ptr());
+    botw::GuestLocal<sead::Vector3f> new_angular_velocity(
+        add(*angular_velocity, mAdditionalAngularVelocity));
+    botw::abi::call<void>(kSetAngularVelocity, controller, new_angular_velocity.ptr());
 
-    const f32 ang_decay = botw::abi::call<f32>(
-        0x0421067cu, static_cast<f32>(*detail::ptrOf(mAdditionalAngleReduceRatio_s)), dt1);
-    const f32 add_ax = detail::readField<f32>(this, 0x7c) * ang_decay;
-    const f32 add_ay = detail::readField<f32>(this, 0x80) * ang_decay;
-    const f32 add_az = detail::readField<f32>(this, 0x84) * ang_decay;
-    detail::writeField<f32>(this, 0x7c, add_ax);
-    detail::writeField<f32>(this, 0x80, add_ay);
-    detail::writeField<f32>(this, 0x84, add_az);
-
-    botw::GuestLocal<sead::Vector3f> ang_vel{};
-    botw::abi::call<void>(0x0344e698u, body, ang_vel.ptr());
-    botw::GuestLocal<sead::Vector3f> new_ang_vel{};
-    new_ang_vel->x = static_cast<f32>(ang_vel->x) + add_ax;
-    new_ang_vel->y = static_cast<f32>(ang_vel->y) + add_ay;
-    new_ang_vel->z = static_cast<f32>(ang_vel->z) + add_az;
-    botw::abi::call<void>(0x0344afc8u, body, new_ang_vel.ptr());
-
-    if (botw::abi::call<s32>(0x0245ff0cu, this, 0u, 0u, 0u, 0u, 0u) == 0)
+    if (botw::abi::call<s32>(kIsAffectedByWater, this) == 0)
         return;
 
-    const u8 water_flag = detail::readField<u8>(body, 0x158);
-    const u16 body_flags = detail::readField<u16>(body, 0xe6);
-    if (water_flag == 1u || (body_flags & 0x10u) != 0u) {
-        const f32 zero = detail::readGlobal<f32>(0x100bbbacu);
-        const f32 down = detail::readGlobal<f32>(0x100bbbc8u);
-        const f32 mass_scale = botw::abi::call<f32>(0x0344b76cu, body);
-        botw::GuestLocal<sead::Vector3f> impulse{};
-        impulse->x = zero * mass_scale;
-        impulse->y = down * mass_scale;
-        impulse->z = zero * mass_scale;
-        botw::abi::call<void>(0x0344b794u, body, impulse.ptr());
+    if (controller->isSinking()) {
+        const f32 mass = botw::abi::call<f32>(kGetMass, controller);
+        botw::GuestLocal<sead::Vector3f> impulse(
+            sead::Vector3f{0.0f * mass, kSinkVelocity * mass, 0.0f * mass});
+        botw::abi::call<void>(kApplyImpulse, controller, impulse.ptr());
     }
 
-    const f32 dt2 = detail::getWorldDelta();
-    const f32 flow_x = detail::readField<f32>(body, 0x14c) * dt2;
-    const f32 flow_y = detail::readField<f32>(body, 0x150) * dt2;
-    const f32 flow_z = detail::readField<f32>(body, 0x154) * dt2;
-    const f32 mass_scale = botw::abi::call<f32>(0x0344b76cu, body);
-    const f32 rate = static_cast<f32>(*detail::ptrOf(mWaterEffectSpeedRate_s));
-
-    botw::GuestLocal<sead::Vector3f> flow_impulse{};
-    flow_impulse->x = (flow_x * mass_scale) * rate;
-    flow_impulse->y = (flow_y * mass_scale) * rate;
-    flow_impulse->z = (flow_z * mass_scale) * rate;
-    botw::abi::call<void>(0x0344b794u, body, flow_impulse.ptr());
+    botw::GuestLocal<sead::Vector3f> impulse(controller->mWaterFlow);
+    scale(*impulse, actor::getDeltaTime());
+    scale(*impulse, botw::abi::call<f32>(kGetMass, controller));
+    scale(*impulse, *detail::ptrOf(mWaterEffectSpeedRate_s));
+    botw::abi::call<void>(kApplyImpulse, controller, impulse.ptr());
 }
 
 void WaterFloatWaitEx::leave_() { botw::abi::tail_call<void>(0x0245f7c0u, this); }
