@@ -857,6 +857,16 @@ def env_mgr_cases(linked):
                 )
 
 
+# The oracle only compares strings that are printable ASCII. Japanese state names are replaced with
+# short tags (they have to fit in the original string), so that a check for the wrong state is found.
+def state_name_tags(names):
+    return [TraceMemPatch(addr, name.encode("ascii") + b"\0") for addr, name in names.items()]
+
+
+# The destructor of an InlineParamPack resets the link of each of its entries.
+PARAM_PACK_DTOR = [TraceCallMock(0x0378DA14)] * 32
+
+
 def guardian_root_cases(linked):
     self_addr = 0x88000100
     guardian = 0x88001000
@@ -890,6 +900,19 @@ def guardian_root_cases(linked):
     v_life_check = 0x5000811C
     v_life_inner_req = 0x50008120
 
+    state_names = {
+        0x1010CA5C: "Dormant",
+        0x1010CA64: "Wait",
+        0x1010CA6C: "Wake",
+        0x1010CA74: "Chase",
+        0x1010CA7C: "Stun",
+        0x1010CA98: "Lost",
+        0x1010CAA4: "Look",
+        0x1010CAB0: "Sound",
+        0x1010CABC: "React",
+        0x1010CAD0: "Sight",
+    }
+
     def p_u32(addr, *vals):
         return TraceMemPatch(addr, struct.pack(">" + str(len(vals)) + "I", *[v & 0xFFFFFFFF for v in vals]))
 
@@ -899,6 +922,7 @@ def guardian_root_cases(linked):
     def base_patches(flags28=0, msg_rcvd=0, g_flags364=0, g_flags_e8c=0, s48=0, s49=0, s4a=0,
                      life_inner_ptr=life_inner, hp_val=10, mtype=0, p_state=1):
         return [
+            *state_name_tags(state_names),
             p_u32(self_addr, guardian),
             p_u32(self_addr + 0x0C, ai_vt),
             p_u32(self_addr + 0x24, 0x1234),
@@ -952,6 +976,7 @@ def guardian_root_cases(linked):
                 TraceCallMock(0x0339A080),
                 TraceCallMock(0x02674E00),
                 TraceCallMock(0x02674E3C),
+                TraceCallMock(0x037B8284),
             ]
         return [TraceCallMock(0x026A19D4)]
 
@@ -974,6 +999,7 @@ def guardian_root_cases(linked):
                 TraceCallMock(0x037B8284),
                 TraceCallMock(0x02674E00),
                 TraceCallMock(0x02674E3C),
+                *PARAM_PACK_DTOR,
             ]
         return [TraceCallMock(0x026A1AA8)]
 
@@ -985,6 +1011,7 @@ def guardian_root_cases(linked):
                 TraceCallMock(0x037B8284),
                 TraceCallMock(0x02674E00),
                 TraceCallMock(0x02674E3C),
+                *PARAM_PACK_DTOR,
             ]
         return [TraceCallMock(0x026A1CD8)]
 
@@ -996,6 +1023,7 @@ def guardian_root_cases(linked):
                 TraceCallMock(0x037B8284),
                 TraceCallMock(0x02674E00),
                 TraceCallMock(0x02674E3C),
+                *PARAM_PACK_DTOR,
             ]
         return [TraceCallMock(0x026A1DF8)]
 
@@ -1118,7 +1146,7 @@ def guardian_root_cases(linked):
         ],
     )
 
-    # !LightningStun && !Wait && msg_rcvd -> reset and wait.
+    # !Dormant && !Stun && msg_rcvd -> reset and stun.
     yield TraceCase(
         0x026A1EC8,
         [self_addr],
@@ -1150,7 +1178,8 @@ def guardian_root_cases(linked):
             TraceCallMock(0x02674C94, ret_r3=sensor),
             TraceCallMock(0x02B70518),
             TraceCallMock(v_guard_hp, ret_r3=hp_box),
-            is_child_ret(1),
+            is_child_ret(0),
+            is_child_ret(0),
             is_child_ret(0),
             TraceCallMock(0x026A1884),
         ],
@@ -1169,12 +1198,13 @@ def guardian_root_cases(linked):
                 TraceCallMock(v_guard_hp, ret_r3=hp_box),
                 is_child_ret(1),
                 is_child_ret(1),
+                is_child_ret(1),
                 TraceCallMock(0x0339A0D0, ret_r3=awake),
                 *helper_wake(),
             ],
         )
 
-    # in_reaction_wait == true paths (!Reaction && !Wait, using hp_dead_box so *hp == 0).
+    # Paths that allow a reaction (!React && !Stun, using hp_dead_box so *hp == 0).
     # 1) hp2 <= 0 -> changeGuardianToReaction
     yield TraceCase(
         0x026A1EC8,
@@ -1194,7 +1224,7 @@ def guardian_root_cases(linked):
             TraceCallMock(0x037B8284),
         ],
     )
-    # 2) hp2 > 0, LightningStun -> wake
+    # 2) hp2 > 0, Dormant -> wake
     yield TraceCase(
         0x026A1EC8,
         [self_addr],
@@ -1213,7 +1243,7 @@ def guardian_root_cases(linked):
             *helper_wake(),
         ],
     )
-    # 3) not all of !Chase/!LookAround/!Lost -> reaction
+    # 3) Wait, Lost or Look -> reaction
     yield TraceCase(
         0x026A1EC8,
         [self_addr],
@@ -1313,9 +1343,9 @@ def guardian_root_cases(linked):
             calls=cs,
         )
 
-    # in_reaction_wait == false (first isChild(Reaction)=1), (vcall_2c != 0 || vcall_24 != 0) branches
+    # No reaction is possible (first isChild(React)=1), (vcall_2c != 0 || vcall_24 != 0) branches
     sub_none_configs = [
-        # (flags_e8c, inner_ptr, sub_ptr, sub_ok, wake, wait, react, snd, sgt, s48, s49, s4a, helper)
+        # (flags_e8c, inner_ptr, sub_ptr, sub_ok, wake, stun, react, chase, sight, s48, s49, s4a, helper)
         (0x2000, life_inner, sub, 0, 1, 0, 0, 0, 0, 1, 0, 0, helper_chase),
         (0x2000, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, helper_chase),
         (0, life_inner, sub, 0, 1, 0, 0, 0, 0, 0, 0, 0, helper_normal),
@@ -1327,7 +1357,7 @@ def guardian_root_cases(linked):
         (0, life_inner, sub, 0, 0, 0, 0, 0, 0, 0, 1, 0, helper_sound),
         (0, life_inner, sub, 0, 0, 0, 0, 0, 0, 0, 0, 0, helper_normal),
     ]
-    for f_e8c, inner_ptr, sub_ptr, sub_ok, wake, wt, rct, snd, sgt, s48, s49, s4a, hfn in sub_none_configs:
+    for f_e8c, inner_ptr, sub_ptr, sub_ok, wake, stun, react, chase, sight, s48, s49, s4a, hfn in sub_none_configs:
         cs = [
             TraceCallMock(0x02674A84),
             TraceCallMock(0x02674B2C, ret_r3=guardian),
@@ -1343,13 +1373,13 @@ def guardian_root_cases(linked):
             cs.append(TraceCallMock(v_sub_check, ret_r3=sub_ok))
         cs.append(is_child_ret(wake))
         if not wake:
-            cs.append(is_child_ret(wt))
-            if not wt:
-                cs.append(is_child_ret(rct))
-            if not wt and not rct:
-                cs.append(is_child_ret(snd))
-                if not snd:
-                    cs.append(is_child_ret(sgt))
+            cs.append(is_child_ret(stun))
+            if not stun:
+                cs.append(is_child_ret(react))
+            if not stun and not react:
+                cs.append(is_child_ret(chase))
+                if not chase:
+                    cs.append(is_child_ret(sight))
         cs.extend(hfn())
         yield TraceCase(
             0x026A1EC8,
@@ -1360,7 +1390,7 @@ def guardian_root_cases(linked):
 
     # vcall_2c == 0 && vcall_24 == 0 branches
     sub_ok_configs = [
-        # (snd, sgt, chs, lk, lst, s48, s49, s4a, helper_or_None)
+        # (chase, lost, wait, look, sound, s48, s49, s4a, helper_or_None)
         (1, 0, 0, 0, 0, 0, 0, 0, helper_lost),
         (1, 0, 0, 0, 0, 1, 0, 0, None),
         (0, 1, 0, 0, 0, 1, 0, 0, helper_chase),
@@ -1373,7 +1403,7 @@ def guardian_root_cases(linked):
         (0, 0, 0, 1, 0, 0, 1, 0, helper_sound),
         (0, 0, 1, 0, 0, 0, 0, 0, None),
     ]
-    for snd, sgt, chs, lk, lst, s48, s49, s4a, hfn in sub_ok_configs:
+    for chase, lost, wait, look, sound, s48, s49, s4a, hfn in sub_ok_configs:
         cs = [
             TraceCallMock(0x02674A84),
             TraceCallMock(0x02674B2C, ret_r3=guardian),
@@ -1384,16 +1414,16 @@ def guardian_root_cases(linked):
             TraceCallMock(v_ai_child, ret_r3=child),
             TraceCallMock(v_child_sub, ret_r3=0),
             TraceCallMock(v_sub_check, ret_r3=0),
-            is_child_ret(snd),
+            is_child_ret(chase),
         ]
-        if not snd:
-            cs.append(is_child_ret(sgt))
-            if not sgt:
-                cs.append(is_child_ret(chs))
-                if not chs:
-                    cs.append(is_child_ret(lk))
-                if not chs and not lk:
-                    cs.append(is_child_ret(lst))
+        if not chase:
+            cs.append(is_child_ret(lost))
+            if not lost:
+                cs.append(is_child_ret(wait))
+                if not wait:
+                    cs.append(is_child_ret(look))
+                if not wait and not look:
+                    cs.append(is_child_ret(sound))
         if hfn is not None:
             cs.extend(hfn())
         else:
@@ -1414,6 +1444,8 @@ def remains_fire_drone_cases(linked):
     skel_buf = 0x88002200
     bone_slot = 0x88002400
     bone_obj = 0x88002600
+    bone_slot2 = 0x88002440
+    bone_obj2 = 0x88002700
     bone_vt = 0x88002800
     time_mgr = 0x88002A00
     rate_box = 0x88002C00
@@ -1445,6 +1477,15 @@ def remains_fire_drone_cases(linked):
     v_link_e8_rst = 0x50008220
     v_link_140_rst = 0x50008224
 
+    state_names = {0x10148744: "Stop", 0x10148754: "Alarm"}
+
+    # With these directions the vector that is passed on reads as text, so the oracle compares it.
+    text_dir = struct.unpack(">3f", struct.pack(">3I", 0xC1424344, 0x45464748, 0xC9420000))
+
+    # The same is true for the rotation of the bottom bone that follows from this angle.
+    start_angle, angle_step = struct.unpack(">2f", struct.pack(">2I", 0xC03564B3, 0x3F19999A))
+    next_angle = struct.unpack(">f", struct.pack(">f", start_angle + angle_step))[0]
+
     def p_u32(addr, *vals):
         return TraceMemPatch(addr, struct.pack(">" + str(len(vals)) + "I", *[v & 0xFFFFFFFF for v in vals]))
 
@@ -1462,15 +1503,15 @@ def remains_fire_drone_cases(linked):
         return TraceOutWrite(1, 0, 0, buf)
 
     def base_patches(slot_val=1, bones_on=True, f104=0, f15c=0, f165=0, f166=0,
-                     timer218=0.0, hp_val=10, dir_x=1.0, dir_y=2.0, dir_z=3.0,
-                     xlink_mode="valid"):
+                     timer218=0.0, hp_val=10, xlink_mode="valid"):
         # xlink_mode: "valid", "mismatch", "null"
         e_id, s1_id, s2_id = (10, 20, 30)
         patches = [
+            *state_name_tags(state_names),
             p_u32(0x1047C258, time_mgr),
             p_u32(0x1054ABA0, slot_val, slot_val, slot_val, slot_val),
             p_u32(0x10549DF4, 0, 0x3F800000, 0),
-            p_u32(0x10463374, 0x3F19999A),
+            p_f32(0x10463374, angle_step),
             p_u32(0x1046337C, 0x3E000000),
             p_u32(0x10463380, 0x3F000000),
             p_u32(time_mgr + 0xC0, rate_box, rate_box, rate_box),
@@ -1489,19 +1530,21 @@ def remains_fire_drone_cases(linked):
             p_s16(self_addr + 0x188, 0 if bones_on else -1, 0),
             p_s16(self_addr + 0x1A8, 0 if bones_on else -1, 0),
             p_s16(self_addr + 0x1C8, 0 if bones_on else -1, 0),
-            p_f32(self_addr + 0x20C, 0.25, 0.5, 0.1, timer218),
+            p_f32(self_addr + 0x20C, 0.25, start_angle, 0.1, timer218),
             p_u32(actor + 0xE8, actor_vt),
-            p_f32(actor + 0x1FC, dir_x),
-            p_f32(actor + 0x20C, dir_y),
-            p_f32(actor + 0x21C, dir_z),
+            p_f32(actor + 0x1FC, text_dir[0]),
+            p_f32(actor + 0x20C, text_dir[1]),
+            p_f32(actor + 0x21C, text_dir[2]),
             p_u32(actor + 0x330, skel),
             p_u32(actor_vt + 0x1B4, v_actor_1b4),
             p_u32(actor_vt + 0x2BC, v_actor_hp),
             p_u32(skel + 0x1C, 2),
             p_u32(skel + 0x24, skel_buf),
-            p_u32(skel_buf, bone_slot),
+            p_u32(skel_buf, bone_slot, bone_slot2),
             p_u32(bone_slot, bone_obj),
+            p_u32(bone_slot2, bone_obj2),
             p_u32(bone_obj + 0x74, bone_vt),
+            p_u32(bone_obj2 + 0x74, bone_vt),
             p_u32(bone_vt + 0x64, v_bone_mtx),
             p_u32(guard + 0x1C, guard_vt),
             p_u32(guard_vt + 0x24, v_guard_hit),
@@ -1532,6 +1575,7 @@ def remains_fire_drone_cases(linked):
                 TraceCallMock(0x0379864C),
                 TraceCallMock(0x030EC7DC),
                 TraceCallMock(0x037B8284),
+                *PARAM_PACK_DTOR,
             ]
         return [TraceCallMock(0x0285F248)]
 
@@ -1552,6 +1596,7 @@ def remains_fire_drone_cases(linked):
                 TraceCallMock(0x03B95AD8),
             ])
         out.append(TraceCallMock(0x037B8284))
+        out.extend(PARAM_PACK_DTOR)
         return out
 
     def fade_calls(xlink_mode="valid"):
@@ -1561,13 +1606,14 @@ def remains_fire_drone_cases(linked):
         return one * 3
 
     def prologue_calls(bones_on=True, f165=0, body_stop=0, cross_nonzero=True,
-                       guard_nonnull=True, hp_ret=0, hp_val=10, f166=0, timer218=0.0):
+                       guard_nonnull=True, hp_ret=0, hp_val=10, f166=0, timer218=0.0,
+                       body_writes=()):
         out = [TraceCallMock(0x04005070, ret_r3=0), TraceCallMock(0x02034490)]
         if linked:
             # 0x0204EE68 is linked from actStraightLine24.cpp
             pass
         else:
-            out.append(TraceCallMock(0x0204EE68, ret_f1=0.75))
+            out.append(TraceCallMock(0x0204EE68, ret_f1=next_angle))
         if bones_on:
             # Bone 1 (Bottom)
             out.extend([
@@ -1593,7 +1639,7 @@ def remains_fire_drone_cases(linked):
             if f165:
                 out.append(TraceCallMock(0x037B82E8, ret_r3=body_stop))
                 if body_stop:
-                    out.append(TraceCallMock(0x0379241C))
+                    out.append(TraceCallMock(0x0379241C, out_writes=list(body_writes)))
             out.append(TraceCallMock(v_bone_mtx, out_writes=[bone_mtx_out(2.0, 3.0, 4.0)]))
             if not linked:
                 out.append(TraceCallMock(0x04210514, ret_f1=0.5))
@@ -1624,6 +1670,24 @@ def remains_fire_drone_cases(linked):
             TraceCallMock(0x025112E4),
             TraceCallMock(0x0339A0C4),
             *fade_calls("valid"),
+        ],
+    )
+    # 1b) The body bone index changes during the calls before the bone is read.
+    yield TraceCase(
+        0x02860124,
+        [self_addr],
+        mem_patches=base_patches(bones_on=True, f165=1),
+        calls=[
+            *prologue_calls(
+                bones_on=True,
+                f165=1,
+                body_stop=1,
+                body_writes=[TraceOutWrite(1, 0, self_addr + 0x1C8, struct.pack(">hh", 1, 5))],
+            ),
+            TraceCallMock(v_ai_child, ret_r3=child),
+            TraceCallMock(v_child_sub, ret_r3=sub),
+            TraceCallMock(0x037B82E8, ret_r3=0),
+            TraceCallMock(0x02511378),
         ],
     )
     # 2) slot>=3 + bones on + cross zero + hp<=0 f166=1 timer<=30 + vcall_2c==0,vcall_24==1 Alarm f165=0 xlink mismatch
@@ -1685,7 +1749,7 @@ def remains_fire_drone_cases(linked):
             TraceCallMock(0x02511378),
         ],
     )
-    # 6) vcall_2c==0 vcall_24==0 v34==1 Alarm: active=1 found!=0 -> buzzer + 0285fd40 + 0285ff38
+    # 6) vcall_2c==0 vcall_24==0 v34==1 !Alarm: active=1 found!=0 -> buzzer + 0285fd40 + 0285ff38
     if linked:
         # 0x0285FC50 checks actor vcall 0x2BC and up to 3 isChild calls.
         check_active_calls = [
@@ -1734,7 +1798,7 @@ def remains_fire_drone_cases(linked):
             TraceCallMock(v_link_e8_rst),
         ],
     )
-    # 8) vcall_2c==0 vcall_24==0 v34==1 Alarm Stop f15c=1 f165=1 / f165=0 -> fade + reset link 140
+    # 8) vcall_2c==0 vcall_24==0 v34==1 Alarm f15c=1 f165=1 / f165=0 -> fade + reset link 140
     for f165 in (1, 0):
         cs = [
             *prologue_calls(bones_on=False, f165=f165),
@@ -1761,7 +1825,7 @@ def remains_fire_drone_cases(linked):
             mem_patches=base_patches(bones_on=False, f15c=1, f165=f165, xlink_mode="valid"),
             calls=cs,
         )
-    # 9) vcall_2c==0 vcall_24==0 v34==1 Alarm Stop f15c=0 -> base calc
+    # 9) vcall_2c==0 vcall_24==0 v34==1 Alarm f15c=0 -> base calc
     yield TraceCase(
         0x02860124,
         [self_addr],
@@ -1825,7 +1889,7 @@ def remains_fire_drone_cases(linked):
             TraceCallMock(0x02C19B48),
             TraceCallMock(0x02C199C0, ret_r3=0x88005800),
             TraceCallMock(0x02C14F90),
-            TraceCallMock(0x0370DCF8),
+            TraceCallMock(0x0370DBDC if linked else 0x0370DCF8),
             TraceCallMock(0x037FFFE4, ret_r3=0x88005900),
             TraceCallMock(0x034C44A4),
         ]

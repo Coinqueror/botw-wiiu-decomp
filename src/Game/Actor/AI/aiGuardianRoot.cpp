@@ -173,8 +173,8 @@ void GuardianRoot::calc_() {
             return;
         }
 
-        if (!isGuardianChildState(this, kStateLightningStun) &&
-            !isGuardianChildState(this, kStateWait) && mMessage.mIsReceived != 0u) {
+        if (!isGuardianChildState(this, kStateDormant) &&
+            !isGuardianChildState(this, kStateLightningStun) && mMessage.mIsReceived != 0u) {
             botw::abi::call<void>(kCallXLinkEvent, guardian, rodataStr<0x1010ca8cu>("Lightning"));
             mMessage.reset();
             botw::abi::call<void>(kSetStateFlag, this, 0u);
@@ -199,26 +199,25 @@ void GuardianRoot::calc_() {
         mFlags28 = static_cast<u32>(mFlags28) & ~3u;
     }
 
-    const bool in_reaction_wait =
-        !isGuardianChildState(this, kStateReaction) && !isGuardianChildState(this, kStateWait);
+    const bool can_start_reaction = !isGuardianChildState(this, kStateReaction) &&
+                                    !isGuardianChildState(this, kStateLightningStun);
     const u32 flags_e8c = fieldAt<be<u32>>(guardian, 0xe8cu);
     const bool has_flag_2000 = (flags_e8c & 0x2000u) != 0u;
 
-    if (in_reaction_wait) {
+    if (can_start_reaction) {
         if (!(botw::abi::call<u32>(kCheckCanReact, guardian) == 0u && !has_flag_2000)) {
             const auto* const hp2 = detail::vcallAt<const be<s32>*>(guardian, 0xe8, 0x2bc);
             if (hp2 != nullptr && static_cast<s32>(*hp2) <= 0) {
                 changeGuardianToReaction(this);
                 return;
             }
-            if (isGuardianChildState(this, kStateLightningStun)) {
+            if (isGuardianChildState(this, kStateDormant)) {
                 botw::abi::call<void>(kWakeFromDormant, this);
                 return;
             }
 
-            if (!(!isGuardianChildState(this, kStateChase) &&
-                  !isGuardianChildState(this, kStateLookAround) &&
-                  !isGuardianChildState(this, kStateLost))) {
+            if (isGuardianChildState(this, kStateWait) || isGuardianChildState(this, kStateLost) ||
+                isGuardianChildState(this, kStateLookAround)) {
                 changeGuardianToReaction(this);
                 return;
             }
@@ -252,18 +251,18 @@ void GuardianRoot::calc_() {
             }
             return;
         }
-        if (!(!isGuardianChildState(this, kStateWait) &&
-              !isGuardianChildState(this, kStateReaction))) {
+        if (isGuardianChildState(this, kStateLightningStun) ||
+            isGuardianChildState(this, kStateReaction)) {
             botw::abi::call<void>(kChangeToSoundReact, this);
             return;
         }
-        const bool no_sound_or_sight = !isGuardianChildState(this, kStateSoundReact) &&
-                                       !isGuardianChildState(this, kStateSightReact);
+        const bool had_target =
+            isGuardianChildState(this, kStateChase) || isGuardianChildState(this, kStateSightReact);
         if (fieldAt<u8>(sensor, 0x48u) != 0u || fieldAt<u8>(sensor, 0x4au) != 0u) {
             botw::abi::call<void>(kChangeToChase, this);
             return;
         }
-        if (!no_sound_or_sight) {
+        if (had_target) {
             botw::abi::call<void>(kChangeToLost, this);
             return;
         }
@@ -275,19 +274,19 @@ void GuardianRoot::calc_() {
         return;
     }
 
-    if (isGuardianChildState(this, kStateSoundReact)) {
+    if (isGuardianChildState(this, kStateChase)) {
         if (fieldAt<u8>(sensor, 0x48u) == 0u) {
             botw::abi::call<void>(kChangeToLost, this);
             return;
         }
-    } else if (isGuardianChildState(this, kStateSightReact)) {
+    } else if (isGuardianChildState(this, kStateLost)) {
         if (fieldAt<u8>(sensor, 0x48u) != 0u) {
             botw::abi::call<void>(kChangeToChase, this);
             return;
         }
-    } else if (!isGuardianChildState(this, kStateChase) &&
+    } else if (!isGuardianChildState(this, kStateWait) &&
                !isGuardianChildState(this, kStateLookAround)) {
-        if (isGuardianChildState(this, kStateLost) && fieldAt<u8>(sensor, 0x48u) != 0u) {
+        if (isGuardianChildState(this, kStateSoundReact) && fieldAt<u8>(sensor, 0x48u) != 0u) {
             botw::abi::call<void>(kChangeToSightReact, this);
             return;
         }

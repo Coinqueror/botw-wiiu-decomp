@@ -459,18 +459,20 @@ void RemainsFireDroneNormal::calc_() {
     }
 
     const char* const kStateStop = rodataStr<0x10148744u>("\xe5\x81\x9c\xe6\xad\xa2");
-    const s16 body_a = static_cast<s16>(fieldAt<be<s16>>(self, 0x1c8u));
-    const s16 body_b = static_cast<s16>(fieldAt<be<s16>>(self, 0x1cau));
-    if (body_a != -1 && body_b != -1) {
+    if (static_cast<s16>(fieldAt<be<s16>>(self, 0x1c8u)) != -1 &&
+        static_cast<s16>(fieldAt<be<s16>>(self, 0x1cau)) != -1) {
         if (fieldAt<u8>(self, 0x165u) != 0u && isDroneChildState(self, kStateStop)) {
             const f32 step = static_cast<f32>(botw::global_at<be<f32>, 0x10148740u>()) *
                              static_cast<f32>(botw::global_at<be<f32>, 0x10463380u>());
             botw::abi::call<void>(0x0379241cu, detail::addOffset(self, 0x214), step);
         }
         void* const skel = rawPtr(fieldAt<gptr<void>>(actor, 0x330u));
-        void* const entry = resolveDroneBoneEntry(skel, body_a);
+        // The index is read again after the calls above.
+        void* const entry =
+            resolveDroneBoneEntry(skel, static_cast<s16>(fieldAt<be<s16>>(self, 0x1c8u)));
         detail::vcallAt<void>(rawPtr(fieldAt<gptr<void>>(entry, 0x0u)), 0x74, 0x64, mtx.ptr(),
-                              out_vec.ptr(), static_cast<s32>(body_b));
+                              out_vec.ptr(),
+                              static_cast<s32>(static_cast<s16>(fieldAt<be<s16>>(self, 0x1cau))));
         copyDroneF32Bits(pos.ptr(), 0x0u, mtx.ptr(), 0x0cu);
         copyDroneF32Bits(pos.ptr(), 0x4u, mtx.ptr(), 0x1cu);
         copyDroneF32Bits(pos.ptr(), 0x8u, mtx.ptr(), 0x2cu);
@@ -549,7 +551,7 @@ void RemainsFireDroneNormal::calc_() {
                 return;
             }
         }
-        if (isDroneChildState(self, kStateStop) && fieldAt<u8>(self, 0x15cu) != 0u) {
+        if (isDroneChildState(self, kStateAlarm) && fieldAt<u8>(self, 0x15cu) != 0u) {
             if (fieldAt<u8>(self, 0x165u) != 0u) {
                 botw::abi::call<void>(0x025112e4u, self);
             } else {
